@@ -81,7 +81,7 @@
       if (a === 'off') { const q = S().jew.find(z => z.id === +v), e = q && byId(G.elves, q.e); if (!e) return; q.e = 0; q.kp = 1; C.toast(`${jn(q)} лежит впрок, ${e.n} его больше не носит`, 'good'); return; }
       if (a === 'put') { const q = S().jew.find(z => z.id === +t), e = byId(G.elves, +id); if (q && e) { putJ(q, e); give1 = 0; C.toast(`${e.n}: ${low(jn(q))}`, 'good'); } return; }
       if (a === 'pick') { pick = pick === v ? '' : v; return; } if (a === 'item') { item = v; return; } if (a === 'auto') { S().ra = v; auto(); return; } if (a === 'un') { S().rq = S().rq.filter(q => q.t !== t || q.id !== +id); clean(); return; }
-      if (a === 'open') { item = v; pick = ''; C.open('make'); MODS.make.ui.act('tab', 'rune', C); return; }
+      if (a === 'open') { item = v; pick = ''; C.open('make:rune'); return; }
       if (a === 'set') { const z = get({ t, id: +id }); if (!z) return 'Этой вещи уже нет'; const go1 = () => { const no = order(t, +id, k); if (no) { C.toast(no, 'warn'); return; } item = ''; pick = ''; C.toast(`${nm(t, z)}: ${low(R[k].n)}, заказано`, 'good'); }; if (z.rn) { C.sure('Сменить руну', `${R[z.rn].n} пропадёт.\nНовая: ${low(R[k].n)}.`, 'Сменить', go1); return; } go1(); }
     } }
   };

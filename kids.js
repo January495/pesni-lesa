@@ -276,7 +276,7 @@
     h += `<h3 class="rh">Забота: ${v}%</h3><div class="bar"><span>В среднем</span><div><i style="width:${v}%"></i></div><b>${v}</b></div><details><summary>В этом месяце: ${c.v}%</summary>${c.l.map(q => `<div class="th"><span>${q[0]}</span><b class="${q[1] ? 'pl' : 'mi'}">${q[1] ? `+${q[2]}%` : 'нет'}</b></div>`).join('')}</details><p>От 75%: выбор из 3 черт, в 18 лет +2 к главному навыку.\nОт 40%: выбор из 2 черт.\nНиже: черта выпадет сама, в 18 лет уйдёт из рощи.</p>`;
     if (k.tr.length) h += `<h3 class="rh">Черты</h3>${k.tr.map(TERM.trait).join('')}`; h += `<h3 class="rh">${P ? 'Родители' : 'Растит'}</h3><div class="row wrap">${P || R.map(e => `<button data-e="${e.id}">${e.n}</button>`).join('')}</div>`; if (k.h.length) h += `<h3 class="rh">Что было</h3>${k.h.slice().reverse().map(t => `<p>${t}</p>`).join('')}`; return [`${k.n}, ${a ? yrs(a) : 'меньше года'}`, h];
   }
-  const waitCard = () => { const w = G.wait, g = lead(w); return ['Ждут ребёнка', `<p>${w.an} и ${w.bn}. Родится через ${left(w.t - G.t)}.</p>${giftB(g, 'Дар сейчас')}${trail(w)}<p>${cradle() ? 'Колыбель готова: забота +15%.' : 'Колыбель даст заботе +15%. Она в списке «Поставить самому», раздел «Жильё», в карточке комнаты.'}</p>`]; };
+  const waitCard = () => { const w = G.wait, g = lead(w); return ['Ждут ребёнка', `<p>${w.an} и ${w.bn}. Родится через ${left(w.t - G.t)}.</p>${giftB(g, 'Дар сейчас')}${trail(w)}<p>${cradle() ? 'Колыбель готова: забота +15%.' : 'Колыбель даст заботе +15%. Она в меню «Строить», «Мебель».'}</p>`]; };
   const showS = (C, s) => { C.sel = s; C.open('sel'); C.sel = s; };
   MODS.kids.ui = {
     /* касание ребёнка: ui.js спрашивает раньше остальных, иначе спящего закроет его дом */

@@ -9,19 +9,19 @@
   /* ---------- Причина настроения и что с ней делать ---------- */
   /* [начало причины, что поможет, куда вести: дело, подпись] */
   const FIX = [
-    [/^(Есть нечего|Голодная порция|Скудная порция)/, 'Поможет: полная порция и больше еды.', 'open:plant'],
+    [/^(Есть нечего|Голодная порция|Скудная порция)/, 'Поможет: полная порция и больше еды.', 'open:plant:store'],
     [/^Усталость веков/, 'Сон не поможет. При усталости 80 эльф сам придёт с просьбой: новое дело или долгий сон.', ''],
     [/^Усталость/, 'Поможет: сон.', 'sleep'],
-    [/^(Спать негде|Замерзаю без крыши)/, 'Поможет: ещё одно место для сна.', 'open:build'],
+    [/^(Спать негде|Замерзаю без крыши)/, 'Поможет: ещё одно место для сна.', 'open:build:home'],
     [/^Живу с тем, кого не выношу/, 'Поможет: назначить другой дом.', 'home'],
     [/^(Сквозняк|Дом под землёй|Ветер в доме|Дома дыра|До дома не добраться)/, 'Причина в доме. Посмотрите его карточку.', 'home'],
-    [/^Нас расселили/, 'Поможет: дом, где хватит места двоим.', 'open:build'],
-    [/^(Лес редеет|Скорбь о срубленных|Отбились, но лес)/, 'Поможет: новые рощицы. Лес вырастет, и мысль уйдёт.', 'open:plant'],
+    [/^Нас расселили/, 'Поможет: дом, где хватит места двоим.', 'open:build:home'],
+    [/^(Лес редеет|Скорбь о срубленных|Отбились, но лес)/, 'Поможет: новые рощицы. Лес вырастет, и мысль уйдёт.', 'open:plant:beds'],
     [/^Скверна в корнях/, 'Уходит сама по 1 в месяц. Не добавляйте новой.', 'term:taint'],
     [/^Давно не видели неба/, 'Поможет: три дня на земле. Прикажите идти наверх.', 'sky'],
     [/^Сад для простых/, 'Поможет: важность «Сад» 1 или 0.', 'imp'],
     [/^Кто-то лучше в главном деле/, 'Поможет: больше такой работы. Умение растёт от неё.', 'imp'],
-    [/^Ребёнок у родни/, 'Ребёнок вернётся, когда еды будет на 3 месяца.', 'open:plant'],
+    [/^Ребёнок у родни/, 'Ребёнок вернётся, когда еды будет на 3 месяца.', 'open:plant:beds'],
     [/^Кровь при ребёнке/, 'Уйдёт сама. Поможет: ритуалы без крови.', ''],
     [/^Дар: мало скверны/, 'Пройдёт, когда скверны будет 5 и больше.', 'term:taint'],
     [/^Мою просьбу забыли/, 'Следите за просьбами в карточке эльфа.', '']
@@ -31,14 +31,14 @@
   /* чего ещё нет, а настроение оно подняло бы */
   const lift = e => {
     const l = [], add = (n, v, go) => l.push([n, v, go]), kinds = Object.keys(G.pan).filter(k => k !== 'flesh' && k !== 'dry' && G.pan[k] > 5).length, h = byId(G.blds, e.home);
-    if (kinds < 3) add(`Разная еда: видов ${kinds} из 3`, kinds > 1 ? 3 : 7, 'open:plant'); if (!A.hallV() && G.elves.length > 3) add('Зал собраний', 4, 'open:build'); if (h && h.k === 'room' && h.bt && h.bt.l < 2) add('Красивый дом', h.bt.l ? 1 : 2, 'home'); if (h && h.hut && G.elves.length > 2) add('Настоящий дом вместо шалаша', 2, 'open:build');
+    if (kinds < 3) add(`Разная еда: видов ${kinds} из 3`, kinds > 1 ? 3 : 7, 'open:plant:beds'); if (!A.hallV() && G.elves.length > 3) add('Зал собраний', 4, 'open:build:home'); if (h && h.k === 'room' && h.bt && h.bt.l < 2) add('Красивый дом', h.bt.l ? 1 : 2, 'home'); if (h && h.hut && G.elves.length > 2) add('Настоящий дом вместо шалаша', 2, 'open:build:home');
     if (!G.animals.some(a => a.tame && a.k === 'hare') && G.animals.some(a => !a.tame && a.k === 'hare' && !tameOk(a))) add('Ручной заяц', 2, 'hare'); return l.sort((a, b) => b[1] - a[1]).slice(0, 2);
   };
   const liftHtml = e => { const l = e.mood < 60 ? lift(e) : []; return l.length ? `<small>Что ещё поднимет:</small>${l.map(q => `<button class="rel" data-m="handy" data-a="fix" data-v="${e.id}|${q[2]}"><span>${q[0]}</span><b class="pl">+${q[1]}</b></button>`).join('')}` : ''; };
   const goFix = (v, C) => {
-    const [id, w] = v.split('|'), e = byId(G.elves, +id), [k, p] = w.split(':'); if (k === 'open') return void C.open(p); if (!e) return;
+    const [id, w] = v.split('|'), e = byId(G.elves, +id), [k, p] = w.split(':'); if (k === 'open') return void C.open(w.slice(5)); if (!e) return;
     if (k === 'sleep') { const r = command(e, { t: 'sleep' }); if (r) return r; C.toast(`${e.n} идёт спать`, 'good'); return; } if (k === 'sky') { const r = refuse(e); if (r) return r; C.setLv(0); C.startPut({ m: 'ord', id: e.id }); return; }
-    if (k === 'imp') { C.open('elves'); setTimeout(() => { const i = G.elves.indexOf(e), d = document.querySelectorAll('#sheet details.prio')[i], r = d || document.querySelectorAll('#sheet table tr')[i + 1]; if (d) d.open = true; if (r) { r.classList.add('hl'); r.scrollIntoView({ block: d ? 'start' : 'center' }); } }, 80); return; }
+    if (k === 'imp') { C.open('elves:prio'); setTimeout(() => { const i = G.elves.indexOf(e), d = document.querySelectorAll('#sheet details.prio')[i], r = d || document.querySelectorAll('#sheet table tr')[i + 1]; if (d) d.open = true; if (r) { r.classList.add('hl'); r.scrollIntoView({ block: d ? 'start' : 'center' }); } }, 80); return; }
     if (k === 'home') { const b = byId(G.blds, e.home); if (!b) return 'Дома пока нет'; const s = { t: 'bld', id: b.id }, c = ctr(b); C.open('sel'); C.sel = s; C.lookAt(c.x, c.y); return; }
     if (k === 'hare') { const a = G.animals.find(a => !a.tame && a.k === 'hare' && !tameOk(a)); if (!a) return 'Зайцев рядом нет'; C.open('sel'); C.sel = { t: 'animal', id: a.id }; C.lookAt(a.x, a.y); }
   };
@@ -49,26 +49,26 @@
   const herdN = () => G.animals.filter(a => a.tame).length;
   const NEED = {
     vine: { r: /чутк[а-я]+ лоз/, n: 'Чуткая лоза', t: () => 'Её растят в мастерской лиан: комната с лиановой рамой.', go: () => 'item:vframe', b: 'Поставить раму' },
-    mana: { r: /ман[ыу]/, n: 'Мана', t: () => `Её дают взрослые деревья: сейчас ${n1(manaSrc() * MANA_IN * DAY * (G.lv.moon > 3 ? 2 : 1))} в месяц. Сажайте рощицы.`, go: () => 'open:plant', b: 'Посадить' },
+    mana: { r: /ман[ыу]/, n: 'Мана', t: () => `Её дают взрослые деревья: сейчас ${n1(manaSrc() * MANA_IN * DAY * (G.lv.moon > 3 ? 2 : 1))} в месяц. Сажайте рощицы.`, go: () => 'open:plant:beds', b: 'Посадить' },
     stone: { r: /глыб/, n: 'Глыбы', t: () => 'Их ломают у серых скал. Нужен эльф с ремеслом или пленник.', go: () => rock() == null ? '' : 'at:' + rock(), b: 'Показать скалу' },
-    fib: { r: /волокн/, n: 'Волокно', t: () => 'Его дают кусты крапивы: +2 с куста. Кнопка «Собрать всё» есть здесь, в разделе «Одежда», и в меню «Сажать».', go: () => { const i = near((G.sh && G.sh.nt || []).map(p => p.i)); return i == null ? '' : 'net:' + i; }, b: 'Показать крапиву' },
+    fib: { r: /волокн/, n: 'Волокно', t: () => 'Его дают кусты крапивы: +2 с куста. Кнопка «Собрать всё» есть здесь, в разделе «Одежда», и в меню «Сад», «Дикая еда».', go: () => { const i = near((G.sh && G.sh.nt || []).map(p => p.i)); return i == null ? '' : 'net:' + i; }, b: 'Показать крапиву' },
     shelf: { r: /полка для вещей/, n: 'Полка для вещей', t: () => 'Вмещает 6 вещей. Её ставят в любой комнате.', go: () => 'item:sgear', b: 'Поставить полку' },
     amber: { r: /янтар[яь]/i, n: 'Янтарь', t: () => 'Его дают вековые деревья в 6-м месяце и деревья рядом с погибшими в набеге.', go: () => { const l = []; G.tree.forEach((t, i) => { if (t && (t.g >= 2 || t.anc)) l.push(i); }); const i = near(l); return i == null ? '' : 'at:' + i; }, b: 'Показать дерево' },
-    wool: { r: /шерст/, n: 'Шерсть', t: () => herdN() ? 'Её дают ручные звери весной, летом и осенью. Нужен эльф с важностью «Звери».' : 'Её дают ручные звери, а их у нас нет. Коснитесь козы, оленя или зайца и выберите «Спеть зверю».', go: () => herdN() ? 'page:captive' : (a => a ? 'an:' + a.id : '')(G.animals.filter(a => !a.tame && ['goat', 'deer', 'hare'].includes(a.k)).sort((p, q) => Math.hypot(p.x - N / 2, p.y - N / 2) - Math.hypot(q.x - N / 2, q.y - N / 2))[0]), get b() { return herdN() ? 'Стадо' : 'Показать зверя'; } },
+    wool: { r: /шерст/, n: 'Шерсть', t: () => herdN() ? 'Её дают ручные звери весной, летом и осенью. Нужен эльф с важностью «Звери».' : 'Её дают ручные звери, а их у нас нет. Коснитесь козы, оленя или зайца и выберите «Спеть зверю».', go: () => herdN() ? 'open:plant:herd' : (a => a ? 'an:' + a.id : '')(G.animals.filter(a => !a.tame && ['goat', 'deer', 'hare'].includes(a.k)).sort((p, q) => Math.hypot(p.x - N / 2, p.y - N / 2) - Math.hypot(q.x - N / 2, q.y - N / 2))[0]), get b() { return herdN() ? 'Стадо' : 'Показать зверя'; } },
     logs: { r: /упавших ветвей/, n: 'Упавшие ветви', t: () => 'Их оставляют деревья, погибшие в набеге. Сами их не рубят.', go: () => '', b: '' },
-    bars: { r: /слит(ок|к)/, n: 'Слитки', t: () => 'Их плавят из болотной руды, находят в небесном камне и поднимают песней дуба.', go: () => 'page:craft', b: 'Ветви и руда' },
-    seeds: { r: /сем(ян|ени)/, n: 'Семена', t: () => 'Они падают со взрослых деревьев и попадаются при уборке урожая.', go: () => 'open:plant', b: 'Сад' },
-    trees: { r: /взросл[а-я]+ дерев/, n: 'Взрослые деревья', t: () => 'Берёза растёт 7 месяцев, яблоня 12, дуб 17. Песнь роста ускоряет.', go: () => 'open:plant', b: 'Посадить' },
-    beds: { r: /мест[а]? для сна/, n: 'Место для сна', t: () => 'Его дают шалаш и ложе в доме.', go: () => 'open:build', b: 'Вырастить здание' },
-    folk: { r: /голосов|в хор/, n: 'Голоса', t: () => 'Новые эльфы приходят, если есть место для сна, еда и настроение выше 42.', go: () => 'open:build', b: 'Вырастить здание' }
+    bars: { r: /слит(ок|к)/, n: 'Слитки', t: () => 'Их плавят из болотной руды, находят в небесном камне и поднимают песней дуба.', go: () => 'open:make:raw', b: 'Руда и камень' },
+    seeds: { r: /сем(ян|ени)/, n: 'Семена', t: () => 'Они падают со взрослых деревьев и попадаются при уборке урожая.', go: () => 'open:plant:beds', b: 'Сад' },
+    trees: { r: /взросл[а-я]+ дерев/, n: 'Взрослые деревья', t: () => 'Берёза растёт 7 месяцев, яблоня 12, дуб 17. Песнь роста ускоряет.', go: () => 'open:plant:beds', b: 'Посадить' },
+    beds: { r: /мест[а]? для сна/, n: 'Место для сна', t: () => 'Его дают шалаш и ложе в доме.', go: () => 'open:build:home', b: 'Вырастить здание' },
+    folk: { r: /голосов|в хор/, n: 'Голоса', t: () => 'Новые эльфы приходят, если есть место для сна, еда и настроение выше 42.', go: () => 'open:build:home', b: 'Вырастить здание' }
   };
   const LACK = /(^|[^а-яё])(нужн|не хватает|нет |мало |ждут посадки|ждёт семени)/i, wants = t => LACK.test(t) && !/их хватает|есть у всех/.test(t) && !(m => m && +m[2] >= +m[1])(/: (\d+), есть (\d+)/.exec(t)) ? Object.keys(NEED).filter(k => NEED[k].r.test(t)) : [];
-  const goWhere = (g, C) => { const [k, p] = g.split(':'); if (k === 'an') { const a = byId(G.animals, +p); if (!a) return; C.setLv(0); const s = C.sel = { t: 'animal', id: a.id }; C.open('sel'); C.sel = s; C.repaint(); return void C.lookAt(a.x, a.y); } if (k === 'net') return void MODS.shop.ui.see(+p, C); if (k === 'item') return void MODS.make.ui.act('item', p, C); if (k === 'open') return void C.open(p); if (k === 'at') { C.setLv(0); return void C.lookAt(X(+p) + .5, Y(+p) + .5); } };
+  const goWhere = (g, C) => { const [k, p] = g.split(':'); if (k === 'an') { const a = byId(G.animals, +p); if (!a) return; C.setLv(0); const s = C.sel = { t: 'animal', id: a.id }; C.open('sel'); C.sel = s; C.repaint(); return void C.lookAt(a.x, a.y); } if (k === 'net') return void MODS.shop.ui.see(+p, C); if (k === 'item') return void MODS.make.ui.act('item', p, C); if (k === 'open') return void C.open(g.slice(5)); if (k === 'at') { C.setLv(0); return void C.lookAt(X(+p) + .5, Y(+p) + .5); } };
   /* под текстом отказа ставим строку «где взять», каждый товар один раз на экран */
   /* строка «где взять» для одного текста, её вставляет сама карточка */
   const srcOf = t => t.split(/[.\n]/).flatMap(wants)[0], srcHtml = k => { const q = NEED[k], g = q.go(); return `<div class="wh" data-k="${k}"><small><b>${q.n}.</b> ${q.t()}</small>${g ? `<button data-m="${g.startsWith('page:') ? g.slice(5) : 'handy'}" data-a="${g.startsWith('page:') ? '' : 'where'}" data-v="${g}"${g.startsWith('page:') ? ' data-pg="1"' : ''}>${q.b}</button>` : ''}</div>`; };
   function where(box) {
-    if (box.querySelector('.mkt')) return; // «Ремесло» показывает это само, по касанию
+    if (document.getElementById('sheet').dataset.p === 'make') return; // «Ремесло» показывает это само, по касанию
     const had = new Set([...box.querySelectorAll('.wh')].map(q => q.dataset.k)); for (const el of box.querySelectorAll('.lock,button:disabled,small,p')) {
       if (el.closest('.wh,.say') || el.closest('details:not([open])') && !el.matches('.lock') || el.tagName !== 'BUTTON' && el.closest('button') && !el.closest('button:disabled') && !el.matches('.lock')) continue; const own = el.textContent; if (own.length > 420) continue; const parts = own.split(/[.\n]/).filter(s => LACK.test(s)); if (!parts.length) continue;
       for (const s of parts) for (const k of wants(s)) { if (had.has(k)) continue; had.add(k); const q = NEED[k], g = q.go(), at = el.closest('button') || el, d = document.createElement('div'); d.className = 'wh'; d.dataset.k = k; d.innerHTML = `<small><b>${q.n}.</b> ${q.t()}</small>${g ? `<button data-m="${g.startsWith('page:') ? g.slice(5) : 'handy'}" data-a="${g.startsWith('page:') ? '' : 'where'}" data-v="${g}"${g.startsWith('page:') ? ' data-pg="1"' : ''}>${q.b}</button>` : ''}`; at.after(d); }

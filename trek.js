@@ -248,7 +248,7 @@
   const win = function (p, X, fx) {
     const F = X.F, w = W(), S = TR(); S.done[p.key] = 1;
     if (p.k === 'regain') { const a = F.a; a.at = -1; a.own = 1; S.got.push({ n: nm(a), k: a.k, y: year() }); G.fame = cl((G.fame || 0) + 5, 0, 100); if (a.k === 'song') G.know += 40; else G.mana = Math.min(typeof manaCap === 'function' ? manaCap() : 1e9, G.mana + 30); p.mood = [a.k === 'song' ? 'Наша песня вернулась домой' : 'Наша вещь вернулась домой', 6]; }
-    if (p.k === 'old' && G.past) { G.past.rd = 1; const r = G.past.rl; if (r) { const g = { id: G.nid++, k: r.k, q: r.q, n: r.n, sp: r.sp, by: r.by || 'из прежней рощи', y: year(), e: 0, m: 0, named: 1, ...r.rn && { rn: r.rn } }; G.gear.push(g); MODS.craft.t.dress(g); } else G.know += 20; say(`Дневник рощи «${G.past.nm}» теперь у нас. Он в «Летописи», раздел «Сказание рощи».${r ? ` Найдена вещь: «${r.n}».` : ' Знания: +20.'}${MODS.cloth.found()}`, 'good'); }
+    if (p.k === 'old' && G.past) { G.past.rd = 1; const r = G.past.rl; if (r) { const g = { id: G.nid++, k: r.k, q: r.q, n: r.n, sp: r.sp, by: r.by || 'из прежней рощи', y: year(), e: 0, m: 0, named: 1, ...r.rn && { rn: r.rn } }; G.gear.push(g); MODS.craft.t.dress(g); } else G.know += 20; say(`Дневник рощи «${G.past.nm}» теперь у нас. Он в меню «Летопись», «Книги рощи».${r ? ` Найдена вещь: «${r.n}».` : ' Знания: +20.'}${MODS.cloth.found()}`, 'good'); }
     if (p.k === 'beast') { F.b.lull = w.now; }
     if (fx.join && rnd() < fx.join) p.join = { from: F.s.id };
     if (fx.kin) { p.join = { n: nm(F.f), f: F.f.f ? 1 : 0, of: p.g.of }; F.f.s = -1; }

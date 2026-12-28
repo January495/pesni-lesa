@@ -34,7 +34,7 @@
     const o = M().on; if (!o) return; const left = l => l.filter(i => G.crop[i]).length;
     if (!left(o.a) || !left(o.b)) { M().on = null; M().y = 0; for (const i of [...o.a, ...o.b]) if (G.crop[i]) delete G.crop[i].no; say(`Грядку убрали, ${CROPS[o.k].n} не выйдет. Можно начать заново.`, 'bad'); return; }
     if (G.t < o.u) return; for (const i of o.a) { const c = G.crop[i]; if (c) { c.k = o.k; c.g = -1; delete c.was; delete c.nx; } } for (const i of [...o.a, ...o.b]) if (G.crop[i]) delete G.crop[i].no;
-    M().got[o.k] = { by: o.by, y: year() }; M().on = null; say(`Новый росток: ${CROPS[o.k].n}. Вывел садовник: ${o.by}. Первая грядка уже есть, новые размечайте в «Сажать».`, 'good', X(o.a[0]) + .5, Y(o.a[0]) + .5);
+    M().got[o.k] = { by: o.by, y: year() }; M().on = null; say(`Новый росток: ${CROPS[o.k].n}. Вывел садовник: ${o.by}. Первая грядка уже есть, новые размечайте в меню «Сад».`, 'good', X(o.a[0]) + .5, Y(o.a[0]) + .5);
   }
 
   /* ---------- sad1: вода не дальше двух клеток ---------- */

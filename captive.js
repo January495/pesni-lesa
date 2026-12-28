@@ -153,7 +153,7 @@
 
   /* ---------- Пленник каждый шаг ---------- */
   const capStep = (z, dt) => {
-    if (z.will == null) { norm(z); settleC(); z.nw = 1; say(`${nm(z)} в плену и ждёт решения: экран «Сажать», карточка «Пленники и стадо».`, 'warn', z.x, z.y); }
+    if (z.will == null) { norm(z); settleC(); z.nw = 1; say(`${nm(z)} в плену и ждёт решения: меню «Война», «Пленники».`, 'warn', z.x, z.y); }
     z.pc -= dt; z.mv = 0; if (z.sw > 0) z.sw -= dt; if (z.st === 'run') return runaway(z, dt); if (z.hold > 0) { z.hold -= dt; return; }
     if (works(z) && !z.lazy && !(z.hurt > G.t) && !night() && !G.foes.length && !(z.hg > 1)) {
       const rate = deal(z) ? .6 : z.will <= 10 ? .7 : .85, mv = (x, y, r) => walk(z, x, y, dt, r);
@@ -331,7 +331,6 @@
   const share = a => season() === 3 ? 'зимой ничего не даёт' : ripe(a) ? 'можно брать' : 'в этом сезоне уже взяли';
 
   MODS.captive.ui = {
-    plant() { const n = caps().length; return `<button class="card" data-m="captive" data-a="page" data-pg="1"><img src="${pic1('goat', () => animSpr('goat', 0))}" alt=""><h3>Пленники и стадо</h3><small>${n ? `Пленников ${n}. ` : ''}Камня ${G.stone_n}, шерсти ${G.wool | 0}, молока ${Math.round(G.pan.milk || 0)}. Здесь клетки, камень для стен и плащи на зиму.</small><span class="m">${caps().some(z => !z.md) ? 'Пленник ждёт решения' : 'Открыть'}</span></button>`; },
     build() { return !G.st.raids && !G.capt.length && !G.cages.length ? '' : `<button class="card" data-m="captive" data-a="put"><img src="${cagePic()}" alt=""><h3>Корневая клетка</h3><small>Живые корни держат пленных.\nМеста для пленных: +2.\nПобег: в 2 раза реже, чем без клетки.</small><span class="m">Пустая земля 2 на 2, хватит одного певца</span></button>`; },
     elf(e) { const c = coatOf(e); let h = ''; if (c) h += `<div class="th"><span>${QN[c.q]} шерстяной плащ${c.rn ? `, ${MODS.rune.R[c.rn].n.toLowerCase()}` : ''}<small>Прочность: ${Math.max(1, Math.round(c.s))}. Мастер: ${c.by}.</small></span><b class="pl">настроение зимой +${MODS.wear.warm(c)}</b></div>`; else if (G.coats.length || G.wool >= 1) h += `<small>Плаща нет. Цена плаща: шерсть ${COAT}, есть ${G.wool | 0}.</small>`; return h; },
     capt: z => z.n ? '' : capHtml(z, 1),
@@ -348,17 +347,21 @@
       if (c.st === 'grow') return ['Корневая клетка', `<p>${G.elves.some(e => e.job && e.job.k === 'cage' && e.job.id === c.id) ? 'Клетка растёт.' : 'Нужен эльф с пением выше нуля.'}</p>${bar1('Песня', c.p * 100, 100, '#ffe08a')}<div class="row">${B('del', c.id, 'Отменить')}</div>`];
       const l = caps().filter(z => z.cg === c.id); return ['Корневая клетка', `<p>Занято мест: ${l.length} из ${ROOM}. ${c.sn ? 'Укреплена камнем, побег −60%.' : ''}</p>${l.map(z => `<div class="card flat"><h3>${who(z)}</h3>${capHtml(z)}</div>`).join('')}${c.sn ? '' : fortBtn('cage', c.id, 6)}<div class="row">${B('del', c.id, 'Убрать клетку')}</div>`];
     },
-    page() {
+    /* части страницы: пленники в «Войне», стадо в «Саде», камень в «Ремесле» */
+    part(w) {
       const l = caps(), hd = herd(), un = G.elves.filter(e => !coatOf(e)).length, wk = weak();
-      for (const z of l) z.nw = 0; let h = `<div class="card flat"><h3>Пленники: ${l.length}, мест ${hold()}</h3><small>Их берут в плен во время набегов. Каждый ест 5 еды в месяц.${l.length > hold() ? ' Мест не хватает: лишние скоро сбегут.' : ''}${l.length ? wk ? ' Дозора мало: нужен один дозорный или ручной хищник на троих.' : ' Дозора хватает.' : ''}</small>${G.cons >= 1 && G.elves.some(soft) ? bar1('Жалость добрых', G.cons, 100, '#c9a4ec') + '<small>Жалеют только «Чистая душа» и «Друг зверей».\nВыше 30: недовольный из них может ночью открыть клетку.\nПадает, когда сломленных нет.</small>' : ''}</div>`;
+      let h = ''; const f = G.forts, e = G.elves.filter(q => !deaf(q)).sort((a, b) => b.sk.craft - a.sk.craft)[0];
+      if (w === 'capt') {
+      for (const z of l) z.nw = 0; h = `<div class="card flat"><h3>Пленники: ${l.length}, мест ${hold()}</h3><small>Их берут в плен во время набегов. Каждый ест 5 еды в месяц.${l.length > hold() ? ' Мест не хватает: лишние скоро сбегут.' : ''}${l.length ? wk ? ' Дозора мало: нужен один дозорный или ручной хищник на троих.' : ' Дозора хватает.' : ''}</small>${G.cons >= 1 && G.elves.some(soft) ? bar1('Жалость добрых', G.cons, 100, '#c9a4ec') + '<small>Жалеют только «Чистая душа» и «Друг зверей».\nВыше 30: недовольный из них может ночью открыть клетку.\nПадает, когда сломленных нет.</small>' : ''}</div>`;
       h += l.map(z => `<div class="card flat"><h3>${who(z)}</h3>${capHtml(z)}</div>`).join('');
       h += `<div class="card flat"><h3>Клетки: ${doneC().length}${G.cages.length > doneC().length ? `, строится: ${G.cages.length - doneC().length}` : ''}</h3><div class="row">${B('put', '', 'Поставить клетку', 'go')}</div></div>`;
-      h += MODS.stun.ui.tactic(); const f = G.forts, e = G.elves.filter(q => !deaf(q)).sort((a, b) => b.sk.craft - a.sk.craft)[0];
-      h += `<div class="card flat"><h3>Камень: ${glyb(G.stone_n)}</h3><small>${f.length ? `Укрепляем построек: ${f.length}, нужно ещё ${glyb(demand() - MODS.street.stone())}.` : 'Чтобы укрепить здание, клетку или стену, коснитесь их на карте.'} В скалах осталось: ${rocksLeft()}.</small><div class="row">${B('elst', 1, 'Эльфы помогают', G.elst ? 'sel' : '')}${B('elst', 0, 'Только пленники', G.elst ? '' : 'sel')}</div><small>Эльфы идут за камнем, только когда заказано укрепление. Настроение от этой работы падает.</small>${e ? `<div class="row">${B('rock', '', `Пойдёт ${e.n}, принесёт шесть глыб`)}</div>` : ''}</div>`;
+      return h; }
+      if (w === 'stone') return `<div class="card flat"><h3>Камень: ${glyb(G.stone_n)}</h3><small>${f.length ? `Укрепляем построек: ${f.length}, нужно ещё ${glyb(demand() - MODS.street.stone())}.` : 'Чтобы укрепить здание, клетку или стену, коснитесь их на карте.'} В скалах осталось: ${rocksLeft()}.</small><div class="row">${B('elst', 1, 'Эльфы помогают', G.elst ? 'sel' : '')}${B('elst', 0, 'Только пленники', G.elst ? '' : 'sel')}</div><small>Эльфы идут за камнем, только когда заказано укрепление. Настроение от этой работы падает.</small>${e ? `<div class="row">${B('rock', '', `Пойдёт ${e.n}, принесёт шесть глыб`)}</div>` : ''}</div>`;
       h += `<div class="card flat"><h3>Стадо: ${hd.length}</h3><small>${hd.length ? 'Весной, летом и осенью ручные звери дают шерсть, олени и козы ещё и молоко. Нужен эльф с важностью «Звери».' : 'Приручите оленя, зайца или горную козу у скал.'} Молоко портится на 20% в месяц.</small>${hd.map(a => `<div class="th"><span>${ANIMAL[a.k].n}</span><b class="${ripe(a) ? 'pl' : ''}">${share(a)}</b></div>`).join('')}</div>`;
       h += `<div class="card flat"><h3>Шерсть: ${G.wool | 0}</h3><small>Тёплая одежда на зиму.\nЦена: шерсть ${COAT}.\nНастроение зимой: от +2 до +5.\nСрок: от 2 до 6 лет, починка продлевает.\nШьют эльфы с ремеслом. Без плаща: ${un}.</small>${G.coats.map(c => { const o = byId(G.elves, c.e); return `<div class="th"><span>${QN[c.q]}, ${o ? 'носит ' + o.n : 'лежит без хозяина'}</span><b>прочность ${Math.max(1, Math.round(c.s))}</b></div>`; }).join('')}</div>`;
-      return ['Пленники и стадо', h];
+      return h;
     },
+    page() { return ['Пленники', this.part('capt')]; },
     act(a, v, C) {
       const [k, m] = String(v || '').split(':'), z = byId(G.capt, +k), best = f => G.elves.filter(e => !deaf(e)).sort((p, q) => q.sk[f] - p.sk[f])[0];
       if (a === 'put') { let b = null, bv = 1e9; const cx = C.cam.x, cy = C.cam.y; for (let y = 3; y < N - 5; y++) for (let x = 3; x < N - 5; x++) { const d = Math.hypot(x - cx, y - cy); if (d < bv && !badAt(x, y)) { bv = d; b = [x, y]; } } C.startPut({ m: 'mod', mod: 'captive', w: 2, h: 2, ...(b ? { px: b[0], py: b[1] } : {}) }); return; }

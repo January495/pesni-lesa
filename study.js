@@ -20,7 +20,7 @@
       ['Живая кузня', 70, 'Здесь плавят болотную руду.\nЖивая кузня: можно строить.\nСлитки: 2 из одной кочки.'], ['Вплетение металла', 120, 'Металл в ветви, луке, клинке и коре.\nУрон оружия: +5%.\nЗащита коры: +5%.\nЦена: 1 слиток, для коры 2.'],
       ['Рудная песня', 180, 'Дуб у серых камней поднимает железо корнями.\nСлитки: самые чистые.\nПение в коре из них: без штрафа.\nНужно: Песнь роста 1 и певец с пением 8.']] },
     guard: { n: 'Узоры стражи', d: 'Стены против чужих и переправы для своих.', w: 'guard', l: [
-      ['Живая стена', 45, 'Стволы встают стеной, свои ходят через калитку.\nПрочность дуба: 300.\nПрочность берёзы: 160.\nГде: меню «Петь», внизу.'], ['Мост', 60, 'Корни перекинуты через брод.\nДлина: до 6 клеток.\nГде: меню «Петь», внизу.']] }
+      ['Живая стена', 45, 'Стволы встают стеной, свои ходят через калитку.\nПрочность дуба: 300.\nПрочность берёзы: 160.\nГде: меню «Строить», «Стены и двери».'], ['Мост', 60, 'Корни перекинуты через брод.\nДлина: до 6 клеток.\nГде: меню «Строить», «Стены и двери».']] }
   };
   const ABOUT = {
     grow: 'Лес, урожай и быстрая стройка. Ведёт к Мировому древу.', beast: 'Дружба со зверями и их сила.',
@@ -220,7 +220,7 @@
   /* ритуалы, для которых всё есть: знания, здания, голоса и жертвы. Мана не в счёт, она копится сама */
   const open1 = () => Object.keys(RITUAL).flatMap(k => [0, 1, 2].filter(r => fitR(k, r) && (G.foes.length || !WARR.includes(k))).map(r => [k, r]));
   const fitR = (k, r) => !rankOk(k, r) && G.elves.length >= RITUAL[k].choir[r] && !(RITUAL[k].vic && G.capt.length < RITUAL[k].vic[r]);
-  const food = b => { const p = Object.keys(G.pan).filter(k => G.pan[k] >= 1).sort((x, y) => G.pan[y] - G.pan[x]); return card(`Еда: ${G.food | 0} из ${foodCap()}`, `<small>Хватит на ${foodMonths().toFixed(1).replace('.', ',')} мес. ${p.length ? p.map(k => `${FOODN[k] || k} ${Math.round(G.pan[k])}`).join(', ') + '.' : 'Пусто.'}</small><small>${b.k === 'cellar' ? 'Прохладный погреб под корнями.\nЗапас еды: +100.\nПорча еды: −30%.' : `Дупло, где еда лежит в прохладе.\nЗапас еды: +${200 * (b.tier || 1)}.\nСверх запаса еда портится быстрее.`}</small><div class="row">${B('go', 'plant', 'Порции и сад')}</div>`); };
+  const food = b => { const p = Object.keys(G.pan).filter(k => G.pan[k] >= 1).sort((x, y) => G.pan[y] - G.pan[x]); return card(`Еда: ${G.food | 0} из ${foodCap()}`, `<small>Хватит на ${foodMonths().toFixed(1).replace('.', ',')} мес. ${p.length ? p.map(k => `${FOODN[k] || k} ${Math.round(G.pan[k])}`).join(', ') + '.' : 'Пусто.'}</small><small>${b.k === 'cellar' ? 'Прохладный погреб под корнями.\nЗапас еды: +100.\nПорча еды: −30%.' : `Дупло, где еда лежит в прохладе.\nЗапас еды: +${200 * (b.tier || 1)}.\nСверх запаса еда портится быстрее.`}</small><div class="row">${B('go', 'plant:store', 'Порции и запас')}</div>`); };
   const HOME = b => MODS.bed.card(b) + `<small>${bedsOf(b) > G.elves.filter(e => e.home === b.id).length ? 'На свободные места могут прийти новые эльфы.' : 'Чтобы пришли новые эльфы, нужен ещё дом или ярус.'}</small>`;
   const CARD = {
     lib: lab, desk: lab, forge: b => MODS.craft.ui.forge(b), cellar: food, store: food, bud: HOME, leaf: HOME, clan: HOME,
@@ -231,7 +231,7 @@
     bath: () => { const l = G.elves.filter(e => e.hp < 95 || e.wnd); return card(l.length ? `Лечатся: ${l.length}` : 'Все здоровы', `${l.length ? `<div class="row wrap">${l.map(e => `<button data-e="${e.id}">${e.n}<small>${e.wnd ? 'рана' : 'здоровье ' + (e.hp | 0)}</small></button>`).join('')}</div>` : ''}<small>Вода с росой лечит раны.\nЛечение здесь: в 2 раза быстрее.\nЭльфы со здоровьем ниже 55 приходят сами.</small>`); }
   };
   const FOODN = { berry: 'ягоды', grain: 'колос', shroom: 'грибы', moon: 'корень', wild: 'дикое', fruit: 'яблоки', flesh: 'плоть', milk: 'молоко', ...FOOD2 };
-  const goLib = () => { const b = labs()[0], w = labs().flatMap(whoOf); if (!b) return `<div class="card flat"><h3>Изучать пока негде</h3><small>Вырастите Стол знаний, хватит одного эльфа и одного дерева. За ним изучают узлы до ${SIMPLE} знаний.\nДля остальных нужно Древо знаний, хор из четырёх эльфов.</small><div class="row">${G.blds.some(q => q.k === 'desk') ? '' : B('desk', 1, 'Вырастить Стол знаний', 'go')}${B('go', 'build', 'Все здания')}</div></div>`;
+  const goLib = () => { const b = labs()[0], w = labs().flatMap(whoOf); if (!b) return `<div class="card flat"><h3>Изучать пока негде</h3><small>Вырастите Стол знаний, хватит одного эльфа и одного дерева. За ним изучают узлы до ${SIMPLE} знаний.\nДля остальных нужно Древо знаний, хор из четырёх эльфов.</small><div class="row">${G.blds.some(q => q.k === 'desk') ? '' : B('desk', 1, 'Вырастить Стол знаний', 'go')}${B('go', 'build:lore', 'Все здания')}</div></div>`;
     if (w.length) return `<div class="wh"><small>${w.length > 1 ? 'Изучают' : 'Изучает'}: ${w.map(e => e.n).join(', ')}.${now() ? '' : ' Коснитесь золотого узла и выберите дело.'}</small>${B('lib', b.id, 'Кто изучает')}</div>`; const l = G.elves.slice().sort((x, y) => y.sk.study - x.sk.study).slice(0, 3);
     return `<div class="card flat"><h3>Кто будет изучать?</h3><div class="row wrap">${l.map(e => B('who', `${b.id}:${e.id}`, `${e.n}<small>учёба ${e.sk.study | 0}</small>`)).join('')}${B('lib', b.id, 'Другой эльф')}</div></div>`; };
   MODS.study.ui = {

@@ -10,7 +10,7 @@
   const cut = (e, q) => {
     const s = S(), n = Math.round(FOODM[q.k] * skill(e)), f = folk(q.k), m = Math.floor(G.t / DAY); s.l = s.l.filter(z => z !== q); s.n++; addFood('flesh', n); learnSk(e, 'cook', 6); FX.push({ k: 'txt', x: q.x, y: q.y - .6, t: `+${n} мяса`, c: '#ffb0a0' }); heap('meat', n, v => `Мясо врагов: +${v} еды.`, '');
     if (f) { if (s.hs[0] !== m) s.hs = [m, 0]; if (s.hs[1] < ANGER) { s.hs[1]++; G.hate[f] = Math.min(100, G.hate[f] + 1); } }
-    if (!s.say) { s.say = 1; say('Павших врагов разделывают на мясо. Это можно отключить в разделе «Сад и еда».', '', q.x, q.y); }
+    if (!s.say) { s.say = 1; say('Павших врагов разделывают на мясо. Это можно отключить в меню «Сад», «Запасы».', '', q.x, q.y); }
   };
   MODS.meat = {
     FOODM, no, job, at,

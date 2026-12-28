@@ -28,7 +28,7 @@
   const done1 = (ok, why) => {
     const w = M().w, f = forge(), e = byId(G.elves, w.e); if (!ok) { w.st = 'work'; w.no = G.t + YEAR; say(`Ночь кольца сорвана${why ? `. ${why}` : ''}. Кольцо цело, повторить можно через год.`, 'bad'); return; }
     M().l.push({ id: G.nid++, k: w.k, by: e ? e.n : 'мастер', m: 0, e: 0 }); M().by.push(w.e); M().w = null; if (e) { e.sk.craft = Math.max(0, e.sk.craft - 3); feel(e, 'Вложил себя в кольцо', 8, 12); }
-    G.fame = Math.min(100, G.fame + 8); say(`${K[w.k].n} готово. ${e ? `Мастер ${e.n}: ремесло −3 навсегда. ` : ''}Выберите носителя: «Ремесло», «Украшения».`, 'good', f ? f.x + 1.5 : N / 2, f ? f.y + 1 : N / 2); FX.push({ k: 'chord' });
+    G.fame = Math.min(100, G.fame + 8); say(`${K[w.k].n} готово. ${e ? `Мастер ${e.n}: ремесло −3 навсегда. ` : ''}Выберите носителя: меню «Ремесло», «Украшения».`, 'good', f ? f.x + 1.5 : N / 2, f ? f.y + 1 : N / 2); FX.push({ k: 'chord' });
   };
   /* надеть: обычное украшение возвращается в запас */
   const free = e => !e.down && !M().l.some(r => r.e === e.id || r.to === e.id), putOn = (r, e) => { const j = S().jew.find(q => q.e === e.id); if (j) j.e = 0; r.e = e.id; r.u = 0; r.to = 0; };

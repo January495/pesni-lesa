@@ -29,15 +29,16 @@
   function gear1(k, sp) { const u = G.gear.map(g => g.n), n = NAMES1[k].find(q => !u.includes(q)) || NAMES1[k][0]; const g = { id: G.nid++, k, q: 2, n, sp, by: 'из старой рощи', y: year(), e: 0, m: 0 }; G.gear.push(g); G.gearN.push(n); MODS.craft.t.dress(g); }
   const gear = gear1;
   const coat = () => { const e = G.elves.find(q => !G.coats.some(c => c.e === q.id)); G.coats.push({ id: G.nid++, e: e ? e.id : 0, q: 2, s: 100, by: 'из старой рощи' }); };
-  /* кадки ставят рядом с Сердцем: девять ближайших свободных клеток квадратом */
+  /* кадки ставят рядом с Сердцем: девять ближайших свободных клеток квадратом.
+     MODS.cart.hold(i) задаёт ui.js: клетка под контуром комнаты, который игрок сейчас рисует; туда кадки не ставят */
   const bed = () => {
-    let b = null, bs = 1e9; for (let y = N / 2 - 10; y < N / 2 + 9; y++) for (let x = N / 2 - 10; x < N / 2 + 9; x++) { let n = 0; for (let q = 0; q < 9; q++) if (free(ix(x + q % 3, y + (q / 3 | 0)))) n++; const v = Math.hypot(x + 1.5 - N / 2, y + 1.5 - N / 2) + (9 - n) * 4; if (n > 5 && v < bs) { bs = v; b = [x, y]; } }
+    let b = null, bs = 1e9; for (let y = N / 2 - 10; y < N / 2 + 9; y++) for (let x = N / 2 - 10; x < N / 2 + 9; x++) { let n = 0; const hold = MODS.cart.hold; for (let q = 0; q < 9; q++) { const i = ix(x + q % 3, y + (q / 3 | 0)); if (hold && hold(i)) { n = 0; break; } if (free(i)) n++; } const v = Math.hypot(x + 1.5 - N / 2, y + 1.5 - N / 2) + (9 - n) * 4; if (n > 5 && v < bs) { bs = v; b = [x, y]; } }
     if (!b) { addFood('berry', 20); return; } plot(b[0], b[1], 'berry'); for (let q = 0; q < 9; q++) { const c = G.crop[ix(b[0] + q % 3, b[1] + (q / 3 | 0))]; if (c && c.k === 'berry' && c.g < 0) c.g = .5; }
   };
   const count1 = () => G.cart ? G.cart.items.reduce((a, q) => a + q[1], 0) : 0;
   const listTxt = l => l.map(([k, n]) => THING[k].n.toLowerCase() + (n > 1 ? ` ×${n}` : '')).join(', ');
 
-  MODS.cart = {
+  MODS.cart = { bed,
     jobn: { unpack: 'разгружает повозку' },
     init(G) { G.cart ??= null; },
     /* основатели приехали: l поклажа с экрана сборов */

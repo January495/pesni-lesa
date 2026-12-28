@@ -382,19 +382,22 @@ MODS.craft.ui = {
     const l = wornAll(e), f = G.gear.filter(g => !g.e && !g.w && !worn(e, g.k)); if (!l.length && !f.length) return '';
     return `<h3 class="rh">Снаряжение</h3>${l.map(g => itemCard(g)).join('')}${f.length ? wrap(f.slice(0, 4).map(g => B('to', g.id + ':' + e.id, `Надеть: ${KIND[g.k].a} «${g.n}», ${qn(g, 1)}`)).join('')) : ''}`;
   },
-  plant() { const r = G.brs.filter(i => G.tree[i] && G.tree[i].br && G.tree[i].br.st === 'ripe' && !G.tree[i].br.hold).length; return `<button class="card" data-m="craft" data-a="page" data-pg="1"><img src="${icon('bow', 2)}" alt=""><h3>Ветви и руда</h3><small>Оружие и доспехи растут на ветвях. Железо дают болото, небо и дубы.</small><span class="m">${r ? `Созрело вещей: ${r}` : `Вещи: ${G.gear.length}. Слитки: ${barN()}.`}</span></button>`; },
   elves() { return `<div class="row"><button data-m="craft" data-a="page" data-pg="1">Ветви и руда: оружие и доспехи</button></div>`; },
-  page() {
+  /* w: 'gear' ветви и вещи (меню «Ремесло», «Оружие»), иначе руда и слитки («Руда и камень») */
+  page(w) {
     const br = G.brs.filter(i => G.tree[i] && G.tree[i].br), or = G.brs.filter(i => G.tree[i] && G.tree[i].or), ks = G.gear.slice().sort((a, b) => !!a.e - !!b.e || b.q - a.q), oak = rootOaks(), s = G.sky;
     const st = b => ({ ask: 'ждёт просьбы', grow: `растёт, ещё ${days(need(G.tree[b.i], b) - b.g)}`, ripe: b.hold ? 'висит ради качества' : 'можно снимать', cut: 'снимают' })[b.st];
-    let h = forgeRow() + `<h3 class="rh">Сад ветвей</h3><p>Садов: ${gardens().length} из ${gardenMax()}. ${br.length ? '' : 'Коснитесь взрослого дуба или берёзы и попросите вещь.'} В одном саду до 8 деревьев, в радиусе 4 клеток.</p>`;
+    if (w === 'gear') {
+    let h = `<h3 class="rh">Сад ветвей</h3><p>Садов: ${gardens().length} из ${gardenMax()}. ${br.length ? '' : 'Коснитесь взрослого дуба или берёзы и попросите вещь.'} В одном саду до 8 деревьев, в радиусе 4 клеток.</p>`;
     h += br.map(i => { const b = { ...G.tree[i].br, i }; return `<button class="rel" data-m="craft" data-a="tree" data-v="${i}"><span>${KIND[b.k].n} на ${ON[G.tree[i].s]}</span><b class="${b.st === 'ripe' && !b.hold ? 'pl' : ''}">${st(b)}</b></button>`; }).join('');
     h += `<h3 class="rh">Вещи</h3>${ks.length ? ks.map(g => itemCard(g, 1)).join('') : '<p>Пока ни одной вещи. Эльфы воюют тем, что было.</p>'}`;
+    return ['Оружие', h]; }
+    let h = forgeRow();
     h += `<h3 class="rh">Слитки</h3><p>${[4, 3, 1].filter(p => G.bar[p]).map(p => `${BARS[p][G.bar[p] === 1 ? 0 : 1]} ${G.bar[p]}`).join(', ') || 'Нет ни одного'}.</p><p>${'Оружие с металлом: урон +5%.\nКора с металлом: защита +5%.\nНебесный и поднятый песней металл, вложенный в ветвь, повышает качество.'}</p>`;
     if (s && s.st === 'down' && s.n > 0) h += `<button class="rel" data-m="craft" data-a="sky"><span>Камень с неба</span><b class="pl">слитков ${s.n}</b></button>`;
     h += `<h3 class="rh">Болото</h3>${G.bog.map((b, n) => `<button class="rel" data-m="craft" data-a="gobog" data-v="${n}"><span>Кочка ${n + 1}</span><b class="${b.w ? 'mi' : ''}">${bogTxt(b)}</b></button>`).join('') || '<p>В этих краях болотной руды нет.</p>'}`;
     if (has(['metal', 3])) h += `<h3 class="rh">Рудная песня</h3><p>Дуб у серого камня поднимает железо корнями. Это долго, зато металл самый чистый.</p>${or.map(i => `<button class="rel" data-m="craft" data-a="tree" data-v="${i}"><span>Поющий дуб</span><b>${Math.min(99, (G.tree[i].or.m + G.tree[i].or.p) / 30 * 100 | 0)}%</b></button>`).join('')}${oak.length ? `<div class="row">${B('tree', oak[0], `Показать ближайший дуб, всего их ${oak.length}`)}</div>` : '<p>Свободных взрослых дубов у камней нет.</p>'}`;
-    return ['Ветви и руда', h];
+    return ['Руда и слитки', h];
   },
   sel(s) { if (s.t === 'bog') { const n = G.bog.findIndex(b => b.i === s.i); return n < 0 ? null : [`Кочка ${n + 1}`, bogHtml(G.bog[n], n)]; } if (s.t === 'sky') return G.sky && G.sky.st === 'down' ? ['Камень с неба', skyHtml()] : null; return null; },
   hit(p) {

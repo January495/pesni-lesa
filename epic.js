@@ -165,7 +165,7 @@
   };
   const setWay = (m, k) => {
     if (m.paid) { pay(m.paid, -1); m.paid = null; } m.way = k; const c = k === 'war' ? null : ways(m)[k].c; if (c) { pay(c, 1); m.paid = c; }
-    say(k === 'lull' ? `Хор учит колыбельную для ${m.nm[1]}.` : k === 'lead' ? `Приманка для ${m.nm[1]} готова.` : `Роща готовится к бою с ${m.nm[4]}. Оружие выдают в разделе «Оружие и руда».`, 'warn');
+    say(k === 'lull' ? `Хор учит колыбельную для ${m.nm[1]}.` : k === 'lead' ? `Приманка для ${m.nm[1]} готова.` : `Роща готовится к бою с ${m.nm[4]}. Оружие выдают в меню «Ремесло», «Оружие».`, 'warn');
   };
   ASK.epbeast = {
     x: 1, get t() { return E() && E().m ? E().m.nm[0] : 'Чудовище'; },
@@ -175,7 +175,7 @@
   const warn = () => {
     const m = E(), b = pickBeast(); if (!b) { m.next = 0; return; }
     m.m = { ...b, st: 'warn', way: 'war', at: G.t + DAY, paid: null, hp: beastHp(b.k), p: 0, w: 0, bad: 0 }; m.n++; m.next = 0; m.last = b.id; if (b.hr != null) m.heirs.push(b.hr);
-    say(`${b.nm[0]} идёт к роще, будет здесь через месяц. Передумать можно в «Летописи», раздел «Сказание рощи».`, 'warn'); rec('beast', 4, { n: b.nm[0], n1: b.nm[1], bk: b.k, f: b.ge === 'f' ? 1 : 0, s: b.id >= 0 || b.hr != null ? b.did[0] || '' : '' }); G.ask = 'epbeast'; FX.push({ k: 'ask' });
+    say(`${b.nm[0]} идёт к роще, будет здесь через месяц. Передумать можно в меню «Летопись», «Книги рощи».`, 'warn'); rec('beast', 4, { n: b.nm[0], n1: b.nm[1], bk: b.k, f: b.ge === 'f' ? 1 : 0, s: b.id >= 0 || b.hr != null ? b.did[0] || '' : '' }); G.ask = 'epbeast'; FX.push({ k: 'ask' });
   };
   const beastOf = m => WD() && m.id >= 0 ? W().beasts[m.id] : null;
   const wnote = (m, win, t) => { if (!WD()) return; const b = beastOf(m); if (b) WORLD.deed({ k: 'beast', b: b.id, x: b.x, y: b.y }, win, t, 5); else WORLD.note(t, 5); };

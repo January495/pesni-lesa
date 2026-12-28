@@ -68,7 +68,7 @@
     /* эльф упал в бою: одежда рвётся, но один раз за набег */
     struck(e) { const t = troOf(e); if (t && TRO[t.k].y && t.rd !== G.raidN) { t.rd = G.raidN; t.s -= 10; if (t.s <= 0) wreck(t); } for (const c of [coatOf(e), shirtOf(e)]) if (c && c.rd !== G.raidN && c.rn !== 'ever') { c.rd = G.raidN; c.s -= 10; if (c.s <= 0) lost(c); } },
     raided() {
-      const n = G.loot.length; if (n) say(`На земле лежат трофеи: ${n}. Соберите их: «Ремесло», раздел «Оружие».`, 'good', G.loot[0].x, G.loot[0].y);
+      const n = G.loot.length; if (n) say(`На земле лежат трофеи: ${n}. Соберите их: меню «Ремесло», «Оружие».`, 'good', G.loot[0].x, G.loot[0].y);
     },
     slain(f) { const q = FROM[f.k]; if (!q || f.y >= N || !G.raid0 && f.k !== 'gnome' || G.loot.length >= 14 || dice() > q[1]) return; const x = clamp(f.x, 1, N - 2), y = clamp(f.y, 1, N - 2); if (pass(x | 0, y | 0)) G.loot.push({ id: G.nid++, k: q[0], s: 60 + dice() * 40 | 0, x, y, t: G.t }); },
     mood(e, a) { const t = troOf(e); if (t) a('Носит вещь врага', hasT(e, 'proud') ? -4 : -2); const c = coatOf(e), w = shirtOf(e); if (hasT(e, 'proud') && (c && c.s < 15 || w && w.s < 15)) a('Ветхая одежда', -2); },

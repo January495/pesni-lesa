@@ -10,7 +10,7 @@
   /* мест в плену: два у Сердца и по два в клетке; кого уже решили нести, считаем */
   const free = () => Math.max(0, HOME + ROOM * cages().length - G.capt.filter(z => !z.n).length - S().l.filter(q => q.d === 'cage').length);
   const waits = () => S().l.filter(q => !q.d), busy = () => G.foes.length ? 'Сначала отбейте набег' : '';
-  const noCage = q => banned() || (q.d === 'cage' || free() ? '' : 'Мест для пленных нет: нужна корневая клетка'), noMeat = () => banned() || (G.meat.on ? '' : 'Разделка выключена в разделе «Сад и еда»');
+  const noCage = q => banned() || (q.d === 'cage' || free() ? '' : 'Мест для пленных нет: нужна корневая клетка'), noMeat = () => banned() || (G.meat.on ? '' : 'Разделка выключена: меню «Сад», «Запасы»');
   const drop = q => { S().l = S().l.filter(z => z !== q); for (const e of G.elves) if (e.job && e.job.k === 'stake' && e.job.id === q.id) e.job = null; };
   const target = () => { const c = cages().find(c => inC(c) < ROOM); return c ? { x: c.x + 1, y: c.y + 2.3 } : { x: N / 2 - 1.5, y: N / 2 + 2.8 }; };
   const job = e => {

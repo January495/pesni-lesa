@@ -23,7 +23,7 @@
   const oldTree = p => { let b = -1, bd = 24; for (let i = 0; i < N * N; i++) { const t = G.tree[i]; if (!t || !(t.g >= 2 || t.anc) || t.f || occ[i]) continue; const d = Math.hypot(i % N - p.x, (i / N | 0) - p.y); if (d < bd) { bd = d; b = i; } } return b; };
   const voices = m => G.elves.filter(e => e.id !== m.e && !refuse(e) && !(e.ord && e.ord.k !== 'sp_choir')).sort((a, b) => voice(b) - voice(a)).slice(0, 3);
   const NEED = {
-    bar:   { n: 'слиток', t: 'слиток рядом с собой', w: 3, ok: () => barN() >= 1, ...gives('Отдать слиток<small>сначала болотный</small>', () => barN() < 1 ? 'Слитков нет. Откройте «Ветви и руда» в меню «Сажать»' : '', () => { const p = [1, 3, 4].find(q => G.bar[q] > 0); G.bar[p]--; return p; }) },
+    bar:   { n: 'слиток', t: 'слиток рядом с собой', w: 3, ok: () => barN() >= 1, ...gives('Отдать слиток<small>сначала болотный</small>', () => barN() < 1 ? 'Слитков нет. Откройте меню «Ремесло», «Руда и камень»' : '', () => { const p = [1, 3, 4].find(q => G.bar[q] > 0); G.bar[p]--; return p; }) },
     wine:  { n: 'вино', t: '2 меры вина: не пить, а любоваться', w: 3, ok: () => wineN() >= 2, ...gives('Отдать вино', () => wineN() < 2 ? 'Вина меньше двух мер' : '', () => { let q = 2; for (const w of G.bty.wine) { const t = Math.min(w.q, q); w.q -= t; q -= t; } }) },
     mana:  { n: '30 маны', t: '30 маны, пролитые на мох', w: 3, ok: () => manaCap() >= 45, ...gives('Вылить 30 маны', () => G.mana < 30 ? `Нужно 30 маны, есть ${G.mana | 0}` : '', () => { G.mana -= 30; }) },
     seed:  { n: 'семена', t: '6 разных семян', w: 2, ok: () => 1, ...gives('Отдать 6 семян', () => G.seeds < 6 ? `Нужно 6 семян, есть ${G.seeds | 0}` : '', () => { G.seeds -= 6; }) },
