@@ -72,6 +72,7 @@
     const fm = foodMonths(), hung = E.filter(e => e.mal > 40); if (hung.length) a(95, `Истощены: ${names(hung.map(e => e.n))}`, 'plant', 'bad'); if (fm < 1 && G.t > DAY) { const rp = G.crop.filter(c => c && c.g >= 1).length, nb = !E.some(e => e.pr.garden > 0 && !e.down); a(90, `Еды меньше чем на месяц. ${nb ? `Работа «Сад» у всех на 0${rp ? `, спелых клеток ${rp}` : ''}: назначьте эльфа` : rp ? `Спелых клеток: ${rp}. Откройте сад и выберите «Сначала сад»` : 'Откройте сад: нажмите «Посадить недостающее», а для дикой еды «Собрать всё»'}`, nb ? 'elves' : 'plant', 'bad'); }
     { const z = !G.foes.length && G.capt.find(q => q.nw); if (z) a(62, 'Пленник ждёт решения', 'capt', 'warn'); }
     { const q = G.gring; if (q && !G.foes.length) { if (q.l.some(r => !r.e && !(r.no > G.t))) a(60, 'Великое кольцо ждёт носителя: «Украшения»', 'make', 'warn'); else if (MODS.ring.low()) a(75, 'Кольцу скоро не хватит маны. Погаснет, и придёт долг', 'make', 'warn'); else if (MODS.ring.ready() && !MODS.ring.noNight()) a(40, 'Можно начать ночь кольца: «Украшения»', 'make'); } }
+    { const t = MODS.stun.plaque(); if (t) a(64, t, 'stun', 'warn'); }
     { const s = MODS.wild.short(.7); if (s) a(58, s, 'plant', 'warn'); }
     { const k = MODS.shop.kit(); if (k && !G.foes.length && !E.some(e => e.pr.cook > 2) && !G.sh.off.meal) a(fm < 1.5 ? 91 : 44, 'Очаг без повара. Назначьте любого', 'bld:' + k.id, 'warn'); }
     for (const e of E) if (e.pack) a(85, `${e.n} собирает вещи, осталось ${leftT(e.pack)}`, 'elf:' + e.id, 'bad');

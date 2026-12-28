@@ -1,7 +1,7 @@
 /* Песни леса: пленники, камень, шерсть и молоко.
    Пленник G.capt[]: { id, k, x, y, na имя, will 0..100, md: '' | 'break' | 'deal' | 'ransom', wk: 'stone' | 'bog' | 'haul' (работа), dl: конец договора, cg: клетка, st: '' | 'run', job, out }
    G.cages [{ id, x, y, st: 'grow' | 'done', p, sn }] 2 на 2 клетки, G.stone_n глыбы, G.rock { клетка: осталось }, G.forts укрепление,
-   G.alive брать живыми до конца набега, G.bled враг уже ранен (выбор закрыт), G.wool, G.coats [{ id, e, q, s, by }] (износ в wear.js), G.cons жалость добрых 0..100, a.cr сезон последнего ухода за зверем. */
+   G.alive тактика «Брать живыми» (stun.js), G.bled враг уже ранен (на неё не перейти), G.wool, G.coats [{ id, e, q, s, by }] (износ в wear.js), G.cons жалость добрых 0..100, a.cr сезон последнего ухода за зверем. */
 {
   const ROOM = 2, CW = 12 * UNIT, LOAD = 2, DIG = 7, PER = 4, OK = 30, COAT = 5, X = i => i % N, Y = i => i / N | 0;
   const D4 = dirs(4), D8 = dirs(8);
@@ -17,7 +17,7 @@
   const nm = z => FOE[z.k].n;
   /* имя пленника: из номера, без общей случайности; na хранится, чтобы не сменилось */
   const NAMEC = { lumber: ['Прохор', 'Степан', 'Лука', 'Игнат', 'Савва', 'Фома', 'Ефим', 'Кузьма', 'Архип', 'Назар', 'Тихон', 'Мирон'], goblin: ['Хрящ', 'Шнырь', 'Гвоздь', 'Кривозуб', 'Чмых', 'Репей', 'Жмых', 'Сопля', 'Клык', 'Ржавый', 'Хват', 'Бородавка'] };
-  const nameC = z => { if (z.n) return z.n; if (!z.na) { const l = NAMEC[folk(z)], u = G.capt.map(q => q.na); let i = 0; while (i < l.length - 1 && u.includes(l[(z.id + i) % l.length])) i++; z.na = l[(z.id + i) % l.length]; } return z.na; };
+  const nameC = z => { if (z.n) return z.n; if (!z.na) { const l = NAMEC[folk(z)], u = [...G.capt, ...(G.stun ? G.stun.l : [])].map(q => q.na); let i = 0; while (i < l.length - 1 && u.includes(l[(z.id + i) % l.length])) i++; z.na = l[(z.id + i) % l.length]; } return z.na; };
   const who = z => `${nameC(z)}, ${z.n ? 'эльф' : nm(z).toLowerCase()}`;
   const caps = () => G.capt.filter(z => !z.n);
   const cage = z => z.cg && G.cages.find(c => c.id === z.cg && c.st === 'done');
@@ -113,11 +113,11 @@
   };
   const hauled = (z, j, dt, mv) => { let r = ''; MODS.haul.run(z, j, dt, { go: mv, fin() { r = j.n ? 'done' : 'fail'; } }); return r; };
   /* ---------- Брать живыми ---------- */
-  const freeC = () => ROOM * doneC().length - caps().length, alive = () => !!G.alive && freeC() > 0 && !MODS.years.no('hands');
-  /* решают до первой крови: после раны выбор закрыт до конца набега */
-  const aliveLock = () => G.foes.length && G.bled ? 'Враг уже ранен. Менять можно после набега' : '';
-  const aliveNo = () => aliveLock() || MODS.years.no('hands') || (!doneC().length ? 'Нужна корневая клетка' : freeC() <= 0 ? 'Клетки заняты: нужна свободная' : '');
-  const setAlive = v => { const lock = aliveLock(); if (lock) return lock; if (!v) { G.alive = 0; return ''; } const no = aliveNo(); if (no) return no; G.alive = 1; return ''; };
+  const freeC = () => ROOM * doneC().length - caps().length;
+  /* бить насмерть можно начать в любой миг, а щадить решают до первой крови: иначе били бы в полную силу до последнего удара */
+  const aliveLock = () => G.foes.length && G.bled ? 'Враг уже ранен. Брать живыми можно будет со следующего набега' : '';
+  const aliveNo = () => aliveLock() || MODS.years.no('hands');
+  const setAlive = v => { if (!v) { G.alive = 0; return ''; } if (G.alive) return ''; const no = aliveNo(); if (no) return no; G.alive = 1; return ''; };
 
   /* ---------- Побег, бунт, свобода ---------- */
   const pEsc = z => { const c = cage(z); let p = deal(z) ? .01 : z.will <= 10 ? 0 : z.will <= OK ? .01 : .03; if (!c) { p = p * 2.2; if (caps().filter(q => !cage(q)).indexOf(z) >= 2) p = .2; } else if (c.sn) p *= .4; return Math.min(.5, p * (weak() ? 2 : 1)); };
@@ -189,9 +189,8 @@
   MODS.captive = {
     max: () => 4 + ROOM * doneC().length,
     /* есть пустая клетка: дозор старается брать живьём */
-    chance: () => alive() ? .45 : doneC().length && caps().length < hold() ? .3 : .16,
-    /* берут живыми: бьют слабее, пока есть свободная клетка */
-    hit: () => alive() ? .8 : 1, raided() { G.alive = G.bled = 0; }, alive, aliveNo, aliveLock, who, setAlive,
+    chance: () => doneC().length && caps().length < hold() ? .3 : .16,
+    raided() { G.bled = 0; }, aliveNo, aliveLock, who, setAlive,
     api: { noC, pickC, freeC, fort, fortOf, setMode, escape, riot, pEsc, works, stage, demand, costB, rocksLeft, place: (x, y) => { G.cages.push({ id: G.nid++, x, y, st: 'grow', p: 0, sn: 0 }); reocc(); }, badAt: (x, y) => badAt(x, y), coatOf, shear, sewn, bare, COAT, QN, goats, hold, singer, lay, dig },
     init(g) { g.cages ??= []; g.stone_n ??= 0; g.rock ??= {}; g.forts ??= []; g.wool ??= 0; g.coats ??= []; g.cons ??= 0; g.elst ??= 1; g.alive ??= 0; g.bled ??= 0; badR.clear(); },
     loaded() { for (const z of caps()) norm(z); settleC(); if (typeof gKey !== 'undefined') gKey = ''; },
@@ -321,7 +320,6 @@
   const bar1 = (n, v, m, col) => `<div class="bar"><span>${n}</span><div><i style="width:${Math.max(0, Math.min(100, v / m * 100))}%;background:${col}"></i></div><b>${Math.round(v)}</b></div>`;
   const doing = z => z.st === 'run' ? 'Бежит к опушке.' : deal(z) ? `Работает по договору, свобода через ${daysOf(z.dl - G.t)}.` : z.md === 'deal' ? `Идут переговоры: ${Math.round((z.dp || 0) * 100)}%.` : z.md === 'ransom' ? `Ждём выкуп, ещё ${daysOf(Math.max(1, z.rt2 - G.t))}.` : z.job ? { fort: 'Укладывает камень.', bog: 'Копает болотную руду.', haul: 'Носит урожай на полки.' }[z.job.k] || 'Добывает камень.' : works(z) ? z.hurt > G.t ? 'Лечится после боя на арене.' : night() ? 'Спит. Ночью пленники не работают.' : 'Готов работать.' : z.md === 'break' ? z.will > OK ? 'Ему поют. Начнёт работать при воле 30.' : 'Песню ему допевают.' : 'Ждёт вашего решения.';
   const WKD = { stone: () => `Ломает скалы и укрепляет постройки.\nВ скалах осталось: ${rocksLeft()}.`, bog: () => 'Вскрывает кочки, дёрн кладёт на место.\nС кочки: 2 слитка. Сушить 2 месяца, плавят на торфе в Живой кузне.', haul: () => 'Носит урожай с грядок на полки.\nЗа ходку: до 30 еды.' };
-  const aliveHtml = () => { const no = G.alive ? aliveLock() : aliveNo(); return `<div class="card flat"><h3>Брать живыми</h3><small>Действует один набег. Менять можно, пока ни один враг не ранен.\nШанс взять павшего врага в плен: 45%.\nУрон эльфов: −20%.\nСвободных мест в клетках: ${Math.max(0, freeC())}.${G.alive && !alive() ? '\nКлетки заняты: пока бьют как обычно.' : ''}</small><div class="row">${B('alive', G.alive ? 0 : 1, G.alive ? 'Бить насмерть' : 'Брать живыми', G.alive ? 'sel' : 'go', no)}</div>${no ? `<small class="lock">${no}.</small>` : ''}</div>`; };
   const capHtml = (z, card) => {
     if (z.will == null) return ''; const o = (m, t) => B('mode', z.id + ':' + m, t, z.md === m ? 'sel' : ''), s = z.md === 'break' || z.md === 'deal' && !z.dl ? singer(z) : null;
     const ask = z.st === 'run' ? '' : `<div class="row wil">${o('break', 'Сломить песней')}${o('deal', 'Договориться')}${o('ransom', 'Обменять')}</div>`;
@@ -355,7 +353,7 @@
       for (const z of l) z.nw = 0; let h = `<div class="card flat"><h3>Пленники: ${l.length}, мест ${hold()}</h3><small>Их берут в плен во время набегов. Каждый ест 5 еды в месяц.${l.length > hold() ? ' Мест не хватает: лишние скоро сбегут.' : ''}${l.length ? wk ? ' Дозора мало: нужен один дозорный или ручной хищник на троих.' : ' Дозора хватает.' : ''}</small>${G.cons >= 1 && G.elves.some(soft) ? bar1('Жалость добрых', G.cons, 100, '#c9a4ec') + '<small>Жалеют только «Чистая душа» и «Друг зверей».\nВыше 30: недовольный из них может ночью открыть клетку.\nПадает, когда сломленных нет.</small>' : ''}</div>`;
       h += l.map(z => `<div class="card flat"><h3>${who(z)}</h3>${capHtml(z)}</div>`).join('');
       h += `<div class="card flat"><h3>Клетки: ${doneC().length}${G.cages.length > doneC().length ? `, строится: ${G.cages.length - doneC().length}` : ''}</h3><div class="row">${B('put', '', 'Поставить клетку', 'go')}</div></div>`;
-      h += aliveHtml(); const f = G.forts, e = G.elves.filter(q => !deaf(q)).sort((a, b) => b.sk.craft - a.sk.craft)[0];
+      h += MODS.stun.ui.tactic(); const f = G.forts, e = G.elves.filter(q => !deaf(q)).sort((a, b) => b.sk.craft - a.sk.craft)[0];
       h += `<div class="card flat"><h3>Камень: ${glyb(G.stone_n)}</h3><small>${f.length ? `Укрепляем построек: ${f.length}, нужно ещё ${glyb(demand() - MODS.street.stone())}.` : 'Чтобы укрепить здание, клетку или стену, коснитесь их на карте.'} В скалах осталось: ${rocksLeft()}.</small><div class="row">${B('elst', 1, 'Эльфы помогают', G.elst ? 'sel' : '')}${B('elst', 0, 'Только пленники', G.elst ? '' : 'sel')}</div><small>Эльфы идут за камнем, только когда заказано укрепление. Настроение от этой работы падает.</small>${e ? `<div class="row">${B('rock', '', `Пойдёт ${e.n}, принесёт шесть глыб`)}</div>` : ''}</div>`;
       h += `<div class="card flat"><h3>Стадо: ${hd.length}</h3><small>${hd.length ? 'Весной, летом и осенью ручные звери дают шерсть, олени и козы ещё и молоко. Нужен эльф с важностью «Звери».' : 'Приручите оленя, зайца или горную козу у скал.'} Молоко портится на 20% в месяц.</small>${hd.map(a => `<div class="th"><span>${ANIMAL[a.k].n}</span><b class="${ripe(a) ? 'pl' : ''}">${share(a)}</b></div>`).join('')}</div>`;
       h += `<div class="card flat"><h3>Шерсть: ${G.wool | 0}</h3><small>Тёплая одежда на зиму.\nЦена: шерсть ${COAT}.\nНастроение зимой: от +2 до +5.\nСрок: от 2 до 6 лет, починка продлевает.\nШьют эльфы с ремеслом. Без плаща: ${un}.</small>${G.coats.map(c => { const o = byId(G.elves, c.e); return `<div class="th"><span>${QN[c.q]}, ${o ? 'носит ' + o.n : 'лежит без хозяина'}</span><b>прочность ${Math.max(1, Math.round(c.s))}</b></div>`; }).join('')}</div>`;
@@ -364,7 +362,6 @@
     act(a, v, C) {
       const [k, m] = String(v || '').split(':'), z = byId(G.capt, +k), best = f => G.elves.filter(e => !deaf(e)).sort((p, q) => q.sk[f] - p.sk[f])[0];
       if (a === 'put') { let b = null, bv = 1e9; const cx = C.cam.x, cy = C.cam.y; for (let y = 3; y < N - 5; y++) for (let x = 3; x < N - 5; x++) { const d = Math.hypot(x - cx, y - cy); if (d < bv && !badAt(x, y)) { bv = d; b = [x, y]; } } C.startPut({ m: 'mod', mod: 'captive', w: 2, h: 2, ...(b ? { px: b[0], py: b[1] } : {}) }); return; }
-      if (a === 'alive') { const r = setAlive(+v); if (r) return r; C.toast(G.alive ? 'Берём живыми. Урон эльфов: −20%' : 'Бьём насмерть', 'good'); return; }
       if (a === 'elst') { G.elst = +v; return; }
       if (a === 'fort') { const r = fort(k, +m); return r && r !== 'off' ? r : undefined; }
       if (a === 'del') { const c = G.cages.find(q => q.id === +k); if (!c) return; const f = () => { G.cages = G.cages.filter(q => q !== c); for (const q of caps()) if (q.cg === c.id) q.cg = 0; reocc(); C.open(''); }; if (c.st === 'grow') return f(); C.sure('Убрать клетку', 'Клетка уйдёт в землю. Пленные вернутся к Сердцу, а там удержать можно только двоих.', 'Убрать', f); return; }
