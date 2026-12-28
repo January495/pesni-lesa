@@ -1,0 +1,156 @@
+/* Песни леса: главный экран. body.pc от 1100 с мышью, body.tab планшет, body.ph телефон до 699. --uz размер интерфейса, его меняет игрок */
+:root{--uz:1;--bg:rgba(40,22,49,.84);--e:14px}
+#qr,#qe,#qa,#mt,#md,#fight,#home,#time,#nav,#feed,#sheet,#qc,#tip,#place,#tc,#mb{zoom:var(--uz)}
+body:not(.run) :is(#qr,#qe,#qa,#mt,#md,#fight,#home,#time,#nav,#qc,#tip){display:none!important}
+.isl{position:fixed;background:var(--bg);border-radius:10px;font-variant-numeric:lining-nums tabular-nums}
+#qr button,#qe button,#nav button,#speed button,#mt button,#md button{background:none;min-height:0;padding:0;border-radius:8px}
+kbd{font:700 14px/18px "Alegreya Sans",sans-serif;color:var(--dim);border:1px solid rgba(211,191,210,.38);border-radius:4px;padding:0 5px;display:inline-block;min-width:20px;text-align:center}
+small.low,.low{color:var(--bad)!important}
+/* запасы */
+#qr{left:var(--e);top:var(--e);width:206px;padding:4px}#qr button{display:flex;align-items:center;gap:9px;width:100%;height:30px;padding:0 8px;text-align:left}#qr svg{width:18px;height:18px}#qr b{margin-left:auto;font-weight:800;font-size:17px;white-space:nowrap}#qr small{color:var(--dim);font-size:14px;font-weight:500}
+@media(hover:hover){#qr button:hover,#nav button:hover,#qe button:hover,#speed button:not(.on):hover{background:var(--p3)}}
+/* эльфы */
+#qe{left:50%;transform:translateX(-50%);top:var(--e);display:grid;gap:2px;padding:4px}#qe button{width:78px;padding:4px 4px 6px;text-align:center;font-size:15px;line-height:1.2;font-weight:700;display:block}#qe span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#qe img{display:block;margin:0 auto 2px;width:44px;height:42px}#qe button>i{display:block;height:5px;border-radius:3px;background:rgba(251,241,228,.18);margin:4px 6px 0;overflow:hidden}#qe i i{display:block;height:5px}
+#qe .s{background:var(--p3);box-shadow:inset 0 0 0 2px var(--gold)}#qe .bad{box-shadow:inset 0 0 0 2px var(--bad)}#qe.sm button{width:52px;padding:3px 2px 4px}#qe.sm img{width:34px;height:32px}#qe.sm button>i{margin:2px 4px 0}#qe .al{font-size:14px;display:grid;place-items:center;background:var(--p3)}
+/* цель и тревоги */
+#qa{position:fixed;right:var(--e);top:var(--e);width:300px;display:grid;gap:6px;pointer-events:none}#qa>*,#plq>*{pointer-events:auto}#plq{display:grid;gap:6px;pointer-events:none}
+#quest,#war,#plq button{width:100%;text-align:left;background:var(--bg);color:var(--ink);padding:9px 12px;border-radius:8px;border-left:4px solid var(--dim);line-height:1.25;min-height:40px}
+#quest{border-color:var(--gold)}#quest>b,#war>b{display:block;font-size:17px}#quest small,#war small{display:block;font-size:15px;margin-top:2px;white-space:pre-line}
+#war{background:#8f2438;border-color:#ff9d8f;cursor:pointer}#war .bt{display:flex;gap:6px;margin-top:8px}#war .bt button small{margin:0;font-size:14px;font-weight:500;white-space:nowrap}#war .bt button{background:rgba(40,22,49,.6);padding:3px 9px;min-height:44px;line-height:1.15;font-weight:700;border-radius:8px}#war .bt button:first-child{background:var(--ink);color:#5a1424}#war .bt button:first-child kbd{color:#5a1424;border-color:#5a142488}#war .bt button:first-child small{color:#5a1424}
+#plq button{font-size:16px;font-weight:700}#plq .bad{background:#8f2438;border-color:#ff9d8f}#plq .warn{border-color:#ffb45c}#plq .good{border-color:var(--ok)}
+/* меню */
+#nav{left:var(--e);bottom:var(--e);display:flex;padding:4px;gap:2px}#nav button{display:flex;align-items:center;gap:8px;height:42px;padding:0 13px;font-weight:700;font-size:17px}#nav svg{width:20px;height:20px;color:var(--gold)}#nav .on{background:var(--p3)}#nav [data-act]{position:relative;margin-left:9px}#nav [data-act]:before{content:"";position:absolute;left:-6px;top:7px;bottom:7px;border-left:1px solid rgba(211,191,210,.25)}
+.nk #nav kbd,.tab kbd,.ph kbd{display:none!important}body.put #nav{visibility:hidden}
+/* время */
+#time{right:var(--e);bottom:var(--e);display:flex;align-items:center;gap:12px;padding:4px 4px 4px 14px}#date{line-height:1.15;font-weight:700;white-space:nowrap}#date small{display:block;color:var(--dim);font-weight:500;font-size:14px}#speed{display:flex;gap:2px}#speed button{height:42px;min-width:44px;display:grid;place-items:center;font-weight:800;font-size:17px}#speed .on{background:var(--gold);color:#331a38}#speed svg{width:18px;height:18px}
+#home{position:fixed;right:var(--e);bottom:76px;background:var(--bg);font-weight:700}
+/* уровни */
+#lvl{position:fixed;right:var(--e);bottom:76px;display:flex;padding:4px;gap:2px;zoom:var(--uz)}#lvl button{height:42px;padding:0 13px;font-weight:700;font-size:17px;white-space:nowrap}#lvl .on{background:var(--gold);color:#331a38}#lvl .on kbd{color:#5a3a56;border-color:#a98a5a}#lvl .al{background:#8f2438}body:not(.run) #lvl{display:none!important}
+.lv2 #home{right:calc(var(--e) + 250px)}.hh #feed{bottom:134px}
+/* под курсором и подсказка */
+#qc{left:var(--e);bottom:76px;padding:7px 12px;font-size:15px;color:var(--dim);pointer-events:none}#qc b{color:var(--ink)}
+#tip{position:fixed;z-index:9;width:300px;padding:11px 14px;background:#fbf1e4;color:#3a2140;border-radius:10px;box-shadow:0 4px 16px rgba(30,14,40,.35);pointer-events:none;font-size:15px;line-height:1.3}#tip>b{font-size:17px}#tip p{margin:4px 0 0}#tip .q{color:#7a5a72;border-top:1px solid #e0cdd2;padding-top:4px}#tip div{display:flex;justify-content:space-between;gap:10px;margin-top:3px}#tip kbd{color:#5a3a56;border-color:#bfa3b5}#tip .mi{color:#a3283f}
+/* сообщения */
+#feed{position:fixed;right:var(--e);bottom:76px;width:340px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}#feed button{pointer-events:auto;min-height:0;padding:7px 12px;font-size:15px;line-height:1.25;background:var(--bg);text-align:left}#feed .bad,#feed .raid,#feed .alert{background:#8f2438}#feed .good{background:#2c5a49}#feed .warn{background:#7c4218}
+/* панель */
+#sheet{position:fixed;left:var(--e);bottom:76px;width:430px;max-height:calc(100% - 76px - 188px);background:rgba(40,22,49,.95);border-radius:12px;display:flex;flex-direction:column}#sh h2{color:var(--gold);font-size:25px}
+#sheet:is([data-p=build],[data-p=plant],[data-p=magic],[data-p=rit]){width:560px}body.tall #sheet{left:calc(var(--e) + 220px);width:min(860px,calc(100% - 576px));max-height:calc(100% - 76px - 124px)}
+#mb{max-height:calc(100% / var(--uz))}
+.pc #sheet:is([data-p=build]) .card{margin-bottom:6px}.pc #feed{bottom:78px}
+#place{left:50%;right:auto;transform:translateX(-50%);width:460px;bottom:14px;border-radius:12px}
+/* планшет */
+.tab #qr{width:96px}#qr b{font-variant-numeric:tabular-nums}.tab #qr b{margin-left:0}.tab #qr span,.tab #qr small{display:none}.tab:not(.nar) #qr button{min-height:40px!important}.tab #qr button{height:40px;font-size:17px;gap:7px;padding:0 7px}.tab #qr svg{width:22px;height:22px}.tab #nav button{flex-direction:column;gap:2px;height:56px;min-width:70px;padding:0 8px;justify-content:center;font-size:16px;line-height:1}.tab #nav [data-act]{display:none}.tab #speed button{height:56px;min-width:50px}.tab #time{padding-left:4px}.tab #date{position:absolute;right:0;bottom:calc(100% + 6px);background:var(--bg);padding:6px 12px;border-radius:10px}.tab #qa{width:270px}.tab #war .bt button{min-height:48px}.tab #qe button{width:74px}.tab #qe.sm button{width:52px;min-height:48px}.tab #sheet{bottom:92px;max-height:calc(100% - 92px - 236px)}.tab #feed,.tab #home{bottom:142px}.tab .row>button,.tab .tabs button,.tab .hub button{min-height:48px}body.tab.tall #sheet{left:calc(var(--e) + 108px);width:min(860px,calc(100% - 422px));max-height:calc(100% - 92px - 124px)}
+.nar #qr{width:auto;display:flex}.nar #qr button{width:auto;height:48px;gap:6px;padding:0 9px}.nar #qr b{min-width:38px}.nar #qe{left:var(--e);top:78px;transform:none}.nar #time{bottom:92px}.tab.nar #sheet{max-height:calc(100% - 92px - 200px);width:430px}.tab.nar.tall #sheet{left:var(--e);width:calc(100% - 28px);bottom:216px;max-height:calc(100% - 216px - 200px)}.nar.tall #qa{display:none}.nar #feed,.nar #home{bottom:220px}
+/* телефон */
+.ph #qr,.ph #qe,.ph #qc,.ph #date,.pc #mt,.tab #mt,.pc #md,.tab #md,.pc #fight,.tab #fight{display:none!important}
+#mt{position:fixed;top:0;left:0;right:0;height:44px;display:flex;align-items:center;background:var(--bg);padding:0 2px 0 6px;overflow:hidden;font-variant-numeric:lining-nums tabular-nums}#mt button{height:48px;padding:0 7px;display:flex;align-items:center;gap:4px;white-space:nowrap;font-weight:800;font-size:var(--fs,17px);flex:none}#mt svg{width:18px;height:18px}#mt .d{margin-left:auto;font-weight:500;font-size:calc(var(--fs,17px) - 2px);color:var(--dim);padding-right:0}#mt .v{color:var(--dim);min-width:40px;justify-content:center;padding:0}
+#md{position:fixed;z-index:4;top:44px;left:0;right:0;max-height:calc(100% - 44px);overflow:auto;background:rgba(40,22,49,.97);padding:4px 10px 12px;border-radius:0 0 18px 18px}#md>button,#md .r{display:flex;width:100%;align-items:center;gap:10px;min-height:48px;padding:0 6px;text-align:left;border-radius:0;border-top:1px solid rgba(211,191,210,.16)}#md b{margin-left:auto;font-weight:800}#md small{color:var(--dim);font-size:14px;font-weight:500}#md .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#md .g button{background:var(--p2);min-height:48px;font-weight:700}
+.ph #qa{left:8px;right:8px;top:52px;width:auto;justify-items:start}.ph #plq{justify-items:start}.ph #quest,.ph #plq button{width:auto;max-width:100%;padding:8px 14px;border-radius:20px;border-left:0;font-size:15px}.ph #quest>b{font-size:15px}.ph #quest:not(.o)>b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:8px}.ph #quest.o{border-radius:16px;background:rgba(40,22,49,.95)}.ph #quest.o>b{font-size:17px}
+.ph #plq button:nth-child(n+3):not(.pin){display:none}.ph.war #plq button:not([data-dn]){display:none}.ph #war{border-radius:16px;border-left:0}
+.ph #nav{left:0;right:0;bottom:0;border-radius:0;padding:0 0 env(safe-area-inset-bottom);gap:0}.ph #nav button{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;height:56px;padding:0;font-size:14px;line-height:1.1;border-radius:0}.ph #nav svg{width:22px;height:22px}.ph #nav [data-p=log],.ph #nav [data-act]{display:none}
+.ph #time{right:8px;bottom:calc(64px + env(safe-area-inset-bottom));padding:0;border-radius:24px}.ph #speed{gap:0}.ph #speed button{display:none;min-width:48px;height:48px;border-radius:24px}.ph #speed [data-s="0"]{display:grid;order:9}.ph #speed .cur,.ph #speed.x button{display:grid}.ph #speed:not(.x) .on.cur{background:none;color:inherit}
+#fight{position:fixed;left:8px;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:8px}#fight button{min-height:48px;border-radius:24px;font-weight:800;background:var(--bg)}#fight .al{background:#c42b40}
+.ph #home{right:8px;bottom:calc(120px + env(safe-area-inset-bottom));border-radius:24px;min-height:48px}
+.ph #feed{left:8px;right:8px;width:auto;bottom:calc(120px + env(safe-area-inset-bottom));align-items:flex-start}
+.ph #sheet{left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));width:auto!important;max-height:62%;border-radius:18px 18px 0 0;background:var(--p)}body.ph.tall #sheet{left:0;max-height:none;top:102px}
+body.ph.open :is(#qa,#home,#fight),body.ph.put :is(#qa,#home,#time,#fight){display:none!important}body.ph.open #time{bottom:auto;top:50px}
+body.ph.open #feed{bottom:auto;top:52px;right:120px}body.ph.open #feed button{display:none}body.ph.open #feed :is(.bad.now,.good.now,.raid,.alert){display:block}
+.ph #place{left:0;right:0;transform:none;width:auto;bottom:0;border-radius:18px 18px 0 0}
+.ph #fight{max-width:calc(100% - 130px);flex-wrap:wrap}
+/* здания плитками, подробности при наведении */
+.pc #sheet[data-p=build] #sb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-content:start;grid-auto-rows:max-content}.pc #sheet[data-p=build] #sb>:not(.card[data-b]){grid-column:1/-1;margin:0 4px}.pc #sheet[data-p=build] .card[data-b]{grid-template-columns:1fr;justify-items:center;align-content:start;text-align:center;padding:6px;margin:0;gap:3px}.pc #sheet[data-p=build] .card[data-b]>img{width:72px;height:72px}.pc #sheet[data-p=build] .card[data-b] small{display:none}.pc #sheet[data-p=build] .card[data-b] h3{font:700 16px/1.15 "Alegreya Sans",sans-serif}.pc #sheet[data-p=build] .card[data-b] span{font-size:14px}.pc #sheet[data-p=build] .mask{display:none}
+.pc .card[data-b]:hover{background:var(--p3)}
+#mt .d:empty{display:none}#mt .d:empty+.v{margin-left:auto}
+/* основатели и поклажа на широком экране в несколько столбцов */
+:is(.pc,.tab) #mb:has(>.fnd[data-c]){max-width:min(1160px,100%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:stretch}:is(.pc,.tab) #mb:has(>.fnd[data-c])>:not(.fnd){grid-column:1/-1;margin:0}:is(.pc,.tab) #mb>.fnd[data-c]{margin:0;align-content:start}
+.tab #mb:has(>.fnd[data-c]),.pc.nk #mb:has(>.fnd[data-c]){grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.pc,.tab) #mb:has(>.fnd[data-bo]){max-width:min(900px,100%)}:is(.pc,.tab) #mb:has(>.fnd[data-bo]) .ft{display:flex;gap:8px}:is(.pc,.tab) #mb:has(>.fnd[data-bo]) .ft button{margin:0;flex:1}:is(.pc,.tab) #mb:has(>.fnd[data-c]) .ft{display:flex;gap:8px}:is(.pc,.tab) #mb:has(>.fnd[data-c]) .ft button{margin:0;flex:1}
+/* четыре состояния видны без прокрутки */
+.gs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.gs .gg{margin:0;padding:6px 8px;grid-template-columns:minmax(0,1fr);height:100%}.gs .gg small{text-align:left;font-size:14px;line-height:1.15}span.why{color:var(--gold)}
+#sx{min-width:48px;min-height:48px}.tab #plq button,.tab #quest,.ph #plq button,.ph #quest{min-height:48px}
+.ph.war #feed{bottom:calc(var(--fh,120px) + env(safe-area-inset-bottom))}.pc.tall.nk #feed{display:none}
+.gs .gg .mb{grid-column:1}
+/* ближайшие события */
+#soon{background:var(--bg);color:var(--dim);border-radius:8px;padding:7px 12px;font-size:15px;line-height:1.35}#soon div:first-child{color:var(--ink)}.nar.open #soon,.ph #soon{display:none}
+#pc .tb1{display:flex;flex-wrap:nowrap;align-items:center;gap:5px;margin:0 0 5px}#pc .tb1>span{flex:0 0 74px;font-size:14px;opacity:.75}#pc .tb1>button{flex:1 1 0;min-width:0;padding:4px 2px;font-size:14px;min-height:38px}.ph #pc .tb1{flex-wrap:wrap}.ph #pc .tb1>span{flex:1 0 100%;margin-top:2px}.ph #pc .tb1>button{flex:1 1 29%;min-height:48px;font-size:15px}.ph #pc{max-height:46vh;overflow:auto}#pc .tb2{display:flex;gap:6px;margin:0 0 6px}#pc .tb2>button{flex:1 1 0;min-width:0;padding:4px 2px;min-height:48px}#pc .tb2:last-child{margin:0}#place.st1{padding-top:8px;gap:6px}#place.st1 #pt b{font-size:18px}#place.st1 #pt span{font-size:14px;line-height:1.25}
+.pc.hh #feed{bottom:134px}.tab #lvl{bottom:142px}.tab.hh #feed{bottom:200px}.nar #lvl{bottom:220px}.nar.hh #feed{bottom:278px}.ph #lvl{right:auto;left:8px;bottom:calc(120px + env(safe-area-inset-bottom))}.ph #lvl button{min-height:48px;font-size:16px;padding:0 11px}.ph.lv2 #home{right:8px}body.ph.open #lvl,body.ph.put #lvl{display:none!important}.ph.hh:not(.open) #feed{bottom:calc(178px + env(safe-area-inset-bottom))}
+.wh{display:flex;align-items:center;gap:8px;margin:4px 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:rgba(255,224,138,.08);border-radius:6px}.wh small{flex:1;font-size:14px}.wh button{flex:none;min-height:44px;padding:4px 12px}#sheet .hl{outline:2px solid var(--gold);outline-offset:-2px;border-radius:8px}#plq .pin{border-color:#c9a4ec;font-weight:500}.ph #plq .pin{display:block}
+.th span>small,.rel span>small{display:block;margin:2px 0 0}
+.pc #place,.tab #place{left:12px;transform:none}@media (max-height:760px){.tab #place:not(.st1){left:122px}}.pc #place #pt{min-height:74px}
+/* касание: любая кнопка не меньше 48 точек, мышь остаётся как была. #_ нужен только ради веса правила */
+@media(pointer:coarse){
+body :is(button:not(.tm,.qm),summary,#_#_){min-height:48px;min-width:48px}
+body :is(.tr>button,#_#_){min-height:76px}body :is(#tb button,.ew-go,#_#_){min-height:50px}body :is(.ew-headl,#_#_){min-height:56px}body :is(.ew-row,#_#_){min-height:60px}body :is(.ew-eh,#_#_){min-height:64px}
+.ew-root .ew-rng{height:48px}.pk{grid-template-columns:minmax(0,1fr) 48px 26px 48px}
+/* слова-ссылки и «?» выглядят как прежде, растёт только поле касания */
+.tm,.qm{position:relative}.tm:after,.qm:after{content:"";position:absolute;left:50%;top:50%;width:100%;min-width:48px;height:48px;transform:translate(-50%,-50%)}
+/* семь столбцов важности по 48 на планшете */
+.tab #sheet[data-p=elves]{width:500px}.tab #sheet[data-p=elves] :is(th,td):first-child{width:22%}
+}
+/* свёрнутые подсказки: кнопка в углу карточки, в свёрнутом виде остаётся значок и красные плашки */
+#qa{position:fixed}#fold{position:absolute;right:0;top:0;z-index:2;width:44px;min-width:44px!important;height:44px;min-height:44px!important;padding:0;display:grid;place-items:center;background:none;color:var(--dim)}#fold[hidden]{display:none}#fold svg{width:20px;height:20px;fill:none}
+#quest,#war{padding-right:44px}.fold #fold{position:relative;justify-self:end;width:48px;height:48px;background:var(--bg);color:var(--ink);border-radius:8px;order:9}.fold #fold.dot:after{content:"";position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.fold #quest,.fold #soon,.fold #plq button:not(.bad),.fold #feed .ev:not(.bad):not(.raid):not(.alert){display:none!important}
+.ph.fold #qa{justify-items:start}.ph.fold #fold{justify-self:start;border-radius:24px}.ph #fold{right:auto;left:calc(100% - 44px)}.ph.fold #fold{left:auto}
+@media(hover:hover){#fold:hover{color:var(--ink)}}
+/* вкладка «Ремесло» */
+.mkt{gap:4px}.mkt>button{flex:1 1 30%;min-height:44px;padding:0 6px}.card.mk>.row{grid-column:1/-1;margin:6px 0 0}.card.mk>.row:empty{display:none}.card.pale{grid-template-columns:48px minmax(0,1fr);padding:8px 10px}.card.pale>img{width:48px;height:52px;opacity:.75}.card.pale>h3{opacity:.8;font-size:17px}.card.mk>.wh{grid-column:1/-1;margin:6px 0 0}.card.mk>.wh+.row{margin-top:6px}.card.pale>img{filter:grayscale(.7)}.mkq{margin:8px 0}.pc .mkt>button{min-height:36px}.card.mk>.row>button{flex:1 1 auto;padding-left:8px;padding-right:8px}
+.ph #nav button{font-size:13px}
+.nk2 #nav button{padding:0 8px;gap:5px}
+.tab:not(.nar):not(.tall) #sheet{left:122px;width:352px;max-height:calc(100% - 76px - 26px)}.tab .mkt>button{min-height:40px;font-size:15px}
+.mkq{margin:4px 0}#sb .mkq summary{padding:6px 4px;min-height:0}
+.qty{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}.qty b{min-width:22px;text-align:center}.qty button{min-width:44px;padding:0}
+.pc .qty button{min-width:34px}
+#qe .qf{grid-column:-2;grid-row:1;width:100%;height:44px;min-height:44px;padding:0;display:grid;place-items:center;color:var(--dim)}#qe .qf svg{width:20px;height:20px;fill:none}
+#qe.mini button{width:auto;height:48px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:18px}#qe.mini svg{width:22px;height:22px}#qe.mini .need{background:#8c2f3a;box-shadow:inset 0 0 0 2px var(--bad)}
+.tab.open:not(.nar):not(.tall) #qe{left:calc(50% + 94px)}
+.tab:not(.nar):not(.tall) #sheet[data-p=elves]{width:500px}.tab.open:not(.nar):has(#sheet[data-p=elves]) #qe{display:none}
+.card .hold{flex:1 1 100%}.card.mk .hold .row{margin-top:4px;flex-wrap:nowrap}.card.mk .hold .row button{min-width:0;padding:0;flex:1}
+/* при рисовании сообщения не ловят касания, на телефоне видно только ответ на своё действие */
+body.put #feed button{pointer-events:none}body.ph.put #feed{bottom:auto;top:52px}body.ph.put #feed button{display:none}body.ph.put #feed button.now{display:block}
+body.tab.put #feed button:not(.now){display:none}
+#war{padding-right:44px}
+#mb .card h3{color:var(--ink)}
+.lv2 #home{right:calc(var(--e) + 312px)}.ph.lv2 #home{right:8px}.ph.lv2 #lvl button{padding:0 7px;font-size:15px}
+.tab:not(.nar):not(.open):not(.put) #feed{right:calc(var(--e) + 308px)}
+.tab.war #quest,.tab.war #soon{display:none}
+.ph .card.mk>.row:has(.qty){flex-wrap:wrap}.ph .card.mk>.row:has(.qty)>button{flex:1 1 calc(50% - 60px);min-width:104px;padding:0 8px}.ph .card.mk>.row:has(.qty)>.go{flex:1 1 calc(100% - 140px)}
+.tab .deal{padding:4px 0 16px!important}.tab .deal>.th{display:none}.tab .deal>.row{margin:0}.tab .deal>small{margin-top:2px!important;line-height:1.2}.tab #sheet:has(.deal) [data-m="trade"][data-a="tab"]{min-height:40px}
+#lvl button{display:inline-flex;align-items:center;gap:4px;width:auto;flex:0 0 auto}#lvl svg{width:15px;height:15px;opacity:.75;flex:none}
+#nav .hint{box-shadow:inset 0 0 0 2px var(--gold)}
+.tab.open:not(.nar):not(.tall):not(.put) #feed{right:calc(var(--e) + 308px);width:240px}
+.tab.tall:not(.nar) #feed{z-index:4;right:calc(var(--e) + 330px);bottom:92px}.tab.tall:not(.nar) #feed button:not(.now:is(.bad,.warn)):not(.raid):not(.alert){display:none}
+.tab:not(.nar) #qr button:first-child{height:52px!important}.tab:not(.nar) #qr button:first-child b{line-height:1.05}.tab:not(.nar) #qr button:first-child small{display:block;font-size:13px;line-height:1.1;margin:1px 0 0;white-space:nowrap}
+.ph #lvl svg{display:none}
+:is(.pc,.tab) #pc .tb1:has(>button:nth-of-type(7)){flex-wrap:wrap}:is(.pc,.tab) #pc .tb1:has(>button:nth-of-type(7))>button{flex:1 1 29%}
+#sb .row>button:not(.sel):not(.go):not(:disabled) small{color:#d8c8de}
+.ph .deal{padding:4px 0 12px!important}.ph .deal>.th{display:none}.ph .deal>.row{margin:0}.ph .deal>small{margin-top:2px!important;line-height:1.2}
+/* уровни не закрывают кнопки набега и «К Сердцу рощи» */
+.ph.war #lvl{bottom:calc(var(--fh,120px) + env(safe-area-inset-bottom))}.ph.war.lv2:not(.open) #feed{bottom:calc(var(--fh,120px) + 60px + env(safe-area-inset-bottom))!important}
+.pc.lv2 #home{right:calc(var(--e) + 376px)}
+.tab.war #plq button:nth-child(n+3):not(.bad):not(.pin){display:none}
+#sb button:not(.sel):not(.go):not(:disabled) small{color:#d8c8de;opacity:1}.tr button:not(.can):not(.have) i{color:#d8c8de}
+/* лучший в деле по роще: видно без касания */
+#sb table small.top{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px;font-weight:800;opacity:1}
+#sb .go kbd{color:inherit;border-color:currentColor}
+#sb table th:first-child,#sb table td:first-child{width:23%}
+.tab.lv2 #home{right:calc(var(--e) + 330px)}
+/* планшет: сообщения внизу, между меню и временем, а не посреди карты */
+.tab:not(.nar):not(.tall):not(.open):not(.put) #feed{right:calc(var(--e) + 272px);bottom:var(--e)}.tab:not(.nar):not(.tall):not(.open):not(.put) #feed button:nth-last-child(n+4):not(.raid):not(.alert){display:none}
+/* золотая клетка важности: умение читается */
+#sb table button.p3 small{color:#5a2f4e!important;opacity:1}
+/* край листа тает, пока ниже есть ещё; в самом конце под ним пусто */
+#sb{padding-bottom:0}#sb::after{content:'';grid-column:1/-1;position:sticky;bottom:0;display:block;height:26px;pointer-events:none;background:linear-gradient(transparent,var(--sheet) 85%);z-index:2}
+/* в набег его карточка уже говорит, кто идёт и откуда: второе красное сообщение не нужно */
+.pc.war #feed .raid,.tab.war #feed .raid{display:none}
+
+.card .lock{white-space:pre-line}
+/* почему нельзя: причина читается, хотя кнопка погашена */
+#sb button:disabled:not(.go){opacity:1;background:#38223f!important;color:#b9a4c2}#sb button:disabled:not(.go) :is(b,small,.m){color:inherit;opacity:1}#sb button:disabled .lock{color:#ff9d8f;opacity:1}
+#sb table button.p2 small{color:#f0e3f4!important}
+/* сообщения не ложатся на «К Сердцу рощи» и уровни: на планшете при открытом листе их не больше двух */
+.tab.open:not(.nar):not(.tall):not(.put) #feed button:nth-last-child(n+3):not(.raid):not(.alert){display:none}
+.ph.war #home{bottom:calc(var(--fh,120px) + 8px + env(safe-area-inset-bottom))}
+.tab.lv2:not(.nar):not(.tall):not(.open):not(.put) #feed button:nth-last-child(n+3):not(.raid):not(.alert){display:none}
+body.ph.tall #feed .good.now{display:none}
+#mb button:disabled{opacity:.75}

@@ -1,0 +1,139 @@
+/* Песни леса: понятность. Почему эльф это делает, что его гнетёт, что срочно, кого потеряли и каким был год. Чистые функции от G, кнопки внизу */
+{
+  const leftT = u => { const s = u - G.t; return s >= DAY * 1.5 ? `${Math.round(s / DAY)} мес` : `${Math.max(1, Math.ceil(s / DAY * MONTH_DAYS))} дн`; };
+  const low = s => s ? s[0].toLowerCase() + s.slice(1) : s, cap = s => s[0].toUpperCase() + s.slice(1);
+  const names = l => l.length < 2 ? l.join('') : l.length > 4 ? `${l.slice(0, 3).join(', ')} и ещё ${l.length - 3}` : l.slice(0, -1).join(', ') + ' и ' + l[l.length - 1];
+  /* что тянет вниз, что держит */
+  const pulls = e => { const m = moodOf(e).filter(q => q[1]).sort((a, b) => a[1] - b[1]); return { bad: m.filter(q => q[1] < 0), good: m.filter(q => q[1] > 0).reverse(), to: Math.max(0, Math.min(100, 50 + m.reduce((s, q) => s + q[1], 0))) }; };
+  const inChoir = s => G.elves.filter(q => q.job && q.job.k === 'sing' && q.job.id === s.id).length;
+  const siteName = s => s.id < 0 ? 'ритуал' : (b => b ? BUILD[b.k].n : 'здание')(byId(G.blds, s.id));
+  const nVoice = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'голоса' : 'голосов'}`;
+  /* песни, на которые не хватает голосов */
+  const short = () => sites().map(s => ({ s, n: s.need - G.elves.filter(q => !q.down && q.pr.sing > 0).length })).filter(q => q.n > 0);
+  const why = e => {
+    const j = e.job, p = e.pr; if (e.down) return G.elves.some(q => q.job && q.job.k === 'rescue' && q.job.id === e.id) ? 'К раненому уже идут.' : 'Ждёт, пока кто-нибудь поднимет.';
+    if (e.ord) return 'Так велели вы. Приказ важнее обычных дел.'; if (!j) return '';
+    const w = j.k === 'shop' && j.d === 'meal' ? 'cook' : { sow: 'garden', reap: 'garden', plant: 'garden', tend: 'garden', gather: 'garden', forage: 'garden', tame: 'beast', ccare: 'beast', study: 'study', art: 'art', vine: 'art', smelt: 'craft', bogdig: 'craft', oresing: 'craft', weave: 'craft', brcut: 'craft', brcare: 'craft', brask: 'craft', craft: 'craft', sky: 'craft', csew: 'craft', dwall: 'sing', pave: j.w, deco: MODS.street.workOf(j) }[j.k];
+    if (j.k.startsWith('lf_')) { const l = e.lf, q = byId(G.elves, j.id); return { lf_plant: l.dr && l.dr.k === 'tree' ? 'Мечтает вырастить своё дерево.' : 'Захотелось своё дерево.', lf_make: l.urge && l.urge.re ? 'Хочет сделать лучше соперника.' : 'Внезапно захотелось сделать своё.', lf_gift: q ? `Готовит подарок для друга: ${q.n}.` : 'Готовит тайный подарок.', lf_stone: 'Хочет место, где можно сидеть вдвоём.', lf_party: 'Есть что отпраздновать.' }[j.k] || 'Срочных дел нет, время для себя.'; }
+    switch (j.k) {
+      case 'eat': return `Сытость ${e.food | 0}. Ниже 32 идут есть, бросая остальное.`;
+      case 'sleep': return night() ? 'Ночь, эльфы спят.' : 'Бодрость была ниже 18.';
+      case 'rescue': return 'Раненых поднимают раньше любых дел.';
+      case 'mend': return 'Здоровья меньше 55, сначала раны.';
+      case 'lie': return 'От голода не держат ноги.';
+      case 'hide': return 'Вы велели укрыться.';
+      case 'flee': return p.guard ? 'Враг слишком близко.' : 'Дозор на 0, с врагом не дерётся.';
+      case 'fight': return p.guard === 3 ? 'Дозор на 3: идёт навстречу врагу.' : G.alarm === 1 ? 'Поднят тревогой.' : 'Защищает себя и соседа.';
+      case 'douse': return 'Пожар тушат все, кто рядом.';
+      case 'sing': { const s = sites().find(q => q.id === j.id); if (!s) return ''; const n = inChoir(s); return n < s.need ? `Собирает хор: ${n} из ${s.need}, ждёт остальных.` : `Хор полон: ${n} из ${s.need}. Песня: ${siteName(s)}.`; }
+      case 'bench': case 'wander': case 'gaze': case 'chat': case 'carve': case 'eve': case 'look': case 'trsee': {
+        if (e.idle > G.t || e.mute > G.t) return `В обиде, работать не хочет ещё ${leftT(Math.max(e.idle || 0, e.mute || 0))}.`;
+        const z = short()[0]; if (z && p.sing > 0) return `Свободен. Спел бы, но для песни «${siteName(z.s)}» не хватает ${nVoice(z.n)}.`;
+        const off = Object.keys(WORK).filter(k => !p[k]).map(k => WORK[k].toLowerCase()); return `Срочных дел сейчас нет, отдыхает.${off.length ? ` На нуле: ${off.join(', ')}.` : ''}`;
+      }
+    }
+    if (j.k === 'study' && G.blds.some(b => b.who && b.who.includes(e.id))) return 'Назначен сюда вами.';
+    if (w === 'garden' && G.harv && (j.k === 'sow' || j.k === 'reap' || j.k === 'plant')) return 'У вас стоит «Сначала сад»: сев и уборка раньше песен.';
+    if (w) return `${WORK[w]} стоит на ${p[w]}${p[w] < 3 ? ', а дел важнее не нашлось' : ''}.`;
+    return '';
+  };
+  /* насколько плохо: по этому числу список сортируется */
+  const bad = e => (e.down ? 1000 : 0) + (e.pack ? 400 : 0) + (e.mal > 40 ? 200 + e.mal : e.mal) + (100 - e.hp) * 1.2 + (e.mood < 20 ? 150 : e.mood < 35 ? 60 : 0) + (100 - e.mood) * .4 + (e.wnd ? 50 : 0) + (e.food < 32 ? 40 : 0);
+  const idle = e => !e.ord && (!e.job || ['wander', 'gaze', 'chat', 'bench'].includes(e.job.k));
+  const ill = e => e.down ? gv(e, 'ранен и лежит', 'ранена и лежит') : e.pack ? `собирает вещи, осталось ${leftT(e.pack)}` : e.mal > 40 ? 'истощение' : e.wnd ? 'лечит рану' : e.hp < 55 ? `здоровье ${e.hp | 0}` : e.food < 32 ? 'хочет есть' : e.mood < 20 ? 'на грани срыва' : e.mood < 35 ? 'может сорваться' : '';
+  const dot = m => m < 5 ? '#e23d4c' : m < 20 ? '#ff7d5c' : m < 35 ? '#ffb45c' : m < 60 ? '#ffe08a' : '#a9e0a0';
+  /* уход в два шага */
+  const packUp = (e, t) => { if (e.pack) return; e.pack = G.t + DAY; e.beg = 0; say(`${t || `${e.n} собирает вещи.`} Уйдёт навсегда через месяц, если настроение не поднимется до 35. ${(q => q ? `Больше всего гнетёт: ${low(q[0])}.` : '')(pulls(e).bad[0])}`, 'alert', e.x, e.y); };
+  const friend = e => G.elves.filter(q => q !== e && !q.down && opin(e, q) >= 10).sort((a, b) => opin(e, b) - opin(e, a))[0];
+  /* год рощи */
+  const shot = () => ({ y: year(), el: G.elves.length, nt: G.nt, sung: G.st.sung, raids: G.st.raids, kill: G.st.killed, lost: G.lost.length, learn: G.st.learn || 0, cut: G.st.felled, all: worth().all, tame: G.animals.filter(a => a.tame).length, hung: 0, won: G.won ? 1 : 0, blds: G.blds.filter(b => b.st === 'done').map(b => b.id) });
+  const tally = a => {
+    const b = shot(), d = k => b[k] - a[k], dead = G.lost.slice(a.lost), nb = G.blds.filter(q => q.st === 'done' && q.k !== 'hedge' && !a.blds.includes(q.id)).sort((p, q) => BUILD[q.k] && BUILD[p.k] ? BUILD[q.k].work - BUILD[p.k].work : 0), born = b.el - a.el + dead.length, F = [];
+    const name = !a.won && b.won ? 'Год Мирового древа' : dead.length > 2 ? 'Год скорби' : dead.length ? `Год памяти: ${dead[0].n}` : a.hung > 2 ? 'Голодный год' : a.iron ? 'Год Железного похода' : nb.some(q => q.k === 'hall') ? 'Год Зала' : d('raids') > 2 ? 'Год топоров' : born > 2 ? 'Год новых голосов' : nb.length > 3 ? 'Год песен' : b.nt > a.nt * 1.25 && d('nt') > 20 ? 'Год молодой листвы' : d('learn') > 2 ? 'Год открытий' : d('raids') ? 'Год на страже' : 'Тихий год';
+    if (dead.length) F.push(`Ушли навсегда: ${names(dead.map(q => q.n))}.`); if (nb.length) F.push(`Спето: ${names(nb.map(q => BUILD[q.k].n))}.`); if (d('raids')) F.push(`Набегов ${d('raids')}, врагов пало ${d('kill')}.`); if (born > 0) F.push(`Новых жителей: ${born}.`); if (d('learn')) F.push(`Открытий: ${d('learn')}.`); if (a.hung) F.push(`Месяцев с голодными: ${a.hung}.`); if (d('tame') > 0) F.push(`Новых друзей среди зверей: ${d('tame')}.`); if (!F.length) F.push('Ничего не случилось.');
+    return { y: a.y, n: name, f: F.slice(0, 3), l: [['Эльфы', b.el, b.el - a.el], ['Взрослые деревья', b.nt, d('nt')], ['Цена рощи. От неё зависит, как часто приходят набеги', b.all, d('all')], ['Еды, месяцев', +foodMonths().toFixed(1), null]] };
+  };
+  const yrHtml = q => `<p><b>${q.n}.</b> ${q.f.map(esc1).join(' ')}</p>${q.l.map(z => `<div class="th"><span>${z[0]}</span><b>${String(z[1]).replace('.', ',')}${z[2] ? ` <span class="${z[2] > 0 ? 'pl' : 'mi'}">${z[2] > 0 ? '+' : '−'}${Math.abs(z[2])}</span>` : ''}</b></div>`).join('')}`;
+  const esc1 = s => String(s).replace(/[&<>]/g, c => '&#' + c.charCodeAt(0) + ';');
+  /* итог набега в трёх строках */
+  const raidEnd = (win, n0, gone) => {
+    const s = G.rnow || {}, k = Object.entries(s.k || {}).sort((a, b) => b[1] - a[1])[0], best = k && byId(G.elves, +k[0]);
+    G.rsum = { t: G.t, win: win ? 1 : 0, n0, rk: G.rk || 0, gone, st: Math.round(G.stolen), dn: [...new Set(s.dn || [])], l0: s.l || 0, best: best ? [best.n, k[1], best.f] : null, seen: 0 };
+  };
+  const raidLines = q => { const dead = G.lost.slice(q.l0).filter(l => l.by || l.c === 'war').map(l => l.n), hurt = q.dn.filter(n => !dead.includes(n)); return [`Пришло ${q.n0}, остановлено ${Math.min(q.rk, q.n0)}, ушло ${Math.max(0, q.n0 - q.rk)}.`, `Деревьев потеряно ${q.gone}, еды ${Math.max(0, q.st)}.`, `${dead.length ? `Погибли: ${names(dead)}. ${G.lost.slice(q.l0).some(l => l.late) ? 'Раненым не успели помочь. ' : ''}` : ''}${hurt.length ? `Ранены: ${names(hurt)}. ` : dead.length ? '' : 'Все целы. '}${q.best ? `Больше всех ${q.best[2] ? 'одолела' : 'одолел'} ${q.best[0]}: ${q.best[1]}.` : ''}`]; };
+  /* срочное: до трёх плашек, всё считается из состояния */
+  const urgent = () => {
+    const l = [], E = G.elves, a = (v, t, go, c) => l.push({ v, t, go, c: c || '' });
+    /* раненые: сколько осталось и кто идёт, до двух плашек */
+    const down = E.filter(e => e.down).sort((p, q) => p.down - q.down); down.slice(0, 2).forEach((e, i) => { const q = helper(e), t = safe1(e), w = gv(e, 'ранен', 'ранена'), up = q && q.job && q.job.k === 'rescue' && q.job.p > 0; a(100 - i, up ? `${e.n}: ${q.n} уже поднимает` : q ? `${e.n} ${w}${t ? '' : `, осталось ${bleedS(e)} с`}. Идёт ${q.n}` : `${e.n} ${w}${t ? ' и ждёт помощи' : `, осталось ${bleedS(e)} с. Позовите помощь`}`, 'elf:' + e.id, up || t ? 'warn' : 'bad'); l[l.length - 1].dn = 1; }); if (down.length > 2) a(98.5, `Ещё раненых: ${down.length - 2}`, 'elf:' + down[2].id, 'bad');
+    if (grimNew()) a(64, 'Следующий набег опаснее прежних. Что делать', 'grim', 'warn');
+    if (G.fire && G.fire.length) a(98, `Горит лес: деревьев ${G.fire.length}. Тушат все, кто рядом`, 'at:' + G.fire[0], 'bad');
+    const hw = MODS.years.hewn(); if (hw.length) a(92, `Рубят корневую сеть, деревьев: ${hw.length}`, 'at:' + hw[0], 'bad');
+    const fm = foodMonths(), hung = E.filter(e => e.mal > 40); if (hung.length) a(95, `Истощены: ${names(hung.map(e => e.n))}`, 'plant', 'bad'); if (fm < 1 && G.t > DAY) { const rp = G.crop.filter(c => c && c.g >= 1).length, nb = !E.some(e => e.pr.garden > 0 && !e.down); a(90, `Еды меньше чем на месяц. ${nb ? `Работа «Сад» у всех на 0${rp ? `, спелых клеток ${rp}` : ''}: назначьте эльфа` : rp ? `Спелых клеток: ${rp}. Откройте сад, что важнее: «Сначала сад»` : 'Откройте сад: «Досадить нужное» и дикая еда, «Собрать всё»'}`, nb ? 'elves' : 'plant', 'bad'); }
+    { const z = !G.foes.length && G.capt.find(q => q.nw); if (z) a(62, 'Пленник ждёт решения', 'capt', 'warn'); }
+    { const q = G.gring; if (q && !G.foes.length) { if (q.l.some(r => !r.e && !(r.no > G.t))) a(60, 'Великое кольцо ждёт носителя: «Украшения»', 'make', 'warn'); else if (MODS.ring.low()) a(75, 'Кольцу скоро не хватит маны. Погаснет, и придёт долг', 'make', 'warn'); else if (MODS.ring.ready() && !MODS.ring.noNight()) a(40, 'Можно начать ночь кольца: «Украшения»', 'make'); } }
+    { const s = MODS.wild.short(.7); if (s) a(58, s, 'plant', 'warn'); }
+    { const k = MODS.shop.kit(); if (k && !G.foes.length && !E.some(e => e.pr.cook > 2) && !G.sh.off.meal) a(fm < 1.5 ? 91 : 44, 'Очаг без повара. Назначьте любого', 'bld:' + k.id, 'warn'); }
+    for (const e of E) if (e.pack) a(85, `${e.n} собирает вещи, осталось ${leftT(e.pack)}`, 'elf:' + e.id, 'bad');
+    for (const e of E) if (!e.pack && e.mood < 20 && !e.down) { a(70, `${e.n} на грани срыва`, 'elf:' + e.id, 'warn'); break; }
+    if (G.rat < 1 && G.food >= 30 * E.length) a(65, 'Еды хватает, верните полную порцию', 'plant', 'warn');
+    if (G.rsum && !G.rsum.seen && G.t - G.rsum.t < DAY) a(60, `${G.rsum.win ? 'Набег отбит' : 'Враги ушли с добычей'}. Итог`, 'raid', G.rsum.win ? 'good' : 'warn');
+    if (month() < 3 && G.t > DAY * 3) { const n = G.crop.reduce((s, c) => s + (c && c.k === 'grain' && !(c.g >= 0) ? 1 : 0), 0); if (n) a(55, `Колос сеют ещё ${Math.max(1, Math.ceil((2 - G.t / DAY % 12) * MONTH_DAYS))} дн. Пустых мест: ${n}`, 'plant', 'warn'); }
+    const z = short()[0]; if (z) a(50, `«${cap(siteName(z.s))}»: хору не хватает ${nVoice(z.n)}`, z.s.id < 0 ? 'rit' : 'bld:' + z.s.id, 'warn');
+    { const q = G.blds.find(z => z.k === 'room' && !z.lv && z.st === 'done' && z.nd); if (q) a(48, `${q.nd > 1 ? 'Нет выхода' : 'Нет двери'}: ${MODS.room.api.name(q)}`, 'door:' + q.id, 'warn'); }
+    { const z = !G.foes.length && !G.capt.some(q => q.nw) && (G.capt || []).find(z => z.will != null && !z.md && z.st !== 'run'); if (z) a(53, `Пленник ждёт решения: ${MODS.captive.who(z).split(',')[0]}`, 'capt', 'warn'); }
+    if (beds() < E.length) a(45, `Спать негде: ${E.length - beds()}`, 'build', 'warn');
+    if (done('lib').length && MODS.study.idle()) a(40, 'Исследование не выбрано', 'tree', '');
+    { const t = !G.foes.length && MODS.wear && MODS.wear.ui.plaque(); if (t) a(42, t, 'loot', 'good'); }
+    { const t = !G.foes.length && MODS.order.plaque(); if (t) a(63, t, 'order', 'good'); else { const c = !G.foes.length && G.tr && G.tr.car; if (c && c.st === 'stay') a(52, `Купцы у рощи, уйдут через ${daysOf(Math.max(1, c.u - G.t))}`, 'order', 'good'); } }
+    if (G.ann && G.ann.length && !G.ann[G.ann.length - 1].seen && G.t % YEAR < DAY * 2) { const q = G.ann[G.ann.length - 1]; a(30, `Год ${q.y} прожит: ${q.n}`, 'year', 'good'); }
+    return l.sort((p, q) => q.v - p.v).slice(0, 3);
+  };
+  /* книга ушедших */
+  const how = l => l.why || (l.c === 'hunger' ? 'Голод' : l.c === 'offer' ? gv(l, 'Отдан в жертву', 'Отдана в жертву') : l.c === 'trek' ? 'Поход, из которого не возвращаются' : l.by && FOE[l.by] ? `Рана в бою. Враг: ${FOE[l.by].n.toLowerCase()}` : l.c === 'war' ? 'Рана в бою' : 'Причину не записали');
+  const deeds = l => [l.k ? `врагов одолел${gv(l, '', 'а')} ${l.k}` : '', l.s ? `спел${gv(l, '', 'а')} домов ${l.s}` : '', l.w ? `лучше всего: ${WORK[l.w].toLowerCase()} ${l.wv}` : ''].filter(Boolean).join(', ');
+  const lostRow = l => `<div class="card flat"><h3>${esc1(l.n)}${l.a ? `, ${l.a} лет` : ''}</h3><small>Год ${Math.floor((l.d - 1) / 12) + 1}, месяц ${(l.d - 1) % 12 + 1}. ${how(l)}.</small>${deeds(l) ? `<small>${cap(deeds(l))}.</small>` : ''}</div>`;
+  let pg = 'lost', all = 0;
+  const text = () => `Песни леса. Год ${year()}, месяц ${month()}. Эльфов ${G.elves.length}, взрослых деревьев ${G.nt}, цена рощи ${worth().all}. Сложность ${G.diff}, сказитель ${teller().n}.\n\nНаши решения:\n${(G.ans || []).slice(-40).map(a => `Год ${dateOf(a.a).y}, ${dateOf(a.a).m}. ${a.q}: ${a.o}`).join('\n') || 'нет'}${ERRS.text() ? `\n\nОшибки игры:\n${ERRS.text()}` : ''}\n\nЛетопись, сверху новое:\n${G.log.slice(0, 150).map(l => (q => `${q.d} ${q.m}, год ${q.y}. ${l.t}`)(dateOf(l.a || (l.d - 1) * DAY))).join('\n')}`;
+  MODS.clear = {
+    why, pulls, urgent, bad, packUp, raidEnd, raidLines, tally, text,
+    init(G) { G.ans ??= []; G.ann ??= []; },
+    slow() {
+      for (const e of G.elves.slice()) if (e.pack) {
+        if (e.mood >= 35) { e.pack = 0; say(`${e.n} ${gv(e, 'развязал', 'развязала')} вещи и ${gv(e, 'остался', 'осталась')}. Настроение выше 35.`, 'good', e.x, e.y); }
+        else if (G.t > e.pack && !G.foes.length) { if (G.elves.length < 3) { e.pack = 0; e.cath = G.t + DAY; say(`${e.n} ${gv(e, 'дошёл', 'дошла')} до опушки и ${gv(e, 'вернулся', 'вернулась')}. В роще слишком мало эльфов, чтобы уходить.`, '', e.x, e.y); } else { const q = pulls(e).bad[0]; (G.left ||= []).push({ n: e.n, d: day(), a: e.age, f: e.f, why: `${gv(e, 'Ушёл', 'Ушла')} из рощи${q ? `. Последняя капля: ${low(q[0])}` : ''}` }); if (G.left.length > 40) G.left.shift(); leave(e, `${e.n} ${gv(e, 'ушёл', 'ушла')} из рощи навсегда.`); } }
+      }
+    },
+    month(m) {
+      if (!G.a0) G.a0 = shot(); if (G.elves.some(e => e.mal > 40)) G.a0.hung++;
+      if (m === 1 && G.a0.y < year()) { G.ann.push(tally(G.a0)); if (G.ann.length > 60) G.ann.shift(); G.a0 = shot(); }
+    },
+    ui: {
+      page() {
+        if (pg === 'years') return ['Годы рощи', MODS.trace.ui.film() + (G.ann.slice().reverse().map(q => `<div class="card flat"><h3>Год ${q.y}</h3>${yrHtml(q)}</div>`).join('') || '<p>Пока пусто. Страница года появится, когда он кончится.</p>')];
+        if (pg === 'copy') return ['Отправить летопись', `<p>Скопируйте текст и пришлите тому, с кем обсуждаете игру. Внутри последние записи, ваши ответы на вопросы и ошибки игры, если они были.</p><div class="row"><button class="go" data-m="clear" data-a="copy">Скопировать</button></div><textarea id="ctx" readonly>${esc1(text())}</textarea>`];
+        const w = G.left || []; return ['Книга ушедших', (G.lost.length ? G.lost.slice().reverse().map(lostRow).join('') : '<p>Никто не погиб.</p>') + (w.length ? `<h3 class="rh">Покинули рощу</h3>${w.slice().reverse().map(lostRow).join('')}` : '') + MODS.tbeast.ui.gone()];
+      },
+      act(a, v, C) {
+        if (a === 'lost' || a === 'years') pg = a; if (a === 'text') pg = 'copy'; if (a === 'all') all = !all;
+        if (a === 'copy') { const t = document.getElementById('ctx'); if (!t) return; const ok = () => C.toast('Летопись скопирована', 'good'), hand = () => { t.focus(); t.select(); let r = 0; try { r = document.execCommand('copy'); } catch (e) { } r ? ok() : C.toast('Браузер не дал скопировать. Текст выделен: удержите его пальцем.', 'warn'); }; try { navigator.clipboard.writeText(t.value).then(ok, hand); } catch (e) { hand(); } }
+        if (a === 'beg') { const e = byId(G.elves, +v), q = e && friend(e); if (!e || !e.pack || e.beg) return 'Уже поздно'; if (!q) return 'Некому уговаривать: друзей нет'; e.beg = 1; feel(e, `Уговаривает остаться: ${q.n}`, 14, 3); feel(q, `Тяжёлый разговор: ${e.n}`, -4, 2); e.mood = Math.min(100, e.mood + 6); C.toast(`${e.n}: настроение +14 на 3 месяца`, 'good'); }
+      },
+      /* верх карточки эльфа */
+      top(e) {
+        const p = pulls(e), t = q => `${q[0]} ${q[1] > 0 ? '+' : '−'}${Math.abs(q[1])}${q[2] > G.t ? ` (ещё ${leftT(q[2])})` : ''}`, m = e.mood, f = friend(e);
+        return `<div class="card flat"><div class="ms"><b>${TERM.term('mood')} ${m | 0}</b><span>${Math.abs(p.to - m) < 3 ? 'держится' : p.to > m ? `растёт к ${p.to | 0}` : `падает к ${p.to | 0}`}</span></div><div class="mb"><i style="width:${m}%;background:${dot(m)}"></i><u style="left:5%"></u><u style="left:20%"></u><u style="left:35%"></u></div><small>${m < 5 ? 'Меньше 5: может уйти из рощи.' : m < 20 ? 'Меньше 20: может уйти в чащу, сжечь знания или затеять поединок.' : m < 35 ? 'Меньше 35: может обидеться и бросить песни.' : 'Выше 35: срывов не будет.'}</small>${p.bad.length ? `<small class="mi">Гнетёт:</small>${p.bad.slice(0, 3).map(q => MODS.handy.line(e, q, 1)).join('')}` : ''}${p.good.length ? `<small class="pl">Радует:\n${p.good.slice(0, 2).map(t).join('\n')}</small>` : ''}${MODS.handy.liftHtml(e)}${e.pack ? `<small class="mi"><b>Собирает вещи. Уйдёт через ${leftT(e.pack)}, если настроение не станет 35.</b></small><div class="row"><button class="go" data-m="clear" data-a="beg" data-v="${e.id}" ${e.beg || !f ? 'disabled' : ''}>${e.beg ? 'Уже уговаривали' : f ? `Пусть уговорит ${f.n}` : 'Некому уговаривать'}</button></div><small>Уговоры: настроение +14 на 3 месяца.\nЕщё помогают: разная еда, свой дом, праздник, образ.</small>` : ''}</div>`;
+      },
+      list() {
+        const l = G.elves.slice().sort((a, b) => bad(b) - bad(a)), n = all ? l.length : 6, C = window.ELF.ctx; return `<h3 class="rh">Кому хуже, тот выше</h3>${l.slice(0, n).map(e => `<button class="el" data-e="${e.id}"><i style="background:${dot(e.mood)}"></i><span><b>${e.n}</b><small>${ill(e) ? `<em>${ill(e)}</em>, ` : ''}${idle(e) ? 'без дела: ' : ''}${low(C.ordTxt(e))}${(p => p && `, ${low(p)}`)(MODS.ask.pull(e))}</small></span><b>${e.mood | 0}</b></button>`).join('')}${l.length > 6 ? `<div class="row"><button data-m="clear" data-a="all">${all ? 'Свернуть' : `Показать всех: ${l.length}`}</button></div>` : ''}`;
+      },
+      plaques: () => [...MODS.gnome.plaque(), ...urgent()].map(q => `<button data-go="${q.go}"${q.dn ? ' data-dn="1"' : ''} class="${q.c}">${q.t}</button>`).join(''),
+      raid: () => `<h2>${G.rsum.win ? 'Набег отбит' : 'Враги ушли с добычей'}</h2>${raidLines(G.rsum).map(t => `<p>${t}</p>`).join('')}`,
+      /* памятка перед первым набегом 4-го года; числа из updElf и RESCUE */
+      grim: () => { const g = G.elves.filter(e => e.pr.guard === 3).length, d = G.blds.some(b => b.k === 'room' && b.lv === 2 && b.st === 'done'); return `<h2>Набеги с 4-го года</h2><p>Стрелки и орки сами ищут эльфов.\nРаненый без помощи живёт ${Math.ceil(55 / .5)} секунд, раньше ${Math.floor(55 / .3 / 10) * 10}.\nПоднять раненого: ${RESCUE} секунд песни.</p><h3 class="rh">До набега</h3><p>Когда: ${MODS.trace.whenRaid()}.\nДозор 3 первым идёт на врага. Сейчас таких: ${g}.\nЛуки: «Ремесло», раздел «Оружие».</p><h3 class="rh">Когда придут</h3><p>«Тревога»: в бой идут все.\n«Укрыться»: ${d ? 'все в нору, стрелки найдут её не сразу.' : 'у Сердца урон вдвое меньше.'}</p><h3 class="rh">Эльф упал</h3><p>На плашке с именем: сколько осталось и кто идёт.\nНикто не идёт: нажмите её, потом «Позвать помощь».</p>`; },
+      year: () => { const q = G.ann[G.ann.length - 1]; return `<h2>Год ${q.y}</h2>${yrHtml(q)}`; },
+      /* напоминание тому, кто вернулся в игру */
+      back() { const q = G.ann[G.ann.length - 1], s = sites()[0]; return `${q ? `Прошлый год: ${low(q.n)}. ` : ''}${s ? `Поют: ${siteName(s)}.` : 'Сейчас ничего не поют.'}`; }
+    }
+  };
+}

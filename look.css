@@ -1,0 +1,109 @@
+/* Песни леса: внешний вид панелей. Подключён последним и меняет только цвет, шрифт, отступы и движение, не раскладку.
+   Правила: залито = можно нажать, просто текст = можно читать. Золото = выбрано или важное число. Коралл = главное действие. */
+:root{
+  --sheet:#251430;            /* лист и острова */
+  --well:#190c22;             /* углубление: шкалы, дорожка вкладок */
+  --p2:#432a52;               /* кнопка-строка, карточка-кнопка */
+  --p3:#573a69;               /* кнопка внутри карточки */
+  --lift:#69487d;             /* под курсором, выбранная вкладка */
+  --line:rgba(236,214,240,.15);
+  --dim:#d6c5d9;
+  --bg:rgba(37,20,48,.94);
+  --drop:0 3px 10px rgba(16,6,24,.34);
+  --out:cubic-bezier(.16,1,.3,1);
+  --t1:28px;--t2:20px;--t3:16px;--t4:15px;   /* заголовок листа, карточка, текст, пояснение */
+}
+html{scrollbar-color:#7d5b90 transparent;scrollbar-width:thin;accent-color:var(--gold);caret-color:var(--gold)}
+::selection{background:var(--gold);color:#331a38}
+h1,h2,h3{text-wrap:balance}#sb p,#mb p,#tc li,.card small,#pt span,#quest small{text-wrap:pretty}
+#sheet,#mb,#tc,#place{font-variant-numeric:lining-nums tabular-nums}
+
+/* поверхности */
+.isl,#sheet,#place,#quest,#plq button,#soon,#home,#feed button,#fight button{box-shadow:var(--drop)}
+#sheet,.ph #sheet,#place,#tc{background:var(--sheet)}
+#sheet{border-radius:14px}
+
+/* заголовки: лист, раздел, карточка различимы с одного взгляда */
+#sh{padding:12px 8px 8px 18px}#sh h2{font-size:var(--t1);color:var(--ink);line-height:1.05}
+#sb{padding-left:14px;padding-right:14px}#sb p{margin:2px 2px 12px}
+#sb .rh{font-size:18px;margin:22px 2px 8px;color:var(--ink)}#sb>.rh:first-child{margin-top:4px}
+.card h3{font-size:var(--t2);line-height:1.15}.card small{font-size:var(--t4);line-height:1.35}.card .m,.card .lock{font-size:var(--t4);line-height:1.35}
+
+/* карточка для чтения не плитка, а раздел под тонкой чертой; карточка-кнопка остаётся залитой */
+#sb div.card{background:none;border-radius:0;border-top:1px solid var(--line);padding:14px 2px;margin:0}
+#sb>div.card:first-child,#sb>.tabs+div.card,#sb>.row+div.card,#sb .rh+div.card{border-top:0;padding-top:6px}
+#sb .card .row{margin:10px 0 0}#sb .card div.card{border-top:0;padding:6px 0}
+#sb button.card{margin-bottom:8px;padding:10px}.tab #sb button.card h3,.ph #sb button.card h3{font-size:19px}
+#sb .card.flat>h3+small{margin-top:2px}
+
+/* кнопки */
+#sheet button,#place button,#mb button,#tc button,.isl button,#plq button,#home,#feed button{transition:background-color .14s,color .14s,transform .14s var(--out)}
+@media(hover:hover){
+  #sb button:not(.go,.sel,.on,.tm,.qm,.p0,.p3,.log,:disabled):hover,#place .row>button:not(.go,.sel):hover,#sx:hover,#home:hover,#plq button:not(.bad):hover{background-color:var(--lift)}
+  .go:not(:disabled):hover{background:#ff9175!important}
+}
+#sheet button:not(.tm,.qm):active,#place button:active,#mb button:active{transform:scale(.98)}
+#sb .go{font-size:17px}
+#sb .bk{flex:0 0 auto;background:none;color:var(--dim);padding:0 12px 0 0;display:flex;align-items:center;gap:4px;font-weight:700}
+.bk:before,summary:before,.ck{content:"";display:inline-block;flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3l5 5-5 5'/%3E%3C/svg%3E")}
+.bk:before{transform:scaleX(-1)}
+summary:before{margin-right:6px;transition:transform .18s var(--out)}details[open]>summary:before{content:"";transform:rotate(90deg)}
+.ck{vertical-align:-2px;margin-right:6px}.ck.d{transform:rotate(90deg)}.ck.u{transform:rotate(-90deg)}.ck.d,.ck.u{margin:0 0 0 6px}
+.ck.y{color:var(--ok);--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E")}
+.ck.n{color:var(--bad);--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4 4l8 8M12 4l-8 8'/%3E%3C/svg%3E")}
+.ck.o{color:var(--dim);--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='5'/%3E%3C/svg%3E")}
+summary{color:var(--ink)}
+.qm[aria-expanded=true]{background:var(--lift);color:var(--gold)}
+
+/* вкладки: общая дорожка, выбранная приподнята. Жёлтая заливка остаётся выбору, а не месту */
+#sb .tabs,#sb .mkt,#sb .row:has(>[data-m=trade][data-a=tab]){background:var(--well);border-radius:12px;padding:4px;gap:4px;margin:2px 0 12px}
+#sb .tabs{top:0;box-shadow:0 0 0 4px var(--sheet)}
+#sb .tabs button,#sb .mkt>button,#sb .row>[data-m=trade][data-a=tab]{background:none;color:var(--dim);border-radius:9px;font-weight:700}
+#sb .tabs .on,#sb .mkt>.sel,#sb .row>.sel[data-m=trade][data-a=tab]{background:var(--lift);color:var(--gold)}
+
+/* древо: доступное светлее, остальное пунктиром; ветвь подписью внизу, а не над названием */
+.tr>button{border:1px solid transparent;border-radius:12px;padding:12px;gap:4px;font-size:17px}
+.tr>button em{order:3;opacity:1;color:var(--dim)}.tr>button u{color:var(--ink)}.tr>button i{order:2;margin-top:4px}
+.tr>.can{background:var(--p3);border-color:transparent;color:var(--ink)}.tr>.can i{color:var(--gold)}
+.tr>.far{background:none;border:1px dashed rgba(236,214,240,.3)}.tr>.far u{color:var(--dim)}
+.tr>.have{background:none;border-color:var(--line);color:var(--dim)}.tr>.have u{color:var(--dim)}.tr>.have i{color:var(--ok)}
+.tab .tr>.can em,.ph .tr>.can em{display:none}.tr>.cur,.tr>.que{border-width:2px}.tr>.on{box-shadow:0 0 0 2px var(--gold)}
+#sb .tr>div.tinf{border:0;background:var(--well);border-radius:12px;padding:14px}
+
+/* шкалы */
+.bar div,.mb{background:var(--well);height:8px;border-radius:4px}.steps i{background:var(--well)}
+.gg{border-radius:12px}#sb .gs{gap:4px}#sb .gs .gg{padding:6px 7px}#sb .gs .gg>span{font-size:15px;white-space:nowrap}
+
+/* цель, плашки: цветная точка вместо полосы сбоку */
+#quest,#war,#plq button{border-left:0;border-radius:12px;padding-left:14px}
+#plq button{display:flex;align-items:center;gap:10px}#plq button:before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--dim)}
+#plq .good:before{background:var(--ok)}#plq .warn:before{background:#ffb45c}#plq .bad:before{background:#ffd0c8}#plq .pin:before{background:#c9a4ec}
+#quest>b{color:var(--gold);font-size:17px}#quest small{line-height:1.25;color:var(--ink)}
+#soon{border-radius:12px;padding-left:14px}
+.wh{border-left:0;border-radius:10px;padding:8px 12px;background:rgba(255,224,138,.12)}
+.ph #plq button,.ph #quest{border-radius:22px}.ph #quest.o{border-radius:16px}
+
+/* нижнее меню: где я */
+#nav .on{background:var(--lift);color:var(--gold)}
+
+/* лист выходит снизу один раз при открытии */
+@keyframes sheet-in{from{transform:translateY(14px);opacity:.4}}
+#sheet:not([hidden]){animation:sheet-in .26s var(--out)}
+@media(prefers-reduced-motion:reduce){#sheet:not([hidden]){animation:none}*{transition:none!important}}
+
+/* погашенное главное действие спокойное, а не грязно-красное */
+:is(#place,#sb,#mb) .go:disabled{background:var(--p2);color:#bfa9c8;opacity:1}#mb .go:disabled{background:#e6d3da;color:#7a5a72}
+.ph #sh h2{font-size:25px}
+#sb>.row+div.card{padding-top:14px}
+/* планшет: при постройке сообщение стоит левее плашек, а не под ними */
+.tab.put:not(.nar) #feed{right:calc(var(--e) + 308px)}
+/* экраны мира теми же цветами */
+.ew-root{--p:#251430;--p2:#432a52;--p3:#573a69;--dim:#d6c5d9}.ew-root .ew-tabs [aria-selected=true]{background:#69487d;color:var(--gold)}
+.rel .mi,.card .row .mi{color:#ffbdb2}.go small{opacity:1}
+.tab #sheet[data-p=tree] #sb>div.card{padding-top:8px}.tab #sheet[data-p=tree] #sb>p{margin-bottom:8px}.tab .tr>button{padding:8px 12px}
+
+/* заставка: рощица за меню каждый раз другая, подписи читаются на любой */
+#tb small{color:var(--ink);text-shadow:0 1px 3px #24122f,0 0 8px #24122f,0 0 14px #24122f}
+
+/* карточка со своим цветом остаётся плиткой: тексту нужны поля */
+#sb div.card[style*="background"]{border-top:0;border-radius:10px;padding:10px 14px;margin-bottom:8px}
