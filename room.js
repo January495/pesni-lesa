@@ -194,6 +194,16 @@
     if ((IT[t.k].w || 1) < 2) for (const z of q.it.filter(z => IT[z.k].pass).sort((x, y) => by(x.i, y.i))) { const a = z.i; z.i = o; if (!cant1(q, t.k, a, t)) { t.i = a; return 1; } z.i = a; }
     return -1;
   }
+  /* клетка без стены у пола или на углу готовой либо растущей комнаты: её можно дорастить без нового контура */
+  const touch8 = i => list().filter(q => !q.lv && near8(i).some(j => q.fl.includes(j)));
+  const fixErr = i => { const t = G.tree[i]; return G.gr[i] === 4 ? 'Здесь скала, она и служит стеной' : G.gr[i] >= 2 ? 'Стена попадает в воду' : occ[i] ? 'Место занято' : DV[i] ? DEC_NO : G.crop[i] ? 'Стена попадает на грядку' : t && !t.o ? badTree(t) : ''; };
+  /* дыра у пола это пролом, угол просто растёт. door: игрок отметил здесь дверь */
+  function sew(i, door) {
+    const T = touch4(i), A = T.length ? T : touch8(i), b = A[0]; if (!b) return null; const t = G.tree[i], live1 = t && !t.o;
+    if (door && T.length) { G.tree[i] = null; b.ps.push(i); for (const q of T) makeWay(q, i); }
+    else { if (!live1) G.tree[i] = null; G.wall[i] = { hs: b.id, s: 0, k: live1 ? 't' : 'b', sp: live1 ? t.s : b.sp, st: T.length && live(b) ? 'gap' : 'grow', p: 0, hp: 0, mh: 0, gate: 0, old: live1 && t.g >= 2 ? 1 : 0 }; for (const q of A) if (q !== b && !q.ol.includes(i)) q.ol.push(i); }
+    reocc(); for (const q of A) { calc(q); crownTime(q); } return b;
+  }
   let moved = 0;
   /* b можно не называть: тогда дверь ставят в любую стену, чья бы она ни была */
   function setDoor(b, i) {
@@ -304,7 +314,9 @@
     occ(o) { for (const b of list()) for (const i of b.ps) o[i] = b.id; },
     sung(b) { if (b.lv) return MODS.crown.sung(b); calc(b); if (!b.it.length && !b.from) say(`${name(b)}: внутри пусто. Выберите здание и нажмите «Обставить».`, 'warn', b.cx, b.cy); },
     /* скала была стеной комнаты, и её выбрали до конца: на её месте дыра, певцы заплетут её как любую другую */
-    rock(i) { const T = touch4(i), b = T[0]; if (!b || G.wall[i]) return; G.wall[i] = { hs: b.id, s: 0, k: 'b', sp: b.sp, st: b.st === 'done' ? 'gap' : 'grow', p: 0, hp: 0, mh: 0, gate: 0, old: 0 }; for (const q of T) if (q !== b && !q.ol.includes(i)) q.ol.push(i); reocc(); for (const q of T) calc(q); say(`${name(b)}: скалу в стене выломали целиком. Певцы закроют проём.`, 'warn', X(i) + .5, Y(i) + .5); },
+    rock(i) { if (G.wall[i] || isDoor(i)) return; const b = sew(i); if (b) say(`${name(b)}: скалу в стене выломали целиком. Певцы закроют проём.`, 'warn', X(i) + .5, Y(i) + .5); },
+    /* дома, где скалу выбрали в прежних версиях, стояли с проходом вместо стены: закрываем и их */
+    loaded() { reocc(); const n = new Map(); for (const q of list()) if (!q.lv) for (const i of new Set(q.fl.flatMap(near4))) if (!isWall(i) && !G.wall[i] && !fixErr(i)) { const b = sew(i); if (b) n.set(b, i); } for (const [b, i] of n) say(`${name(b)}: в стене проём. Певцы закроют его.`, 'warn', X(i) + .5, Y(i) + .5); },
     broke(i, w) { G.st.breach = (G.st.breach || 0) + 1; for (const b of [byId(G.blds, w.hs), ...share(i)]) if (b) { calc(b); say(`${name(b)}: в стене дыра. Жильцам дует, но крыша держится.`, 'bad', X(i) + .5, Y(i) + .5); } },
     /* ---------- Польза ---------- */
     home(e, h, a) {
@@ -399,13 +411,15 @@
   const line = (x, y, w, h) => rect(x, y, w, h).filter(i => X(i) === x || X(i) === x + w - 1 || Y(i) === y || Y(i) === y + h - 1);
   /* игрок рисует стены p.wa, пол p.fl это всё, что они замкнули; p.gap где разрыв, p.open почему пола нет */
   function upd(p, fresh) {
-    const wa = new Set(p.wa), dr = new Set(p.lv ? [] : list().flatMap(b => b.lv ? [] : b.ps)), old1 = i => !p.lv && (G.wall[i] && !G.wall[i].br || G.gr[i] === 4 || dr.has(i)), B = i => wa.has(i) || old1(i), seen = new Set(), L = []; let bad = 0; p.gap = []; p.open = '';
+    const wa = new Set(p.wa), dr = new Set(p.lv ? [] : list().flatMap(b => b.lv ? [] : b.ps)), old1 = i => !p.lv && (G.wall[i] && !G.wall[i].br || G.gr[i] === 4 || dr.has(i)), B = i => wa.has(i) || old1(i), seen = new Set(), L = []; let bad = 0; p.gap = []; p.open = ''; p.fix = null;
     for (const c of p.wa) for (const s of near4(c)) {
       if (B(s) || seen.has(s)) continue; const q = [s], v = new Set(q); let out = 0; while (q.length && !out) { const i = q.pop(), x = X(i), y = Y(i); if (x < 1 || y < 1 || x > N - 2 || y > N - 2 || v.size > 400 || seen.has(i)) { out = 1; break; } for (const j of near4(i)) if (!B(j) && !v.has(j)) { v.add(j); q.push(j); } } for (const i of v) seen.add(i);
       if (!out) { const l = [...v]; if (!p.lv && l.some(i => occ[i])) { if (!l.every(i => occ[i])) bad = 1; } else L.push(l); }
     }
     p.fl = L.flat().sort((a, b) => a - b); if (!p.fl.length && p.wa.length) {
       p.open = bad ? 'Внутри контура стоит здание' : 'Контур не замкнут';
+      // дорисовали недостающую стену комнаты, которая уже есть: новый контур не нужен
+      if (!p.lv && !p.from) { const nw = p.wa.filter(i => !old1(i)); if (nw.length && nw.every(i => touch8(i).length)) { p.fix = nw; bad = 1; p.open = ''; } else if (!nw.length) { bad = 1; p.open = p.wa.some(i => G.gr[i] === 4) ? 'Здесь скала, она и служит стеной' : 'Здесь стена уже есть'; } }
       // концы стены: соседи по одну сторону; красным показываем путь между ближайшими концами
       const E = p.wa.filter(i => { const n = near8(i).filter(B); if (n.length < 2) return true; const v = new Set([n[0]]), q = [n[0]]; while (q.length) for (const j of near4(q.pop())) if (n.includes(j) && !v.has(j)) { v.add(j); q.push(j); } return v.size === n.length && !near4(i).some(j => old1(j)); }); let a = null, bd = 1e9; if (!bad) for (const i of E) for (const j of E) if (i < j) { const d = far(i, j); if (d > 1.5 && d < bd) { bd = d; a = [i, j]; } }
       if (a) { let x = X(a[0]), y = Y(a[0]); for (let n = 0; n < 40 && (x !== X(a[1]) || y !== Y(a[1])); n++) { const dx = X(a[1]) - x, dy = Y(a[1]) - y; if (Math.abs(dx) >= Math.abs(dy)) x += Math.sign(dx); else y += Math.sign(dy); const i = ix(x, y); if (!B(i)) p.gap.push(i); } if (p.gap.length) p.open = `Контур не замкнут, разрыв: ${p.gap.length}. Он отмечен красным`; }
@@ -485,7 +499,7 @@
         const o = JSON.stringify([p.wa, p.ov]); p.sz = sizeFor(p.rm); p.a = null; if (auto(p, C.cam.x, C.cam.y, p.lv ? 14 : 9) || auto(p, N / 2, N / 2, p.lv ? 26 : 16)) { p.v = 'm'; const m = p.fl[p.fl.length >> 1]; p.at = { x: X(m) + .5, y: Y(m) + .5 }; C.seeAt(); } else { [p.wa, p.ov] = JSON.parse(o); upd(p, 1); p.sz = 0; C.toast('Рядом нет подходящего места', 'warn'); } return true;
       },
       /* кнопки «Дальше» и «Назад» на телефоне */
-      steps: p => p.from ? ['Отмена', 'Переселить'] : p.what === 'door' ? ['Готово', p.a != null && isDoor(p.a) ? 'Убрать дверь' : 'Сделать дверь'] : p.step === 1 ? ['Отмена', 'Дальше'] : p.step === 2 ? ['Назад', 'Поставить'] : null,
+      steps: p => p.from ? ['Отмена', 'Переселить'] : p.fix ? ['Отмена', 'Достроить'] : p.what === 'door' ? ['Готово', p.a != null && isDoor(p.a) ? 'Убрать дверь' : 'Сделать дверь'] : p.step === 1 ? ['Отмена', 'Дальше'] : p.step === 2 ? ['Назад', 'Поставить'] : null,
       /* a клетка, где палец начал, q где он сейчас, first начало мазка */
       paint(p, a, q, first) {
         if (p.what !== 'draw' || p.step === 2 || !'rbme'.includes(p.v)) return false; const i = cellAt(a), j = cellAt(q); if (first) { p.m0 = null; p.er = null; p.bj = null; } if (i < 0 || j < 0) return p.v !== 'm' || !!p.m0;
@@ -518,13 +532,14 @@
         if (p.rm !== p.r0) { p.r0 = p.rm; if (p.sz && sizeFor(p.rm) !== p.sz) { const m = p.fl[p.fl.length >> 1] ?? ix(N / 2, N / 2); p.sz = sizeFor(p.rm); auto(p, X(m), Y(m), 8); } }
         if (p.s0 && p.s0 !== p.sp && p.fl.length) p.co = columns({ ...p, co: [] }); p.s0 = p.sp;
         if (p.from) return MODS.homes.info(p, planP(p));
+        if (p.fix) { const e = p.fix.map(fixErr).find(Boolean), n = p.fix.length; return { bad: e ? 1 : '', t: `${name(touch8(p.fix[0])[0] || {})}: достроить стену`, d: e ? `${e}.` : `Клеток стены: ${n}. Певцы дорастят ${n > 1 ? 'их' : 'её'}, новый контур не нужен.` }; }
         const o = planP(p), nm = p.rm === 'none' ? 'Комната' : ROLE[p.rm][0], fin = matchMedia('(pointer:coarse)').matches, tip = p.step === 2 ? 'Чтобы изменить стены, нажмите «Назад».' : { m: !p.wa.length ? 'Сначала нарисуйте стены рамкой.' : 'Тяните комнату или коснитесь нового места.', r: p.a != null ? 'Теперь коснитесь второго угла.' : 'Протяните рамку от угла до угла.', b: 'Ведите по клеткам, там вырастет стена. Замкните её, и внутри будет пол.', e: 'Ведите по стене: лишнее сотрётся.', w: 'Коснитесь стены, чтобы сделать дверь. Коснитесь ещё раз, чтобы убрать.', c: 'Коснитесь пола, и там вырастет колонна. Дерево в этой клетке останется на месте.' }[p.v]; if (!p.wa.length) return { bad: 1, soft: 1, t: `${nm}: нарисуйте ${p.lv ? 'край' : 'стены'}`, d: `${tip}${p.lv ? ` До светлых клеток достают ${p.lv > 1 ? 'корни' : 'опоры'}.` : ''} Карту двигают ${fin ? 'двумя пальцами' : 'клавиши WASD'}.` }; if (o.err) return { bad: 1, t: nm, d: `${o.err.replace(/\.$/, '')}. ${p.fl.length ? tip : ''}` };
         if (!p.fl.length) return { bad: 1, t: nm, d: `${p.open}. ${tip}` }; const lo = ROLE[p.rm][1], bad = p.lv && o.bare.length ? `Деревья не держат клеток: ${o.bare.length}. Сдвиньте ${p.lv > 1 ? 'нору' : 'помост'}` : o.fl.length < lo && p.step !== 1 ? `Для назначения «${ROLE[p.rm][0]}» нужно клеток пола: ${lo}, есть ${o.fl.length}` : p.rm === 'stall' && p.step !== 1 && o.ring && o.ring.filter(z => z[1] === 'p').length < 3 ? `Навесу нужно 3 двери, есть ${o.ring.filter(z => z[1] === 'p').length}. Отметьте двери кнопкой «Дверь» или выберите открытые стены` : o.bare.length ? `Кроны не достают до клеток: ${o.bare.length}. Поставьте колонны: ${needCo(p).length}, места отмечены` : ''; if (bad) return { bad: 1, t: nm, d: `${bad}. ${tip}` };
         if (p.step === 1) { const xs = p.fl.map(X), ys = p.fl.map(Y); return { bad: '', t: `Пол внутри: ${Math.max(...xs) - Math.min(...xs) + 1} на ${Math.max(...ys) - Math.min(...ys) + 1}, клеток ${o.fl.length}`, d: `${p.lv ? '' : `Семян нужно: ${Math.ceil(o.seeds)}, есть ${G.seeds | 0}. `}${goTxt(o)}${sings(o)} ${o.nd ? NOD : tip}` }; }
         if (p.lv) return MODS.crown.info(p, o, nm); return { bad: '', t: `${nm}: пол ${o.fl.length}`, d: `${goTxt(o)}${sings(o)}\nСемян нужно: ${o.seeds}, есть ${G.seeds | 0}. ${o.nd ? NOD : tip}` };
       },
       confirm(p, C) {
-        if (p.from) return MODS.homes.confirm(p, C); if (p.what === 'draw' && p.step === 1) { p.step = 2; return false; } if (p.what === 'draw') { const nd = !p.lv && planP(p).nd, b = make(p); if (!b) return false; C.note(330, .4, .06); if (nd) C.toast('Комната намечена без двери. Сделайте дверь в любой стене.', 'warn'); else C.toast(b.lv ? `${b.lv > 1 ? 'Нора намечена' : 'Помост намечен'}. ${b.lv > 1 ? 'Рыть может и один эльф' : `Ветви укрепит хор: ${MODS.room.choir(b)}`}.` : 'Комната намечена. Сначала вырастут стены.', 'good'); return true; }
+        if (p.from) return MODS.homes.confirm(p, C); if (p.fix) { if (p.fix.some(fixErr)) return false; for (const i of p.fix) sew(i, p.ov[i]); C.note(330, .4, .06); C.toast('Стена намечена. Певцы дорастят её.', 'good'); return true; } if (p.what === 'draw' && p.step === 1) { p.step = 2; return false; } if (p.what === 'draw') { const nd = !p.lv && planP(p).nd, b = make(p); if (!b) return false; C.note(330, .4, .06); if (nd) C.toast('Комната намечена без двери. Сделайте дверь в любой стене.', 'warn'); else C.toast(b.lv ? `${b.lv > 1 ? 'Нора намечена' : 'Помост намечен'}. ${b.lv > 1 ? 'Рыть может и один эльф' : `Ветви укрепит хор: ${MODS.room.choir(b)}`}.` : 'Комната намечена. Сначала вырастут стены.', 'good'); return true; }
         const b = byId(G.blds, p.id); if (!b) return true; if (p.what === 'door') { const o = isDoor(p.a), e = setDoor(b, p.a); if (e) C.toast(e, 'bad'); else { C.note(o ? 262 : 330, .4, .06); C.toast(doorSay(p.a, o), 'good'); p.a = null; } return false; } if (p.what === 'item') { const e = put1(b, p.k1, p.a); if (e) { C.toast(e, 'bad'); return false; } if (p.k1 === 'tape') MODS.cloth.weave(b, p); C.note(294, .4, .06); p.a = null; p.n = 1; return false; }
         if (p.what === 'move') { const q = b.it.find(z => z.id === p.q1); if (q) q.i = p.a; calc(b); return true; } const a = G.bty.art.find(z => z.id === p.art); if (a) { const o = byId(G.blds, a.rm); a.rm = b.id; a.x = X(p.a) + .5; a.yy = Y(p.a) + .8; if (o) calc(o); calc(b); } return true;
       },
