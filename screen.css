@@ -96,7 +96,7 @@ body :is(.tr>button,#_#_){min-height:76px}body :is(#tb button,.ew-go,#_#_){min-h
 /* вкладка «Ремесло» */
 .mkt{gap:4px}.mkt>button{flex:1 1 30%;min-height:44px;padding:0 6px}.card.mk>.row{grid-column:1/-1;margin:6px 0 0}.card.mk>.row:empty{display:none}.card.pale{grid-template-columns:48px minmax(0,1fr);padding:8px 10px}.card.pale>img{width:48px;height:52px;opacity:.75}.card.pale>h3{opacity:.8;font-size:17px}.card.mk>.wh{grid-column:1/-1;margin:6px 0 0}.card.mk>.wh+.row{margin-top:6px}.card.pale>img{filter:grayscale(.7)}.mkq{margin:8px 0}.pc .mkt>button{min-height:36px}.card.mk>.row>button{flex:1 1 auto;padding-left:8px;padding-right:8px}
 .ph #nav button{font-size:13px}
-.nk2 #nav button{padding:0 8px;gap:5px}
+.nk2 #nav button{padding:0 8px;gap:5px}.nk3 #nav button{padding:0 4px;gap:4px}
 .tab:not(.nar):not(.tall) #sheet{left:122px;width:352px;max-height:calc(100% - 76px - 26px)}.tab .mkt>button{min-height:40px;font-size:15px}
 .mkq{margin:4px 0}#sb .mkq summary{padding:6px 4px;min-height:0}
 .qty{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}.qty b{min-width:22px;text-align:center}.qty button{min-width:44px;padding:0}
