@@ -108,7 +108,7 @@ const FOE = {
   lumber: { n: 'Дровосек', hp: 42, dmg: 7, spd: 1.35, c: 1, br: .5 },
   goblin: { n: 'Гоблин', hp: 34, dmg: 6, spd: 1.75, c: .8, br: .5 },
   bow:    { n: 'Гоблин-лучник', hp: 26, dmg: 6, spd: 1.6, c: 1, br: .5, rng: 6 },
-  xbow:   { n: 'Наёмник с арбалетом', hp: 48, dmg: 11, spd: 1.3, c: 1.5, br: .6, rng: 6.5 },
+  xbow:   { n: 'Дровосек с секирой', hp: 60, dmg: 11, spd: 1.3, c: 1.5, br: .6 }, // люди не стреляют (Егор); ключ прежний из-за старых партий
   torch:  { n: 'Гоблин-поджигатель', hp: 30, dmg: 4, spd: 1.8, c: 1, br: .5 },
   orc:    { n: 'Орк', hp: 100, dmg: 12, spd: 1.35, c: 2, br: .6 },
   troll:  { n: 'Тролль', hp: 300, dmg: 24, spd: 1.0, c: 5, br: .8 },
@@ -198,6 +198,8 @@ const manaCap = () => 40 + G.nt * .12 + 60 * done('ring').length;
 const tameCap = () => 4 + 6 * done('pen').length - MODS.tbeast.away();
 /* стены (defense.js): WK 1 замысел, 2 стена, 3 калитка, 4 мост, 5 поднятый мост (брод); WH прочность преграды; RG область карты за стенами, 0 снаружи; WN сколько преград; WV растёт, когда стены меняются; FL половодье */
 const WK = grid(Uint8Array), WH = grid(Float32Array), RG = grid(Int16Array); let WN = 0, WV = 1, FL = 0;
+/* глубокий ров (mech.js): через него плывут */
+const MD = grid(Uint8Array);
 const pass = (x, y) => y >= N ? x >= 0 && x < N && y < N * 3 && CLV[ix(x, y) - NN] > 0 : inb(x, y) && G.gr[ix(x, y)] < 3 && WK[ix(x, y)] !== 2;
 /* кто идёт: 0 эльф или древень, 1 враг, 2 дикий зверь, 3 ручной */
 const kin = u => FOE[u.k] ? 1 : ANIMAL[u.k] ? u.tame ? 3 : 2 : 0;
@@ -233,7 +235,7 @@ function find(sx, sy, tx, ty, u) {
     for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
       if (!dx && !dy || gs[c] + (dx && dy ? 1.41 : 1) * mn >= gs[ix(cx + dx, cy + dy)] || !ok(cx + dx, cy + dy)) continue;
       if (dx && dy && (!ok(cx + dx, cy) || !ok(cx, cy + dy) || WN && (WH[ix(cx + dx, cy)] || WH[ix(cx, cy + dy)]))) continue;
-      const n = ix(cx + dx, cy + dy), g = gs[c] + (dx && dy ? 1.41 : 1) * (GR[n] === 2 ? WK[n] === 4 || ice && !thaw(n) ? 1 : FL ? 14 : 2.5 : (TR[n] ? 1.35 : 1) * (DN && DV[n] === 1 ? 2 : 1) / (hk > 1 ? pathK(u, n) : 1)) + (WH[n] ? q ? Math.min(WH[n] * q.k, WK[n] === 3 ? q.g : q.c) : WK[n] === 2 ? 40 : 0 : 0);
+      const n = ix(cx + dx, cy + dy), g = gs[c] + (dx && dy ? 1.41 : 1) * (GR[n] === 2 ? WK[n] === 4 || ice && !thaw(n) ? 1 : MD[n] ? 18 : FL ? 14 : 2.5 : (TR[n] ? 1.35 : 1) * (DN && DV[n] === 1 ? 2 : 1) / (hk > 1 ? pathK(u, n) : 1)) + (WH[n] ? q ? Math.min(WH[n] * q.k, WK[n] === 3 ? q.g : q.c) : WK[n] === 2 ? 40 : 0 : 0);
       if (g < gs[n]) { gs[n] = g; from[n] = c; push(g + h(n), n); }
     }
   }
@@ -252,7 +254,7 @@ function go(u, x, y, dt, r) {
   else if (u.y >= N || y >= N) { u.nop = (u.nop || 0) + dt; return false; } // на чужой уровень дороги нет: это не «дошёл»
   else return u.pd === k;
   if (u.nop) u.nop = 0; if (Math.abs(ty - u.y) > N / 2) { u.lad = (u.lad || 0) + dt; u.mv = 1; if (u.lad < (u.job && u.job.ph ? 4 : 2)) return false; u.lad = 0; u.x = tx; u.y = ty; u.path.shift(); return false; } if (u.lad) u.lad = 0;
-  let sp = u.sp * dt; { const i = ix(u.x | 0, u.y | 0); if (G.gr[i] === 2 && WK[i] !== 4 && (!iced() || thaw(i))) sp *= FL ? .15 : .55; if (WK[i] === 2 && !FOE[u.k]) sp *= .15; if (PM > 1) sp *= pathK(u, i); if (u.sk) sp *= MODS.rune.gait(u); } if (u.slow) sp *= u.slow;
+  let sp = u.sp * dt; { const i = ix(u.x | 0, u.y | 0); if (G.gr[i] === 2 && WK[i] !== 4 && (!iced() || thaw(i))) sp *= MD[i] ? .1 : FL ? .15 : .55; if (WK[i] === 2 && !FOE[u.k]) sp *= .15; if (PM > 1) sp *= pathK(u, i); if (u.sk) sp *= MODS.rune.gait(u); } if (u.slow) sp *= u.slow;
   const a = tx - u.x, b = ty - u.y, l = Math.hypot(a, b);
   if (WN) { // в стену нельзя войти: её обходят, ломают или перелезают
     const f = l <= sp + .02 ? 1 : sp / l, X = u.x + a * f | 0, Y = u.y + b * f | 0, x0 = u.x | 0, y0 = u.y | 0;
@@ -354,7 +356,7 @@ function release(b) { if (b.u) return 'Быстрые тернии осыплю�
 const GROVE = [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]];
 const free = i => G.gr[i] < 2 && !G.tree[i] && !G.crop[i] && !occ[i] && !WK[i] && !DV[i];
 /* bare: и дорожки здесь нет. Для всего, что всходит или выбирает место само */
-const bare = i => free(i) && !PB[i], DEC_NO = 'Здесь украшение улицы. Сначала уберите его';
+const bare = i => free(i) && !PB[i], DEC_NO = 'Здесь украшение улицы, механизм или русло. Сначала уберите';
 function plantGrove(x, y, sp) { let n = 0; for (const [a, b] of GROVE) if (inb(x + a, y + b)) { const i = ix(x + a, y + b); if (free(i)) { G.tree[i] = { s: sp, g: 0, hp: 1, o: 1 }; n++; } } if (n) MODS.street.wipe(); return n; }
 function plot(x, y, k) { let n = 0; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) if (inb(x + a, y + b)) { const i = ix(x + a, y + b); if (free(i)) { G.crop[i] = { k, g: -1 }; n++; } } if (n) MODS.street.wipe(); return n; }
 /* спелое сперва уберут, потом сменят культуру (nx, меняет tree-garden.js): иначе спелая ягода становилась спелым колосом даром */
@@ -738,14 +740,14 @@ const opinDead = (e, n) => e.tt.some(t => t.t.endsWith(n));
 function foeFor(e) { let b = null, bd = 1e9; for (const f of G.foes) { if (!mayHit(f)) continue; if (G.rally && Math.hypot(f.x - G.rally.x, f.y - G.rally.y) > 11) continue; const d = hyp(e, f); if (d < bd) { bd = d; b = f; } } return b; }
 /* где жить: сначала с парой, потом с тем, кто приятен, и подальше от врага */
 const room = b => b ? bedsOf(b) - G.elves.filter(q => q.home === b.id).length : 0;
-function homeFor(e) { const o = MODS.homes.mine(e); if (o) return o; let b = 0, bv = -1e9; const m = mateOf(e); for (const q of G.blds) if (room(q) > 0 && MODS.crown.ok(q) && !MODS.homes.shut(q, e)) { const l = G.elves.filter(z => z !== e && z.home === q.id); let v = l.reduce((s, z) => s + opin(e, z) + opin(z, e), 0) / 10; if (m && !e.apart && l.includes(m)) v += 100; if (v > bv) { bv = v; b = q.id; } } return b; }
+function homeFor(e) { const o = MODS.homes.mine(e) || MODS.bed.pin(e); if (o) return o; let b = 0, bv = -1e9; const m = mateOf(e); for (const q of G.blds) if (room(q) > 0 && MODS.crown.ok(q) && !MODS.homes.shut(q, e)) { const l = G.elves.filter(z => z !== e && z.home === q.id); let v = l.reduce((s, z) => s + opin(e, z) + opin(z, e), 0) / 10; if (m && !e.apart && l.includes(m)) v += 100; if (v > bv) { bv = v; b = q.id; } } return b; }
 function updElf(e, dt) {
   const ct = dt / PACE; e.pc -= dt; e.cd -= dt; e.singing = 0;
   if (e.down) { e.mv = 0; if (G.wake) return; if (G.elves.some(q => q.job && q.job.k === 'rescue' && q.job.id === e.id && q.job.p > 0)) return; if (G.elves.some(q => !q.down)) { if (heldOn() || MODS.ring.dew()) return; e.down -= dt * (G.foes.length ? grim() ? .5 : .3 : 1); if (e.down > 0 && !e.b30 && bleedS(e) <= 30) { e.b30 = 1; if (!helper(e)) say(`${e.n}: осталось 30 секунд, и никто не идёт. Нажмите плашку с именем, потом «Позвать помощь».`, 'alert', e.x, e.y); } if (e.down <= 0) { const q = helper(e); e.late = q ? `${q.n} не ${gv(q, 'успел', 'успела')} помочь` : 'На помощь никто не пришёл'; die(e); delete e.late; G.dz = G.dz && G.dz.u > G.t ? { u: G.dz.u, n: G.dz.n + 1 } : { u: G.t + DAY, n: 1 }; if (heldOn() && G.elves.some(q => q.down)) say('Остальные раненые дождутся помощи, больше сегодня никто не умрёт.', 'warn'); } } else if (!G.foes.length && G.elves.length === 1) { e.lay = (e.lay || 0) + dt; if (e.lay > 6) { e.lay = 0; die(e); } } return; }
   e.food = Math.max(0, e.food - ct * 90 / DAY * tf(e, 'food')); if (e.food <= 0) e.ra = 0; e.mal = Math.max(0, (e.mal || 0) + ct / DAY * wasteRate(e.ra)); if (e.mal >= 100) { die(e, 1); return; } if (!e.job || e.job.k !== 'sleep') e.rest = Math.max(0, e.rest - ct * 75 * tf(e, 'rest') / DAY);
   if (e.hp < 100) e.hp = Math.min(100, e.hp + dt * .25 * MODS.rune.heal(e) * (MODS.ring.dew() ? 2 : 1));
   { const h = e.mal > 75 ? 2 : e.mal > 40 ? 1 : e.mal < 25 ? 0 : Math.min(e.hs || 0, 1); if (h > (e.hs || 0)) say(h > 1 ? `${e.n} при смерти от голода. ${G.rat < 1 && G.food > 10 * G.elves.length ? 'Верните полную порцию в меню «Сажать».' : 'Нужна еда.'}` : `${e.n} слабеет от голода.${G.rat < 1 && G.food > 10 * G.elves.length ? ' Порции урезаны, а еда есть.' : ''}`, h > 1 ? 'alert' : 'bad', e.x, e.y); e.hs = h; }
-  e.mc = (e.mc || 0) - dt; if (e.mc <= 0) { e.mc = 2; if (!e.home || !byId(G.blds, e.home) || room(byId(G.blds, e.home)) < 0) { e.home = homeFor(e); } else { const m = mateOf(e); if (m && !e.apart && m.home !== e.home && m.home && room(byId(G.blds, m.home)) > 0 && !MODS.homes.mine(e) && !MODS.homes.shut(byId(G.blds, m.home), e)) e.home = m.home; } const tg = Math.max(0, Math.min(100, 50 + moodOf(e).reduce((s, q) => s + q[1], 0))); e.mood += (tg - e.mood) * .1; }
+  e.mc = (e.mc || 0) - dt; if (e.mc <= 0) { e.mc = 2; if (!e.home || !byId(G.blds, e.home) || room(byId(G.blds, e.home)) < 0) { e.home = homeFor(e); } else { const m = mateOf(e); if (m && !e.apart && m.home !== e.home && m.home && room(byId(G.blds, m.home)) > 0 && !MODS.homes.mine(e) && !MODS.bed.pin(e) && !MODS.homes.shut(byId(G.blds, m.home), e)) e.home = m.home; } const tg = Math.max(0, Math.min(100, 50 + moodOf(e).reduce((s, q) => s + q[1], 0))); e.mood += (tg - e.mood) * .1; }
   // бой важнее работы
   const free1 = !e.ord && !(e.job && (e.job.k === 'goto' || e.job.k === 'cast')), go1 = free1 && G.foes.length && called(e), near1 = free1 && !go1 && G.foes.length && e.pr.guard > 0 ? menace(e) : null, fighter = go1 || near1;
   if (G.alarm === 2 && free1 && !go1 && e.job && !['hide', 'rescue', 'flee', 'eat', 'fight'].includes(e.job.k)) { e.job = null; e.zz = 0; }
@@ -941,7 +943,7 @@ const seen12 = () => { let n = 0; for (let i = 0; i < N * N; i++) { const t = G.
 function power() {
   const E = G.elves.length, V = seen12(), ago = G.lost.filter(l => l.d > day() - 12).length, hurt = G.elves.filter(e => e.hp < 40).length, y = year(), P = { base: 1, forest: .6 * Math.sqrt(V / 10), fame: G.fame / 12, hate: G.hate[G.who] / 15, folk: .45 * Math.max(0, E - 2), years: .9 * Math.max(0, y - (G.diff > 1.6 ? 4 : 5)) };
   let c = (P.base + P.forest + P.fame + P.hate + P.folk + P.years) * (1 + G.taint / 200) * Math.max(.4, 1 - .15 * ago - .05 * hurt) * G.diff * (typeof WORLD !== 'undefined' ? WORLD.mul(G.who) : 1); const full = c, cap = y < 2 ? (G.diff < 1 ? 1 : G.diff > 1.6 ? 3.3 : 2) : (2 + 2.7 * (y - 1)) * Math.max(1, G.diff); c = Math.min(c, cap); if (G.t - G.lostT < DAY * 24) c = Math.min(c, Math.max(1, E - hurt));
-  const k = y > 1 ? 1 + 1.35 / (G.diff < 1 ? 5 : G.diff > 1.6 ? 2.5 : 3.2) : 1, tp = y > 1 ? teller().pow : 1; // со 2-го года часть силы составляют стрелки и орки: они входят и в силу, и в потолок
+  const k = y > 1 ? 1 + 1.35 / (G.diff < 1 ? 5 : G.diff > 1.6 ? 2.5 : 3.2) : 1, tp = y > 1 ? teller().pow : 1; // со 2-го года часть силы составляет охрана: лучники, секиры, орки: они входят и в силу, и в потолок
   const cw = MODS.crown.pow(), rw = MODS.runef.force() + MODS.ring.force(), th = hsum('threat'), xw = cw + rw + th; return { P, V, cw, rw, th, full: full * k * tp + xw, cap: cap * k * tp + xw, c: Math.max(1, c) * k * tp + xw, k, tp, taint: G.taint };
 }
 function raid(big, only) {
@@ -951,7 +953,7 @@ function raid(big, only) {
   const min = FOE[kinds[0]].c; while ((bud > min - 1e-6 || !n) && n < 34) { let k = !n ? kinds[0] : pick(kinds); if (FOE[k].c > bud || (k === 'torch' && seen.torch >= 3) || (k === 'troll' && seen.troll)) k = kinds[0]; spawnFoe(k, n % 2 ? p2 : p); seen[k] = (seen[k] || 0) + 1; bud -= FOE[k].c; n++; }
   if (esc) esc += Math.max(0, bud); for (let i = 0; i < 9; i++) { const sh = G.who === 'goblin' ? 'bow' : 'xbow', k = i % 3 === 2 && FOE.orc.c <= esc ? 'orc' : sh; if (FOE[k].c > esc) break; esc -= FOE[k].c; spawnFoe(k, p); seen[k] = (seen[k] || 0) + 1; }
   if (MODS.ring.on('mist') && G.foes.length > 2) { const l = G.foes.length; G.foes = G.foes.filter((f, i) => i % 3 !== 2); jot(`Туман увёл врагов в сторону: ${l - G.foes.length}.`); }
-  G.raidN++; G.st.raids++; G.raid0 = G.foes.length; G.burn = 0; G.rnow = { l: G.lost.length, dn: [], k: {} }; each('raid', big); if (big && G.a0) G.a0.iron = 1; G.nt1 = G.tree.reduce((s, t) => s + (t ? 1 : 0), 0); const nm = { lumber: 'дровосеки', goblin: 'гоблины', bow: 'лучники', xbow: 'арбалетчики', torch: 'поджигатели', orc: 'орки', troll: 'тролль', saw: 'Пилоход' };
+  G.raidN++; G.st.raids++; G.raid0 = G.foes.length; G.burn = 0; G.rnow = { l: G.lost.length, dn: [], k: {} }; each('raid', big); if (big && G.a0) G.a0.iron = 1; G.nt1 = G.tree.reduce((s, t) => s + (t ? 1 : 0), 0); const nm = { lumber: 'дровосеки', goblin: 'гоблины', bow: 'лучники', xbow: 'дровосеки с секирами', torch: 'поджигатели', orc: 'орки', troll: 'тролль', saw: 'Пилоход' };
   say(`Нападение: ${Object.keys(seen).map(k => nm[k] + (seen[k] > 1 ? ' (' + seen[k] + ')' : '')).join(', ')}. ${MODS.fate.lead()}${big ? 'Они идут за всем лесом.' : G.who === 'lumber' ? 'Им нужны стволы.' : fat ? 'Им нужны запасы тучного года.' : 'Им нужна ваша еда.'}${typeof WORLD !== 'undefined' && !big ? WORLD.raidName(G.who) : ''}${p2 !== p ? ' Идут с двух сторон.' : ` Идут ${(a => Math.abs(a[0]) > Math.abs(a[1]) * 2 ? a[0] > 0 ? 'с востока' : 'с запада' : Math.abs(a[1]) > Math.abs(a[0]) * 2 ? a[1] > 0 ? 'с юга' : 'с севера' : `с ${a[1] > 0 ? 'юго' : 'северо'}-${a[0] > 0 ? 'востока' : 'запада'}`)([p.x - N / 2, p.y - N / 2])}.`}`, 'raid', p.x, p.y);
 }
 function edge() { const c = N / 2; for (let q = 0; q < 300; q++) { const t = rnd() * N, s = ri(4), x = s === 0 ? 1.5 : s === 1 ? N - 1.5 : t, y = s === 2 ? 1.5 : s === 3 ? N - 1.5 : t; if (!pass(x | 0, y | 0) || RG[ix(x | 0, y | 0)]) continue; const p = find(x | 0, y | 0, c, c + 2); if (p.length && p[p.length - 1] === ix(c, c + 2)) return { x, y }; } if (WN) for (let i = 0; i < N; i++) for (const [x, y] of [[i, 1], [i, N - 2], [1, i], [N - 2, i]]) if (pass(x, y) && !RG[ix(x, y)]) return { x: x + .5, y: y + .5 }; return spot(20, 28); }
@@ -990,7 +992,7 @@ function updFoe(f, dt) {
   }
   f.chop = 0;
   if (thief) { let b = null, bd = 1e9; for (const z of G.blds) if (z.st === 'done' && !z.bait && (z.k === 'store' || z.k === 'cellar' || z.k === 'heart' || z.as && z.as.food && (z.lv === 1 && !f.noc || MODS.crown.ok(z)) && MODS.haul.at(z) > 1)) { const c = ctr(z), d = Math.hypot(c.x - f.x, flatY(c.y) - flatY(f.y)) + (z.lv ? 6 : 0) + (z.k === 'heart' && MODS.haul.at(z) <= 1 ? 1000 : 0); if (d < bd) { bd = d; b = z; } } const c = ctr(b); if (b.lv) { f.clb = b.lv; f.cb = b.id; } if (b.lv || same(c.x, c.y) ? Math.hypot(c.x - f.x, c.y - f.y) < 1.9 || go(f, c.x, c.y + (b.lv ? 0 : 1), dt, 1) : go(f, c.x, c.y, dt, .3) && !WN) { f.mv = 0; f.sw = .2; f.p = (f.p || 0) + dt; if (f.p > 4) { const n = MODS.haul.rob(b, Math.min(10, G.pot - G.stolen)); G.stolen += n; f.loot = n; f.p = 0; if (n < .5) f.flee = 1; else FX.push({ k: 'txt', x: f.x, y: f.y - .8, t: '−' + Math.round(n) + ' еды', c: '#ff9d8f' }); } } return; }
-  // охрана (стрелки, орки, тролли) с 4-го года идёт на ближайшего эльфа, раньше к Сердцу; здания ломают только в осаду
+  // охрана (лучники, секиры, орки, тролли) с 4-го года идёт на ближайшего эльфа, раньше к Сердцу; здания ломают только в осаду
   if (grim() && !siege && f.k !== 'demon') { let e = null, ed = 1e9; for (const z of G.elves) if (!z.down && !z.lk && z.y < N && same(z.x, z.y)) { const d = hyp(z, f); if (d < ed) { ed = d; e = z; } } if (e) { go(f, e.x, e.y, dt, 1); return; } }
   let b = null, bd = 1e9; for (const z of G.blds) if (z.st === 'done' && z.k !== 'hedge' && !z.lv) { const c = ctr(z), d = Math.hypot(c.x - f.x, c.y - f.y) + (z.k === 'heart' ? siege ? 4 : -9 : 0); if (d < bd) { bd = d; b = z; } }
   if (b) { const c = ctr(b), s = b.k === 'heart' ? 2 : maskOf(b).length; if (same(c.x, c.y) ? Math.hypot(c.x - f.x, c.y - f.y) < s / 2 + .9 || go(f, c.x, c.y, dt, s / 2 + .8) : go(f, c.x, c.y, dt, .3) && !WN) { f.mv = 0; if (f.cd <= 0 && (siege || f.k === 'demon')) { f.cd = 1.4; f.sw = .3; b.hp -= q.dmg; FX.push({ k: 'hit', x: c.x, y: c.y }); if (b.hp <= 0) raze(b); } } }

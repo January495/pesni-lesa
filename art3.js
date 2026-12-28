@@ -300,6 +300,7 @@ const {rmTop,rmDoor,rmTrunk,rmCrown,rmBraid,rmFloor,rmItem,rmHut,rmRoom,rmIcon}=
  };
  const BIG={dbed:[88,72,12,38],tab2:[88,72,12,38],seat:[80,84,8,10],loom:[76,60,6,26],stall:[80,88,8,54]};
  function rmItem(k,s,o){
+  if(k==='vframe')return MECHART.frame();
   if(k==='cradle'){const q=rmItem('bed',s),z=.62,m=mk('Icradle',q.w*z,q.h*z,0,0,()=>c.drawImage(q,0,0,q.w*z,q.h*z));m.px=q.px*z-5;m.py=q.py*z-9;return m}
   o=o||{};if(k==='gbed'){const m=cropSpr('berry',o.g==null?(o.id?-1:1):o.g,s);m.px=0;m.py=4;return m}if(k==='myc'){const m=cropSpr('shroom',o.g==null?(o.id?-1:1):o.g,s);m.px=0;m.py=4;return m}
   const n=(a,b)=>max(0,min(b,a|0)),O={ded:DED[o.ded]?o.ded:'wood',kind:GOODS[o.kind]?o.kind:'food',fill:n(o.fill,3),q:n(o.q,3),v:n(o.v,3)};

@@ -332,7 +332,7 @@
           if (w.st === 'done') continue; const r = ready(i, w), gap = w.st === 'gap'; c.fillStyle = gap ? 'rgba(255,91,77,.25)' : `rgba(110,66,36,${w.p > 0 ? .3 : .62})`; c.strokeStyle = gap ? '#ff8d7f' : r ? '#ffe08a' : 'rgba(251,241,228,.8)'; c.lineWidth = 1.8; c.setLineDash([4, 3]); c.beginPath(); c.roundRect(x * T + 2, y * T + 2, T - 4, T - 4, 4); c.fill(); c.stroke(); c.setLineDash([]);
         }
         if (b.lv) continue; const pav = b.ps.length > 3 && b.ps.length * 2 > W(b).length;
-        for (const i of b.ps) { const x = X(i), y = Y(i), v = at(i - N) && at(i + N) && !(at(i - 1) && at(i + 1)); c.globalAlpha = b.st === 'done' ? 1 : .4; if (pav) { c.strokeStyle = 'rgba(78,46,56,.55)'; c.lineWidth = 1.5; c.strokeRect(x * T + 1, y * T + 1, T - 2, T - 2); } else im(c, rmDoor(v, sees(x, y), V.s), x, y); c.globalAlpha = 1; }
+        for (const i of b.ps) { const x = X(i), y = Y(i), v = at(i - N) && at(i + N) && !(at(i - 1) && at(i + 1)); c.globalAlpha = b.st === 'done' ? 1 : .4; if (pav) { c.strokeStyle = 'rgba(78,46,56,.55)'; c.lineWidth = 1.5; c.strokeRect(x * T + 1, y * T + 1, T - 2, T - 2); } else if (!MODS.mech.door(c, i, v, V, sees(x, y))) im(c, rmDoor(v, sees(x, y), V.s), x, y); c.globalAlpha = 1; }
       }
     },
     drawL(c, V) {
@@ -349,7 +349,7 @@
 
   /* ---------- Экран ---------- */
   /* рунную не показываем, пока руны не изучены. Новый навес ставят целиком, см. stall.js; прежние комнаты-навесы работают */
-  const seeR = k => k !== 'stall' && (k !== 'rune' || has(['rune', 1]));
+  const seeR = k => k !== 'stall' && (k !== 'rune' || has(['rune', 1])) && (k !== 'vines' || has(['vine', 1]));
   const btn = (a, v, t, k, d) => `<button ${k ? `class="${k}" ` : ''}${d ? 'disabled ' : ''}data-m="room" data-a="${a}" data-v="${v}">${t}</button>`, GRP = { home: 'Жильё', store: 'Склад', hall: 'Зал', work: 'Ремесло', temple: 'Храм', grib: 'Грибница', deco: 'Украшения' };
   const IC = {}, icon = k => IC[k] ||= rmIcon(SHF[k] ? 'shelf' : k, SHF[k] ? { kind: SHF[k], fill: 2 } : undefined);
   /* клетки, где предмет встанет: { i, b }. Помним, пока не изменились комнаты и мебель */
@@ -422,7 +422,7 @@
         if (b.st === 'sing') { const n = MODS.room.choir(b), on = G.elves.filter(e => e.job && e.job.k === 'sing' && e.job.id === b.id).length; return [name(b), h + `<p>${b.lv > 1 ? 'Земля расступается под песню. Поют сверху.' : 'Хор укрепляет ветви и сплетает помост. Поют с земли.'}\nПоют: ${on} из ${n}.</p>${C1.bar('Песня', b.p * 100, 100, '#ffe08a')}${C1.choirHtml(b)}<div class="row">${btn('del', '', 'Отменить')}</div>`]; }
         if (b.nd) h = `<div class="card flat bad"><h3>${b.nd > 1 ? 'Нет выхода наружу' : 'Нет двери'}</h3><small>${b.nd > 1 ? 'Двери ведут в тупик. Поставьте дверь в другую стену.' : 'Эльфы не могут войти. Комната не работает.'}</small><div class="row">${btn('door', '', 'Поставить дверь', 'go')}</div></div>` + h;
         const l = G.elves.filter(e => e.home === b.id), n = bedsR(b), wait = b.it.filter(q => q.p < 1).length, t = b.bt || { v: 0, n: 1, P: [], l: 0 }; if (b.as && b.as.hall) h += `<p>Настроение всех: +${hallV()}.${b.fl.length < 3 * G.elves.length ? `\nТесно: на ${G.elves.length} эльфов нужно ${3 * G.elves.length} клеток, есть ${b.fl.length}.` : ''}</p>` + MODS.study.ui.main({ k: 'hall', id: b.id });
-        if (n || b.rm === 'home') h += `<div class="card flat"><h3>Живут: ${l.length} из ${n}</h3>${l.length ? `<div class="row wrap">${l.map(e => `<button data-e="${e.id}">${e.n}</button>`).join('')}</div>` : ''}</div>`;
+        if (n || b.rm === 'home') h += MODS.bed.card(b);
         const wc = b.it.reduce((z, q) => z + (q.p >= 1 && IT[q.k].wine || 0), 0); h += MODS.haul.ui.room(b) + (MODS.war ? MODS.war.ui.bait(b) : ''); if (wc) h += `<div class="card flat"><h3>Хранит</h3><small>Вино: место на ${wc} мер.</small></div>`;
         if (MODS.room.more1) h += MODS.room.more1(b); h += MODS.homes.card(b);
         if (b.lv) h += MODS.crown.ui.card(b); if (b.gp || b.cv < .75) h += `<p>Дыр в стене: ${b.gp}. Эльфы допоют их после набега.</p>`; if (wait) h += `<p>Ждут мастера: ${wait}. Мебель поют эльфы с пением или ремеслом.</p>`;

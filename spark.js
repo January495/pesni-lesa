@@ -127,7 +127,7 @@
     eye:    { n: 'Глаз', a: 'глаз', d: 'Один глаз не видит.\nУрон: −25%.', m: 3, w: 7, sc: .35, sd: 'урон −12%' }
   };
   const scar = (e, k) => e.scar && e.scar.some(s => s.k === k), singer = e => e.call === 'sing' || mainSk(e) === 'sing';
-  const FROM = { lumber: 'дровосек', goblin: 'гоблин', gnome: 'гном-углежог', bow: 'гоблин-лучник', xbow: 'арбалетчик', torch: 'поджигатель', orc: 'орк', troll: 'тролль', demon: 'демон', saw: 'Пилоход', wolf: 'волк', bear: 'медведица' };
+  const FROM = { lumber: 'дровосек', goblin: 'гоблин', gnome: 'гном-углежог', bow: 'гоблин-лучник', xbow: 'дровосек с секирой', torch: 'поджигатель', orc: 'орк', troll: 'тролль', demon: 'демон', saw: 'Пилоход', wolf: 'волк', bear: 'медведица' };
   const blame = w => `${Object.values(FROM).includes(w.by) ? w.by === 'медведица' ? 'Ударила' : w.by === 'волк' ? 'Укусил' : 'Бил' : 'Виновата'} ${w.by}`;
   let mark = {}, lastG = null; // здоровье перед ударом, живёт один шаг
   function wound(e, k, src, fac) {

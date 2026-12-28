@@ -33,9 +33,9 @@
   /* y сколько лет носят, fe железо на переплавку, p цена в листьях, dm урон, nr только вблизи, ar защита */
   const TRO = {
     axe: { n: 'Топор дровосека', of: 'людская', y: 4, fe: 1, p: 8, dm: .05, nr: 1 }, knife: { n: 'Гоблинский нож', of: 'гоблинская', y: 2, fe: 1, p: 5, dm: .03, nr: 1 }, gbow: { n: 'Гоблинский лук', of: 'гоблинская', y: 2, fe: 0, p: 6, dm: .03 },
-    xbow: { n: 'Арбалет', of: 'людская', y: 4, fe: 1, p: 16, dm: .08 }, hide: { n: 'Орочий доспех', of: 'орочья', y: 3, fe: 3, p: 20, ar: .3 }, pick: { n: 'Гномья кирка', of: 'гномья', y: 0, fe: 2, p: 18, dm: .06, nr: 1 }
+    xbow: { n: 'Арбалет', of: 'людская', y: 4, fe: 1, p: 16, dm: .08 }, great: { n: 'Секира', of: 'людская', y: 4, fe: 2, p: 16, dm: .08, nr: 1 }, hide: { n: 'Орочий доспех', of: 'орочья', y: 3, fe: 3, p: 20, ar: .3 }, pick: { n: 'Гномья кирка', of: 'гномья', y: 0, fe: 2, p: 18, dm: .06, nr: 1 }
   };
-  const FROM = { lumber: ['axe', .6], goblin: ['knife', .6], bow: ['gbow', .6], xbow: ['xbow', .7], orc: ['hide', .8], gnome: ['pick', .7] }, BAR = 4;
+  const FROM = { lumber: ['axe', .6], goblin: ['knife', .6], bow: ['gbow', .6], xbow: ['great', .7], orc: ['hide', .8], gnome: ['pick', .7] }, BAR = 4;
   const eff = k => { const q = TRO[k]; return q.ar ? `Защита: +${q.ar * 100}%.` : `Урон${q.nr ? ' вблизи' : ''}: +${Math.round(q.dm * 100)}%.`; }, troOf = e => (G.tro || []).find(t => t.e === e.id), free = () => G.tro.filter(t => !t.e), iron = () => free().reduce((a, t) => a + TRO[t.k].fe, 0);
   const dull = t => t.s < 15 ? .5 : 1, lootAt = id => G.loot.find(l => l.id === id), full = () => MODS.shop.spareN() >= MODS.shop.roomN();
   const lootJob = e => { if (G.foes.length || full()) return null; let b = null, bd = 1e9; for (const l of G.loot) if (l.want && !G.elves.some(q => q !== e && q.job && q.job.k === 'loot' && q.job.id === l.id)) { const d = Math.hypot(l.x - e.x, l.y - e.y); if (d < bd) { bd = d; b = l; } } return b && { k: 'loot', id: b.id }; };
@@ -45,7 +45,7 @@
     const o = byId(G.elves, t.e), old = e && troOf(e); if (o === e) return; if (old) old.e = 0; t.e = e ? e.id : 0; if (!e) return; const p = hasT(e, 'proud'); feel(e, 'Взял вещь врага', p ? -4 : -2, 2);
     if (!t.seen) { t.seen = 1; for (const q of G.elves) if (q !== e) rel(q, e.id).m -= 5; }
   }
-  const wreck = t => { G.tro = G.tro.filter(q => q !== t); const e = byId(G.elves, t.e); if (e) say(`${TRO[t.k].n} ${gvK(t.k)}. Хозяин: ${e.n}.`, '', e.x, e.y); }, gvK = k => k === 'pick' ? 'развалилась' : 'развалился';
+  const wreck = t => { G.tro = G.tro.filter(q => q !== t); const e = byId(G.elves, t.e); if (e) say(`${TRO[t.k].n} ${gvK(t.k)}. Хозяин: ${e.n}.`, '', e.x, e.y); }, gvK = k => k === 'pick' || k === 'great' ? 'развалилась' : 'развалился';
 
   /* ---------- Рунный стол ставит rune.js ---------- */
   MODS.wear = {
@@ -95,6 +95,7 @@
     if (k === 'knife') { L(7, 23, 13, 18, 5, '#2a1c33'); L(7, 23, 13, 18, 3, '#7a5a34'); P('#c3cbb8', [12, 16], [28, 5], [25, 13], [15, 20]); }
     if (k === 'gbow') { c.strokeStyle = '#2a1c33'; c.lineWidth = 4.6; c.beginPath(); c.arc(10, 22, 17, -1.45, -.1); c.stroke(); c.strokeStyle = '#94813f'; c.lineWidth = 2.6; c.stroke(); L(12, 5, 27, 20, 1.2, '#f0e7d2'); }
     if (k === 'xbow') { L(6, 23, 26, 9, 5, '#2a1c33'); L(6, 23, 26, 9, 3, '#8b5a33'); c.strokeStyle = '#2a1c33'; c.lineWidth = 4; c.beginPath(); c.arc(17, 17, 12, -1.5, .3); c.stroke(); c.strokeStyle = '#c3ccd6'; c.lineWidth = 2; c.stroke(); }
+    if (k === 'great') { L(8, 26, 23, 6, 4.4, '#2a1c33'); L(8, 26, 23, 6, 2.6, '#8b5a33'); P('#cfd6de', [20, 9], [23, 1], [32, 8], [28, 17]); P('#aeb8c4', [20, 9], [17, 14], [9, 9], [14, 1]); }
     if (k === 'hide') { P('#6f7466', [8, 7], [14, 5], [17, 8], [20, 5], [26, 7], [29, 13], [25, 15], [25, 24], [9, 24], [9, 15], [5, 13]); L(10, 15, 24, 15, 1.5, '#3c4038'); L(10, 20, 24, 20, 1.5, '#3c4038'); }
     if (k === 'pick') { L(9, 25, 21, 9, 4.4, '#2a1c33'); L(9, 25, 21, 9, 2.6, '#a8703c'); P('#b9c4d2', [8, 8], [20, 4], [31, 14], [21, 10]); }
   }), 1, -1);

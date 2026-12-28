@@ -17,6 +17,7 @@
     FL = month() === 2;
     const UP = new Set((G.wsegs || []).filter(s => s.up > 0).map(s => s.id));
     if (G.wall) for (const k in G.wall) { const i = +k, w = G.wall[k]; WL.push([i, w]); if (w.st !== 'done') WK[i] = 1; else if (w.br) WK[i] = UP.has(w.s) ? 5 : 4; else { WK[i] = w.gate ? 3 : 2; WH[i] = Math.max(1, w.hp); WN++; if (w.gate && !w.hs) gates.push(i); } }
+    if (MODS.mech) MODS.mech.walls();
     if (WN || was) { WV++; regions(); } else RG.fill(0);
     WL.sort((a, b) => a[0] - b[0]); segs();
   }
@@ -27,7 +28,7 @@
     for (let q = 0; q < N; q++) { flow(q, 0); flow(q + N * (N - 1), 0); flow(q * N, 0); flow(q * N + N - 1, 0); }
     let id = 0; for (let i = 0; i < N * N; i++) if (RG[i] === -2) flow(i, ++id);
   }
-  const closed = i => i >= 0 && i < N * N && WH[i] > 0 && !(G.wall[i] || {}).hs; // дом не крепость: укрытия не даёт
+  const closed = i => i >= 0 && i < N * N && WH[i] > 0 && !(G.wall[i] || { hs: 1 }).hs; // дом не крепость: укрытия не даёт
   const hugs = i => D4.filter(d => closed(i + d)).length;
   /* можно ли уже петь этой клетке и сколько работы */
   const need = w => w.br ? BR : w.tg || w.gate ? GATE : w.st === 'gap' ? GAP : WK8;
@@ -44,11 +45,11 @@
   const decks = () => { const o = []; for (const g of SEG.values()) if (g.s.k === 'bridge' && g.all.length && g.done === g.all.length) o.push(g); return o; };
   const lift = dt => {
     for (const g of decks()) {
-      const s = g.s, up = s.up || 0, want = G.alarm && !s.lo; if (want ? up >= 1 : !up) { if (s.wt && !want) delete s.wt; continue; }
+      const s = g.s, up = s.up || 0, want = MODS.mech.up(s); if (want ? up >= 1 : !up) { if (s.wt && !want) delete s.wt; continue; }
       if (want && !up) {
         const C = new Set(g.all.map(q => q[0])), on = u => u.y < N && C.has((u.y | 0) * N + (u.x | 0)), l = G.elves.filter(on);
         if ((l.length || G.animals.some(a => a.tame && on(a)) || (G.kids || []).some(on)) && (s.wt = (s.wt || 0) + dt) < WAIT) { for (const e of l) if (!e.down && !e.mv && !(e.job && ['fight', 'attack', 'rescue', 'dstep'].includes(e.job.k))) { e.job = { k: 'dstep', i: bankOf(g, e), T: 0 }; e.jt = 0; e.zz = 0; e.pd = -1; } continue; }
-        delete s.wt; s.up = 1e-6; sync(); cry('lift', 'Мост поднимается. Чужим идти бродом.', 'good', g.all[g.all.length >> 1][0]);
+        delete s.wt; s.up = 1e-6; sync(); cry('lift', MD[g.all[0][0]] ? 'Мост поднимается. Чужим придётся плыть.' : 'Мост поднимается. Чужим идти бродом.', 'good', g.all[g.all.length >> 1][0]);
       }
       s.up = Math.max(0, Math.min(1, (s.up || 0) + (want ? dt : -dt) / LIFT)); if (!s.up) { delete s.up; sync(); }
     }
@@ -67,7 +68,7 @@
   const cry = (k, t, c, i) => { G.wcry ??= {}; if (G.wcry[k] > G.t) return; G.wcry[k] = G.t + 30; say(t, c, X(i) + .5, Y(i) + .5); };
   /* враг упёрся в клетку n: true, если теперь может войти */
   function siege(u, n, dt) {
-    const w = G.wall[n]; if (!w || !WH[n]) return true;
+    const w = G.wall[n]; if (!w && WH[n]) return MODS.mech.siege(u, n, dt); if (!w || !WH[n]) return true;
     if (u.on === n && G.t - u.ot < 4) return true;
     if (u.wi !== n) { u.wi = n; u.cp = 0; } u.wt = G.t; u.mv = 0; u.fl = X(n) + .5 < u.x ? 1 : 0;
     const out = u.flee || u.loot, inside = RG[ix(u.x | 0, u.y | 0)] > 0;
@@ -100,9 +101,9 @@
   function gate(i, sp) { const w = G.wall[i]; if (w && w.br) return 'Это мост'; if (w && w.hs) return 'Это стена дома'; if (w) { if (w.gate || w.tg) return 'Здесь уже калитка'; if (w.st === 'done') w.tg = 1; else w.gate = 1; w.p = 0; segs(); return ''; } const b = bad(i); if (b) return b; wall([i], sp, 1); return ''; }
   /* мост: кратчайший прямой переход через мель, оба конца на суше */
   function span(i) {
-    if (G.gr[i] !== 2) return { bad: 'Коснитесь брода: светлой мелкой воды' }; if (WK[i]) return { bad: 'Здесь уже есть мост' }; let best = null;
-    for (const d of [1, N]) { let a = i, b = i, n = 1; while (n < 9 && G.gr[a - d] === 2) { a -= d; n++; } while (n < 9 && G.gr[b + d] === 2) { b += d; n++; } if (n > 6 || !(G.gr[a - d] < 2) || !(G.gr[b + d] < 2) || d === 1 && (Y(a - 1) !== Y(i) || Y(b + 1) !== Y(i))) continue; if (!best || n < best.cs.length) { const cs = []; for (let q = a; q <= b; q += d) cs.push(q); if (!cs.some(q => WK[q])) best = { cs, v: d === N ? 1 : 0 }; } }
-    return best || { bad: 'Здесь слишком широко. Мост держит до 6 клеток, и оба берега должны быть сушей' };
+    if (G.gr[i] !== 2) return { bad: 'Коснитесь брода: светлой мелкой воды' }; if (WK[i]) return { bad: 'Здесь уже есть мост' }; let best = null, mc = 0;
+    for (const d of [1, N]) { let a = i, b = i, n = 1; while (n < 9 && G.gr[a - d] === 2) { a -= d; n++; } while (n < 9 && G.gr[b + d] === 2) { b += d; n++; } if (n > 6 || !(G.gr[a - d] < 2) || !(G.gr[b + d] < 2) || d === 1 && (Y(a - 1) !== Y(i) || Y(b + 1) !== Y(i))) continue; if (!best || n < best.cs.length) { const cs = []; for (let q = a; q <= b; q += d) cs.push(q); if (cs.some(q => MODS.mech.at(q))) mc = 1; else if (!cs.some(q => WK[q])) best = { cs, v: d === N ? 1 : 0 }; } }
+    return best || { bad: mc ? 'Здесь механизм' : 'Здесь слишком широко. Мост держит до 6 клеток, и оба берега должны быть сушей' };
   }
   function bridge(i) { const q = span(i); if (q.bad) return q.bad; const s = newSeg('bridge'); for (const c of q.cs) G.wall[c] = { s: s.id, sp: 'oak', st: 'grow', p: 0, hp: 0, mh: 0, br: 1, v: q.v }; reocc(); return ''; }
   function remove(id) {
@@ -155,7 +156,7 @@
   }
 
   MODS.defense = {
-    cost, siege, sync, arr: { WK, WH, RG }, t: { lift, decks }, api: { wall, gate, bridge, span, remove, line, eta, post, seg: id => SEG.get(id), bad },
+    cost, siege, sync, CHOP, arr: { WK, WH, RG }, t: { lift, decks }, api: { wall, gate, bridge, span, remove, line, eta, post, seg: id => SEG.get(id), bad },
     init(g) { g.wall ??= {}; g.wsegs ??= []; },
     step(dt) { if (SEG.size) lift(dt); },
     slow(dt) {
@@ -223,6 +224,7 @@
       for (const [i, w] of WL) { if (w.br || w.st !== 'done' || w.hp > w.mh * .98) continue; const x = X(i), y = Y(i); if (x < V.x0 - 1 || x > V.x1 + 1 || y < V.y0 - 1 || y > V.y1 + 1) continue; const k = Math.max(0, w.hp / w.mh); c.fillStyle = 'rgba(40,18,36,.75)'; c.beginPath(); c.roundRect(x * T + 4, y * T - 20, 24, 5, 2.5); c.fill(); c.fillStyle = k > .5 ? '#cdf0a0' : k > .25 ? '#ffe08a' : '#ff7a6a'; c.beginPath(); c.roundRect(x * T + 5, y * T - 19, 22 * k, 3, 1.5); c.fill(); }
     },
     ui: {
+      thumb: v => thumb(v),
       build() {
         const card = (v, n, d, m) => `<button class="card" data-m="defense" data-a="put" data-v="${v}"><img src="${thumb(v)}" alt=""><h3>${n}</h3><small>${d}</small><span class="m">${m}</span></button>`;
         return (has(['guard', 1]) ? card('wall', 'Живая стена', `Стволы преграждают врагу путь.\nПрочность дуба: ${MH.oak}.\nПрочность берёзы: ${MH.birch}.\nДлина отрезка: до ${LEN} клеток.`, 'Цена: 1 семя на ствол') + card('gate', 'Калитка', 'Свои проходят, чужие ломают.\nПрочность: вдвое меньше стены.\nМожно поставить прямо в стену.', 'Цена: 1 семя') : '') + (has(['guard', 2]) ? card('bridge', 'Мост', 'Корни ложатся поперёк брода.\nДлина: до 6 клеток.\nВо 2-м месяце, в половодье, выручает.\nПо тревоге поднимается сам: чужие идут бродом.', 'Семена не нужны') : '');
@@ -244,7 +246,7 @@
         if (s.t !== 'wall') return null; const w = G.wall[s.i], g = w && SEG.get(w.s); if (!g) return null; const B = (a, t, k) => `<button ${k ? `class="${k}"` : ''} data-m="defense" data-a="${a}">${t}</button>`, n = g.all.length, dn = g.done;
         const bars = (t, v, m, c) => `<div class="bar"><span>${t}</span><div><i style="width:${Math.max(0, Math.min(100, v / (m || 1) * 100))}%;background:${c}"></i></div><b>${Math.round(v)}</b></div>`;
         const song = g.ready.length ? aimOf(g)[1].p || 0 : 0, on = G.elves.filter(e => e.job && e.job.k === 'dwall' && e.job.s === w.s).length, who = on ? ` Поют: ${on}.` : ' Никто не поёт: нужен эльф с пением выше нуля или ваш приказ.';
-        if (w.br) return ['Мост', dn === n ? deckHtml(g.s) + `<div class="row">${B('del', 'Убрать мост')}</div>` : `<p>Готово клеток: ${dn} из ${n}.${who}</p>${bars('Песня', song * 100, 100, '#ffe08a')}<div class="row">${B('del', 'Отменить')}</div>`];
+        if (w.br) return ['Мост', dn === n ? deckHtml(g.s) + MODS.mech.ui.bridge(g.s) + `<div class="row">${B('del', 'Убрать мост')}</div>` : `<p>Готово клеток: ${dn} из ${n}.${who}</p>${bars('Песня', song * 100, 100, '#ffe08a')}<div class="row">${B('del', 'Отменить')}</div>`];
         const tr = g.all.filter(q => q[1].st === 'grow' && !ready(...q)), wait = tr.filter(([i]) => !G.tree[i] || G.tree[i].o).length, grow = tr.length - wait;
         let h = `<p>${w.gate ? 'Свои и ручные звери проходят.\nЧужим придётся ломать.' : w.tg ? 'Этот ствол станет калиткой, когда допоют.' : 'Чужие рубят стену, гоблины лезут через неё.\nУрон эльфа у стены: +10%.\nУрон по эльфу за стеной: −50%.\nДоспех при этом защиту не добавляет.'}${w.sc ? '\nШрам от пролома: прочность −20%.' : ''}</p>`;
         if (w.st === 'done') h += bars('Этот ствол', w.hp, w.mh, '#ff9d8f'); if (dn && n > 1) h += bars('Отрезок', g.hp, g.mh, '#ff9d8f');
@@ -271,10 +273,10 @@
       }
     }
   };
-  const wade = () => iced() ? 'Сейчас лёд: по нему идут, как по суше.' : FL ? 'Сейчас половодье, скорость в воде: −85%.' : 'Скорость в воде: −45%, в половодье −85%.';
+  const wade = i => MD[i] && !iced() ? 'Через ров плывут, скорость: −90%.' : iced() ? 'Сейчас лёд: по нему идут, как по суше.' : FL ? 'Сейчас половодье, скорость в воде: −85%.' : 'Скорость в воде: −45%, в половодье −85%.';
   const deckHtml = s => {
-    const st = s.up > 0 ? G.alarm && !s.lo ? s.up < 1 ? 'Поднимается.' : 'Поднят. Чужие и свои идут бродом.' : 'Опускается.' : s.wt ? 'Ждёт, пока с него сойдут.' : 'Опущен. По нему быстро идут и свои, и чужие.', b = (v, t, on) => `<button data-m="defense" data-a="auto" data-v="${v}" class="${on ? 'sel' : ''}">${t}</button>`;
-    return `<p>${st}\n${wade()}${s.up > 0 ? '' : '\nПоловодье мосту не мешает.'}</p><div class="card flat"><h3>По тревоге</h3><div class="row">${b(1, 'Поднимать сам', !s.lo)}${b(0, 'Всегда опущен', s.lo)}</div><small>${s.lo ? 'Чужие пройдут по мосту, как по дороге.' : `Подъём: ${LIFT} секунд, эльфы сначала сойдут.\nЧужих мост не остановит, только заставит идти бродом.\nС отбоем опустится сам.`}</small></div>`;
+    const st = s.up > 0 ? MODS.mech.up(s) ? s.up < 1 ? 'Поднимается.' : MD[SEG.get(s.id).all[0][0]] ? 'Поднят. Чужие и свои плывут.' : 'Поднят. Чужие и свои идут бродом.' : 'Опускается.' : s.wt ? 'Ждёт, пока с него сойдут.' : 'Опущен. По нему быстро идут и свои, и чужие.', b = (v, t, on) => `<button data-m="defense" data-a="auto" data-v="${v}" class="${on ? 'sel' : ''}">${t}</button>`;
+    return `<p>${st}\n${wade(SEG.get(s.id).all[0][0])}${s.up > 0 ? '' : '\nПоловодье мосту не мешает.'}</p><div class="card flat"><h3>По тревоге</h3><div class="row">${b(1, 'Поднимать сам', !s.lo)}${b(0, 'Всегда опущен', s.lo)}</div><small>${s.lo ? 'Чужие пройдут по мосту, как по дороге.' : `Подъём: ${LIFT} секунд, эльфы сначала сойдут.\nЧужих мост не остановит, только заставит ${MD[SEG.get(s.id).all[0][0]] ? 'плыть' : 'идти бродом'}.\nС отбоем опустится сам.`}</small></div>`;
   };
   const TH = {};
   function thumb(k) {

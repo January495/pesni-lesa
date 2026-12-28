@@ -110,6 +110,7 @@
 
   /* одна строка пользы для плитки узла; полный текст в карточке */
   const GIVE = {
+    vine: ['Цветок-рычаг, чуткая дверь, мастерская лиан', 'Мох, что чует врага. Петля и шипы', 'Отвод реки, ров и затвор', 'Мастерские у реки: на 30% быстрее'],
     home: ['Здание «Круг песен», запас маны +60', 'Прочность зданий: +50%', 'Новая мебель: на ступень лучше', 'Здания до третьего яруса', 'Дом переезжает на новое место', 'Своя комната для пары: настроение +2', 'Раз в год храм лечит горе или раны', 'Дом сам закрывает пролом в набег'],
     wood: ['Клинок: вблизи на 5% сильнее лука', 'Кора: защита от +15% до +50%', 'Флейта манит зверей, лира продлевает песни', 'Старая вещь: на ступень лучше'],
     metal: ['Живая кузня: 2 слитка из кочки руды', 'Урон оружия и защита коры: +5%', 'Самые чистые слитки из-под корней', 'Небесные слитки: от 3 до 5, раз в 4 года'],
@@ -209,7 +210,7 @@
   const open1 = () => Object.keys(RITUAL).flatMap(k => [0, 1, 2].filter(r => fitR(k, r) && (G.foes.length || !WARR.includes(k))).map(r => [k, r]));
   const fitR = (k, r) => !rankOk(k, r) && G.elves.length >= RITUAL[k].choir[r] && !(RITUAL[k].vic && G.capt.length < RITUAL[k].vic[r]);
   const food = b => { const p = Object.keys(G.pan).filter(k => G.pan[k] >= 1).sort((x, y) => G.pan[y] - G.pan[x]); return card(`Еда: ${G.food | 0} из ${foodCap()}`, `<small>Хватит на ${foodMonths().toFixed(1).replace('.', ',')} мес. ${p.length ? p.map(k => `${FOODN[k] || k} ${Math.round(G.pan[k])}`).join(', ') + '.' : 'Пусто.'}</small><small>${b.k === 'cellar' ? 'Прохладный погреб под корнями.\nЗапас еды: +100.\nПорча еды: −30%.' : `Дупло, где еда лежит в прохладе.\nЗапас еды: +${200 * (b.tier || 1)}.\nСверх запаса еда портится быстрее.`}</small><div class="row">${B('go', 'plant', 'Порции и сад')}</div>`); };
-  const HOME = b => { const l = G.elves.filter(e => e.home === b.id), n = bedsOf(b); return card(`Живут: ${l.length} из ${n}`, `${l.length ? `<div class="row wrap">${l.map(elfB).join('')}</div>` : ''}<small>${l.length < n ? 'Есть свободные места, на них могут прийти новые эльфы.' : 'Мест нет. Чтобы пришли новые эльфы, нужен дом или ярус.'}</small>`); };
+  const HOME = b => MODS.bed.card(b) + `<small>${bedsOf(b) > G.elves.filter(e => e.home === b.id).length ? 'На свободные места могут прийти новые эльфы.' : 'Чтобы пришли новые эльфы, нужен дом или ярус.'}</small>`;
   const CARD = {
     lib: lab, forge: b => MODS.craft.ui.forge(b), cellar: food, store: food, bud: HOME, leaf: HOME, clan: HOME,
     heart: () => rites(), ring: () => `<p>Мана ${G.mana | 0} из ${manaCap() | 0}.</p>` + rites(),

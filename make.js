@@ -3,8 +3,8 @@
    Закрытое исследованиями не показываем. Открытое, но невозможное сейчас стоит ниже, бледным, с причиной. */
 {
   const S = () => G.sh, IT = MODS.room.IT, R = MODS.room.kit, low = t => t[0].toLowerCase() + t.slice(1), up = t => t[0].toUpperCase() + t.slice(1);
-  const TABS = [['room', 'Мебель'], ['wear', 'Одежда'], ['arms', 'Оружие'], ['stat', 'Скульптуры'], ['jew', 'Украшения'], ['rune', 'Руны'], ['food', 'Кухня и вино']]; let tab = 'room'; const qty = {}, Q = k => qty[k] || 1;
-  const SHOP = { kitchen: ['hearth', 'Очаг', 'Нужен общий очаг'], loom: ['loom', 'Ткацкая', 'Нужна ткацкая'], carve: ['carver', 'Мастерская ваятеля', 'Нужна мастерская ваятеля'], amber: ['amber', 'Янтарная', 'Нужна янтарная'] };
+  const TABS = [['room', 'Мебель'], ['wear', 'Одежда'], ['arms', 'Оружие'], ['stat', 'Скульптуры'], ['jew', 'Украшения'], ['rune', 'Руны'], ['food', 'Кухня и вино'], ['vine', 'Лианы']]; let tab = 'room'; const qty = {}, Q = k => qty[k] || 1;
+  const SHOP = { kitchen: ['hearth', 'Очаг', 'Нужен общий очаг'], loom: ['loom', 'Ткацкая', 'Нужна ткацкая'], carve: ['carver', 'Мастерская ваятеля', 'Нужна мастерская ваятеля'], amber: ['amber', 'Янтарная', 'Нужна янтарная'], vines: ['vframe', 'Мастерская лиан', 'Нужна мастерская лиан'] };
   const rooms = () => G.blds.filter(b => b.k === 'room'), ready = at => rooms().some(b => b.st === 'done' && b.as && b.as[at] && MODS.crown.ok(b)), soon = at => rooms().find(b => b.it.some(q => q.k === SHOP[at][0]));
   const best = (w, f) => G.elves.filter(e => !deaf(e) && (!f || f(e))).sort((a, b) => b.sk[w] - a.sk[w] || a.id - b.id)[0], SKN = { craft: 'ремесло', art: 'искусство', garden: 'сад', sing: 'пение', cook: 'кухня', study: 'учёба' };
   const who = (w, f) => { const e = best(w, f); return e ? `Лучший мастер: ${e.n}, ${SKN[w]} ${e.sk[w] | 0}.` : ''; };
@@ -22,8 +22,8 @@
   const SALE = ['shirt', 'cloak', 'ring'], HOLD = ['shirt', 'cloak'], held = k => HOLD.includes(k) && has1(k) ? `<div class="hold"><small>Держать в запасе:</small><div class="row">${[0, 1, 2, 3, 5].map(n => btn('hold', k + ':' + n, n, (S().hold[k] || 0) === n ? 'sel' : '')).join('')}</div></div>` : '', has1 = k => ready(SHOP[MODS.shop.DO[k].at][0] === 'loom' ? 'loom' : MODS.shop.DO[k].at);
   /* сколько штук заказать */
   const step = (k, max) => `<span class="qty">${btn('less', k, '−', '', Q(k) < 2)}<b>${Q(k)}</b>${btn('more', k, '+', '', Q(k) >= max)}</span>`;
-  const HAVE = { mend: () => '', meal: () => `Есть порций: ${S().meal | 0}.`, dry: () => `Есть припаса: ${G.pan.dry | 0}.`, shirt: () => worn(S().wear), cloak: () => worn(G.coats), ring: () => worn(S().jew.filter(q => q.k === 'ring')), crown: () => worn(S().jew.filter(q => q.k === 'crown'), 1), stone: () => '', log: () => '' };
-  const USE = { mend: 'Прочность надетой вещи: +50.', dry: 'Еда на голодный год. Порча: 1% в месяц.', meal: 'Сытость: от +33% до +90%. Настроение: +2 или +3.', shirt: 'Настроение: +1.', cloak: 'Настроение зимой: от +2 до +5.', ring: 'Настроение: +2, пока носит.', crown: 'Настроение главы: +4. Слава: +5.', stone: 'Красота комнаты: до +4.', log: 'Красота комнаты: до +4.' };
+  const HAVE = { vine: () => '', mend: () => '', meal: () => `Есть порций: ${S().meal | 0}.`, dry: () => `Есть припаса: ${G.pan.dry | 0}.`, shirt: () => worn(S().wear), cloak: () => worn(G.coats), ring: () => worn(S().jew.filter(q => q.k === 'ring')), crown: () => worn(S().jew.filter(q => q.k === 'crown'), 1), stone: () => '', log: () => '' };
+  const USE = { vine: 'Из неё растут живые механизмы.', mend: 'Прочность надетой вещи: +50.', dry: 'Еда на голодный год. Порча: 1% в месяц.', meal: 'Сытость: от +33% до +90%. Настроение: +2 или +3.', shirt: 'Настроение: +1.', cloak: 'Настроение зимой: от +2 до +5.', ring: 'Настроение: +2, пока носит.', crown: 'Настроение главы: +4. Слава: +5.', stone: 'Красота комнаты: до +4.', log: 'Красота комнаты: до +4.' };
   const have = k => HAVE[k] ? HAVE[k]() : '', maxQ = k => MODS.shop.DO[k].max ? MODS.shop.DO[k].max() : 20;
   const now = k => G.elves.find(e => e.job && e.job.k === 'shop' && e.job.d === k);
   function shopCard(k) {
@@ -61,7 +61,7 @@
     return card({ mk: 'wine', i: R.icon('rack'), n: 'Вино', d: `Виноград созревает на второй год, сбор в 10-м и 11-м месяцах.\nПраздник с вином: настроение ещё +2.\nЕсть мер: ${n}. Кустов лозы: ${v}.`, m: 'Вино делают сами при сборе.', no, u: 'Праздник с вином: настроение ещё +2.', b: !cel ? '' : btn('vine', 0, 'Посадить лозу', no ? 'go' : '') });
   }
   const stock = () => { const n = MODS.shop.spareN(), m = MODS.shop.roomN(); return `<div class="card flat"><h3>Вещи впрок: ${n} из ${m}</h3><small>${n ? MODS.shop.goods().map(z => `${z.n}: ${z.max}.`).join('\n') + '\n' : ''}Они не изнашиваются и достаются новым эльфам.\nКупцы покупают их при обмене.\nПолка для вещей: ещё 6 мест.</small></div>`; };
-  const VIEWS = { rune: () => MODS.rune.view(), room: furn, wear: () => MODS.shop.ui.net() + list([shopCard('shirt'), shopCard('cloak'), shopCard('mend'), ...MODS.cloth.list('loom').map(shopCard)]) + MODS.cloth.ui.hue() + MODS.wear.ui.stock(), arms, stat, jew: () => (MODS.ring.live() ? MODS.ring.view() : '') + list([shopCard('ring'), shopCard('crown'), ...MODS.cloth.list('amber').map(shopCard)]) + MODS.rune.jewels() + (MODS.ring.live() ? '' : MODS.ring.view()) + stock() + '<p>Янтарные светильники и другие украшения комнат ищите в разделе «Мебель».</p>', food: () => list([shopCard('meal'), MODS.study.know('sad2') && shopCard('dry'), wine()].filter(Boolean)) };
+  const VIEWS = { vine: () => list([shopCard('vine')]) + '<div class="row"><button data-m="street" data-a="tab" data-v="2" data-go="build">Поставить механизм</button></div>', rune: () => MODS.rune.view(), room: furn, wear: () => MODS.shop.ui.net() + list([shopCard('shirt'), shopCard('cloak'), shopCard('mend'), ...MODS.cloth.list('loom').map(shopCard)]) + MODS.cloth.ui.hue() + MODS.wear.ui.stock(), arms, stat, jew: () => (MODS.ring.live() ? MODS.ring.view() : '') + list([shopCard('ring'), shopCard('crown'), ...MODS.cloth.list('amber').map(shopCard)]) + MODS.rune.jewels() + (MODS.ring.live() ? '' : MODS.ring.view()) + stock() + '<p>Янтарные светильники и другие украшения комнат ищите в разделе «Мебель».</p>', food: () => list([shopCard('meal'), MODS.study.know('sad2') && shopCard('dry'), wine()].filter(Boolean)) };
 
   /* что делают прямо сейчас */
   function queue() {
@@ -73,7 +73,7 @@
   }
 
   MODS.make = { ui: {
-    view: () => ['Ремесло', `<div class="row wrap mkt">${TABS.filter(t => t[0] !== 'rune' || MODS.rune.open1()).map(t => btn('tab', t[0], t[1], tab === t[0] ? 'sel' : '')).join('')}</div>${G.tr && G.tr.car && G.tr.car.st === 'stay' ? '<div class="row"><button class="go" data-m="trade" data-a="open" data-pg="1">Гости у рощи: обмен и заказ</button></div>' : ''}${queue()}${VIEWS[tab]()}`],
+    view: () => ['Ремесло', `<div class="row wrap mkt">${TABS.filter(t => (t[0] !== 'rune' || MODS.rune.open1()) && (t[0] !== 'vine' || has(['vine', 1]))).map(t => btn('tab', t[0], t[1], tab === t[0] ? 'sel' : '')).join('')}</div>${G.tr && G.tr.car && G.tr.car.st === 'stay' ? '<div class="row"><button class="go" data-m="trade" data-a="open" data-pg="1">Гости у рощи: обмен и заказ</button></div>' : ''}${queue()}${VIEWS[tab]()}`],
     act(a, v, C) {
       if (a === 'tab') { tab = v; C.top(); return; }
       if (a === 'why') { why = why === v ? '' : v; return; }

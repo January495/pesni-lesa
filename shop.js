@@ -28,7 +28,7 @@
   /* вещи впрок: их никто не носит, они не изнашиваются. Шесть лежат у Сердца рощи, остальным нужны полки */
   const spare = () => ({ wear: S().wear.filter(q => !q.e), coat: G.coats.filter(q => !q.e), jew: S().jew.filter(q => !q.e), stat: S().stat, tro: (G.tro || []).filter(t => !t.e) }), spareN = () => Object.values(spare()).reduce((a, l) => a + l.length, 0), roomN = () => 6 + MODS.handy.shelfN() * 6 - MODS.handy.t.shelved().length;
   /* enough: сами больше не делают, но заказать можно. cant: нельзя и по заказу */
-  const enough = k => DO[k].ask ? 'Делают только по заказу' : DO[k].en ? DO[k].en() : '', cant = k => DO[k].no() || (k !== 'meal' && k !== 'dry' && !DO[k].ask && enough(k) && spareN() >= roomN() ? 'Нужна полка для вещей: лишнее класть некуда' : '');
+  const enough = k => DO[k].ask ? 'Делают только по заказу' : DO[k].en ? DO[k].en() : '', cant = k => DO[k].no() || (k !== 'meal' && k !== 'dry' && !DO[k].ask && !DO[k].bulk && enough(k) && spareN() >= roomN() ? 'Нужна полка для вещей: лишнее класть некуда' : '');
   /* часть заказа, помеченная на продажу */
   const forSale = k => { const n = S().sl[k] || 0; if (n) S().sl[k] = n - 1; return n > 0 || MODS.order.save(k); };
   /* лежащее впрок достаётся тем, кому нечего носить */

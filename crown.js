@@ -38,7 +38,7 @@
 
   /* ---------- Замысел ---------- */
   /* p.fl клетки земли, над которыми встанет пол */
-  const wet = i => { for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) { const x = X(i) + a, y = Y(i) + b; if (inb(x, y) && (G.gr[ix(x, y)] === 2 || G.gr[ix(x, y)] === 3)) return true; } return false; };
+  const wet = i => { for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) { const x = X(i) + a, y = Y(i) + b; if (inb(x, y) && (G.gr[ix(x, y)] === 2 || G.gr[ix(x, y)] === 3 || MODS.mech.bed(ix(x, y)))) return true; } return false; };
   /* один ствол ведёт и вверх, и вниз, но на каждый уровень по одному витку */
   const used = (i, lv) => list().some(b => b.lv === lv && b.vt === i);
   /* помосту нужен большой хор, он укрепляет ветви; нору роет и один эльф */
@@ -148,7 +148,7 @@
   const near2 = (f, r) => G.elves.some(e => !e.down && !e.lk && e.y < N && Math.hypot(e.x - f.x, e.y - f.y) < r);
   /* на земле никого: есть ли кого искать в норах */
   const prey = () => dug().some(b => b.vt != null && folk(b).length) && !G.elves.some(e => !e.down && e.y < N);
-  /* орк, наёмник и тролль: полминуты пустой земли, и они ломают ближайший люк и спускаются по одному */
+  /* орк, дровосек с секирой и тролль: полминуты пустой земли, и они ломают ближайший люк и спускаются по одному */
   function hunt(f, dt) {
     if (!['orc', 'xbow', 'troll'].includes(f.k) || f.flee) return false;
     if (f.y >= N * 2) { if (f.age > DAY * .9 || G.raid0 > 1 && G.rk >= G.raid0 * FOE[f.k].br) return false; const c = comp(ix(f.x | 0, f.y | 0)); let t = null, td = 1e9; for (const e of G.elves) if (!e.down && e.y >= N * 2 && comp(ix(e.x | 0, e.y | 0)) === c) { const d = Math.hypot(e.x - f.x, e.y - f.y); if (d < td) { td = d; t = e; } } if (!t || td < 6.9) return false; f.age = (f.age || 0) + dt; go(f, t.x, t.y, dt, 1); return true; }
