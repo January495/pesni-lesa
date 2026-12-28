@@ -57,8 +57,8 @@
   const def = k => W[k], nameO = o => { const d = def(o.k), g = d || T().GOOD[o.k]; return d ? d.nx && o.x ? d.nx(o.x) : d.n : `${g.n}, ${g.l * o.n}`; }, accO = o => { const d = def(o.k); return d ? d.a(o.x) : GA[o.k]; };
   /* цена обычного товара: на 20% выше их цены, в единицах того, что они любят */
   const goodPay = (w, k, n) => { const c = { k: w }, p = T().sellP(c, bk(k), T().GOOD[k].p) * n * 1.2; const l = LOVE[w].filter(z => z !== k).map(z => [z, Math.max(1, Math.ceil(p / (UNIT[z][1] * T().CAR[w].want[UNIT[z][0]] * T().terms(w).m) - 1e-6))]); return l.filter(([z, m]) => z !== 'mana' || m <= manaCap()).slice(0, 2).map(q => [q]); };
-  const goodNo = (k, n) => k === 'sap' && T().sapN() + n > 4 ? 'В роще не больше 4 редких деревьев' : '', wineRoom = () => 60 * done('cellar').length + MODS.room.cap('wine') - T().wineQ();
-  const fullO = o => { const d = def(o.k); if (d) return d.full ? d.full() : ''; if (o.k === 'wine') return wineRoom() < o.n * 5 ? done('cellar').length ? 'Погреб полон' : 'Нужен Корневой погреб' : ''; return o.k === 'sap' ? goodNo('sap', o.n) : ''; };
+  const goodNo = (k, n) => k === 'sap' && T().sapN() + n > 4 ? 'В роще не больше 4 редких деревьев' : '', wineRoom = () => MODS.winery.room();
+  const fullO = o => { const d = def(o.k); if (d) return d.full ? d.full() : ''; if (o.k === 'wine') return wineRoom() < o.n * 5 ? MODS.winery.cap() ? 'Для вина нет места' : 'Нужен Корневой погреб или бочка' : ''; return o.k === 'sap' ? goodNo('sap', o.n) : ''; };
 
   const orderNo = w => { const l = S().ord; return l.some(o => o.w === w) ? `У ${WHO[w][1]} уже есть заказ` : l.length >= MAX ? 'Уже два заказа. Больше нельзя' : relW(w) < LOW ? 'Отношение ниже −30: заказов не берут' : ''; };
   /* заказать: k вещь или товар, v какая из двух плат, x выбор, n партий */

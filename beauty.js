@@ -8,7 +8,7 @@ const gen = (n, f) => f ? /а$/.test(n) ? n.slice(0, -1) + (/[гкхжшчщ]а$
 const femOf = n => (NAMES.find(q => q[0] === n) || [0, 0])[1];
 
 /* ---------- Лоза: многолетняя, зрелость считает этот модуль, поэтому days огромный ---------- */
-CROPS.vine = { n: 'Лоза', days: 1e9, y: 1.8, m: [1, 6], rot: 0, w: [2.4, 2.8], dry: .5, tip: 'Сажают один раз, дальше живёт сама.\nПосадка: с 1-го по 6-й месяц.\nВиноград: со второго года, в 10-м месяце.\nВина с клетки: около 1,8 при полном уходе.\nБез Корневого погреба вина не будет.' };
+CROPS.vine = { n: 'Лоза', days: 1e9, y: 1.8, m: [1, 6], rot: 0, w: [2.4, 2.8], dry: .5, tip: 'Сажают один раз, дальше живёт сама.\nПосадка: с 1-го по 6-й месяц.\nВиноград: со второго года, в 10-м месяце.\nВина с клетки: около 1,8 при полном уходе.\nВино делают в винодельне или в Корневом погребе.' };
 
 /* ---------- Сюжеты ---------- */
 /* w: вес сюжета. a: образы, s: песни, w0: имена вина. {n} имя, {g} имя в родительном, {o} второе имя, {b} здание, [м|ж] по полу {n} */
@@ -208,22 +208,22 @@ function eve(dt) {
   const E = G.elves.length, ate = takeFood(E * 3), pr = []; if (first) pr.push(`новую песню «${s.t}»`);
   const art = b.art.filter(a => !a.show).sort((p, q) => q.q - p.q)[0]; if (art) { pr.push(`образ «${art.t}»`); for (const a of b.art) a.show = 1; }
   let wine = null; if (b.norm && !MODS.years.no('wine') && wineN() >= E) { wine = b.wine.filter(w => w.q > 0).sort((p, q) => !p.show - !q.show ? !q.show - !p.show : q.q - p.q)[0]; if (!wine.show) { pr.push(`вино «${wine.n}»`); wine.show = 1; } drink(Math.min(wineN(), E * 2), wine); }
-  const dr = pr.length ? '' : MODS.cloth.feast(); b.feast = [year(), feasts() + 1]; const val = 5 * (pr.length || dr ? 1 : .5) * (ate >= E * 2.5 ? 1 : .5) + (wine ? 2 : 0);
+  const dr = pr.length ? '' : MODS.cloth.feast(); b.feast = [year(), feasts() + 1]; const val = 5 * (pr.length || dr ? 1 : .5) * (ate >= E * 2.5 ? 1 : .5) + (wine ? 2 + MODS.winery.lv(wine) : 0);
   for (const e of at) mind(e, 'Праздник ' + wh, val, 3, 'feast'); say(`Праздник удался. Настроение: +${num(val)} на 3 месяца. ${pr.length ? 'Показали впервые: ' + pr.join(', ') + '.' : dr || 'Нового не показали, радость вдвое меньше.'}${wine ? '' : ' Вина не было.'}`, 'good', c.x, c.y); FX.push({ k: 'bloom', x: c.x, y: c.y, r: 4 });
 }
 function lamented(z, n, c) { say(`Плач допет. Кто слушал, больше не горюет. Вспоминали: ${n}.${z ? ` Пел${z.f ? 'а' : ''} ${z.n}.` : ''}`, '', c.x, c.y); }
 
 /* ---------- Вино ---------- */
-function vintage() {
-  const b = B(); let w = b.wine.find(q => q.y === year()); if (w) return w;
-  const l = b.tales.filter(t => t.y === year()).sort((p, q) => TALE[q.k].w - TALE[p.k].w); let n = ''; for (const t of l) if ((n = title(t.k, 'w0', t))) break; n = n || title('quiet', 'w0') || `Год ${year()}, просто хороший`;
-  w = { y: year(), n, q: 0 }; b.wine.push(w); say(`Виноград убран в погреб. Новое вино: «${n}».`, 'good'); return w;
+function vintage(y = 0) { /* y: год сбора, если вино из винодельни */
+  const own = !y; y ||= year(); const b = B(); let w = b.wine.find(q => q.y === y); if (w) return w;
+  const l = b.tales.filter(t => t.y === y).sort((p, q) => TALE[q.k].w - TALE[p.k].w); let n = ''; for (const t of l) if ((n = title(t.k, 'w0', t))) break; n = n || title('quiet', 'w0') || `Год ${y}, просто хороший`;
+  w = { y, n, q: 0 }; b.wine.push(w); if (own) say(`Виноград убран в погреб. Новое вино: «${n}».`, 'good'); return w;
 }
 function drink(n, first) { const b = B(); for (const w of [first, ...b.wine]) { if (!w || n <= 0) continue; const t = Math.min(w.q, n); w.q -= t; n -= t; } b.wine = b.wine.filter(w => w.q > .5 || w.y === year()); }
 function cups() {
   const b = B(), E = G.elves.length; if (b.norm !== 2 || MODS.years.no('wine') || G.foes.length || wineN() < E + MODS.order.test.need('wine')) return; /* вино под заказ не пьют */ const se = Math.floor(G.t / DAY / 3);
   const used = w => w.c && w.c[0] === se ? w.c[1] : 0, w = b.wine.filter(q => q.q >= E).sort((p, q) => used(p) - used(q) || q.q - p.q)[0]; if (!w) return;
-  const v = 2 * [1, .5, .25][Math.min(2, used(w))]; w.c = [se, used(w) + 1]; drink(E, w); for (const e of G.elves) mind(e, `Чаша вина «${w.n}»`, v, 1, 'cup');
+  const v = (2 + MODS.winery.lv(w) / 2) * [1, .5, .25][Math.min(2, used(w))]; w.c = [se, used(w) + 1]; drink(E, w); for (const e of G.elves) mind(e, `Чаша вина «${w.n}»`, v, 1, 'cup');
 }
 /* зрелость лозы по месяцу: до второго года без винограда, в 10-м и 11-м месяцах спелая */
 function vine(c) {
@@ -238,6 +238,7 @@ const vineCare = c => c && c.k === 'vine' && c.g >= .25 && (month() === 12 || mo
 
 /* ---------- Крючки ---------- */
 MODS.beauty = {
+  vintage,
   init(g) {
     const b = g.bty ??= {}; b.art ??= []; b.songs ??= []; b.tales ??= []; b.used ??= []; b.wine ??= []; b.stump ??= []; b.norm ??= 1; b.made ??= [0, 0]; b.feast ??= [0, 0]; b.madeT ??= -1e9; b.eveT ??= 0; b.eve ??= null; b.want ??= ''; b.last ??= -1e12;
     b.v ??= null; for (const e of g.elves) eb(e);
@@ -278,8 +279,8 @@ MODS.beauty = {
     if (j.k === 'reap') {
       const c = G.crop[j.i]; if (!c || c.k !== 'vine') return false; if (c.g < 1) { fin(); return true; }
       if (go(e, px, py - .4, dt, .5) && act('garden', CROPS.vine.w[1])) {
-        const bad = G.bad && G.bad.k ? .6 : 1, y = CROPS.vine.y * (.6 + .2 * Math.min(2, c.vc || 0)) * (G.lv.grow > 2 ? 1.5 : G.lv.grow > 1 ? 1.25 : 1) * bad * (.9 + rnd() * .2), b = B(), cel = done('cellar').length;
-        if (cel && wineN() < WARE * cel) { const q = y * (MODS.calling.pth(e) === 'wine' ? 1.3 : 1); vintage().q += q; FX.push({ k: 'txt', x: px, y: py - .6, t: '+' + q.toFixed(1) + ' вина', c: '#e3b0f2' }); } else { addFood('fruit', y); if (b.noC !== year()) { b.noC = year(); say(cel ? 'Погреб полон вина. Остальной виноград пошёл в еду.' : 'Виноград съели. Для вина нужен Корневой погреб.', ''); } }
+        const bad = G.bad && G.bad.k ? .6 : 1, y = CROPS.vine.y * (.6 + .2 * Math.min(2, c.vc || 0)) * (G.lv.grow > 2 ? 1.5 : G.lv.grow > 1 ? 1.25 : 1) * bad * (.9 + rnd() * .2), b = B(), cel = MODS.winery.cap() > 0;
+        if (MODS.winery.reap(y, px, py)) {} else if (cel && MODS.winery.room() > 0) { const q = y * (MODS.calling.pth(e) === 'wine' ? 1.3 : 1); vintage().q += q; FX.push({ k: 'txt', x: px, y: py - .6, t: '+' + q.toFixed(1) + ' вина', c: '#e3b0f2' }); } else { addFood('fruit', y); if (b.noC !== year()) { b.noC = year(); say(cel ? 'Для вина нет места. Остальной виноград пошёл в еду.' : 'Виноград съели. Для вина нужна винодельня или Корневой погреб.', ''); } }
         c.vh = year(); c.vc = 0; c.g = .6; fin();
       } return true;
     }
@@ -314,7 +315,7 @@ MODS.beauty = {
       const w = eb(e), on = e.ord && e.ord.k === 'art', b = (s, t) => `<button data-m="beauty" data-a="make" data-v="${e.id}:${s}">${t}</button>`;
       return w.wip ? `<p>Работа: «${w.wip.t}», ${w.wip.s ? 'песня' : 'образ'}, готово на ${Math.floor(w.wip.p * 100)}%.</p>${on ? '' : `<div class="row">${b(w.wip.s, w.wip.s ? 'Допиши песню' : 'Закончи образ')}</div>`}` : `<div class="row">${b(0, 'Создай образ')}${b(1, 'Сложи песню')}</div><p>${`Образ украшает двор. Песню поют на вечере.\nМана: −${COSTM}.`}</p>`;
     },
-    crop: (i, c) => { if (!c || c.k !== 'vine' || c.g < 0) return ''; return `<p>${year() - dateOf(c.va ?? G.t).y < 1 ? 'Молодая лоза. Виноград будет на второй год.' : c.g >= 1 ? 'Виноград созрел, пора снимать.' : c.vh === year() ? 'Виноград этого года снят.' : 'Сбор: в 10-м и 11-м месяцах.\nОбрезка в 12-м месяце: вина +33%.\nПодвязка в 5-м месяце: вина +33%.'}${done('cellar').length ? '' : ' Без Корневого погреба вина не будет.'}</p>`; },
+    crop: (i, c) => { if (!c || c.k !== 'vine' || c.g < 0) return ''; return `<p>${year() - dateOf(c.va ?? G.t).y < 1 ? 'Молодая лоза. Виноград будет на второй год.' : c.g >= 1 ? 'Виноград созрел, пора снимать.' : c.vh === year() ? 'Виноград этого года снят.' : 'Сбор: в 10-м и 11-м месяцах.\nОбрезка в 12-м месяце: вина +33%.\nПодвязка в 5-м месяце: вина +33%.'}${MODS.winery.cap() ? '' : ' Для вина нужна винодельня или Корневой погреб.'}</p>`; },
     hit(p) { let r = null, d = .75; for (const a of B().art) { const l = Math.hypot(a.x - p.x, a.yy - .5 - p.y); if (l < d) { d = l; r = a; } } return r && !G.elves.some(e => Math.hypot(e.x - p.x, e.y - .5 - p.y) < d) ? { t: 'art', id: r.id } : null; },
     sel(s) {
       if (s.t !== 'art') return null; const a = B().art.find(q => q.id === s.id); if (!a) return null; const q = qOf(a), h = a.hero && byId(G.elves, a.hero), z = a.blame && byId(G.elves, a.blame);
@@ -325,8 +326,8 @@ MODS.beauty = {
       const songs = b.songs.filter(fresh1), bt = (a, t, no) => `<button class="go" data-m="beauty" data-a="${a}" ${no ? 'disabled' : ''}>${t}</button>`;
       return ['Красота двора', `<div class="card flat"><h3>Красота: ${num(v.b)}. Нужно: ${num(v.d)}.</h3><small>${sum()}${`\nСчитается всё в ${RAD} клетках от Сердца.`}</small>${r(v.P)}<small>${hint(v)}</small></div>${MODS.street.ui.yard()}
 <div class="card flat"><h3>Откуда взялось «нужно»</h3>${v.D.map(([t, n]) => `<div class="th"><span>${t}</span><b>${num(n)}</b></div>`).join('')}<small>Повторы радуют меньше: второй ягодник вдвое слабее первого.</small></div>
-<div class="card flat"><h3>${b.eve ? (b.eve.k === 'feast' ? 'Идёт праздник' : b.eve.k === 'vigil' ? 'Идёт бдение' : b.eve.k === 'lament' ? 'Поют плач' : 'Идёт вечер песни') : `Собрать всех ${hallE() ? 'в зале собраний' : 'у Сердца рощи'}`}</h3><div class="row">${bt('song', 'Вечер песни', sn)}${bt('feast', 'Праздник', fn)}</div><small>${sn ? `Песня: ${low(sn)}.` : `Споют «${nextSong().t}».${'\n'}Хорошая песня на месяц поднимет настроение слушателям.`}</small><small>${fn ? `Праздник: ${low(fn)}.` : `Праздник.\nЕда: −${E * 3}.${b.norm && wn >= E ? `\nВино: −${Math.min(wn | 0, E * 2)}, настроение ещё +2.${MODS.order.test.need('wine') ? ` Заказ ждёт вина: ${MODS.order.test.need('wine')}, есть ${wn | 0}.` : ''}` : '\nВина на праздник нет.'}\nНастроение: +5 на 3 месяца.\nВ этом году: ${feasts()} из 2.${b.songs.some(s => !s.n && !s.old) || b.art.some(a => !a.show) || b.norm && wn >= E && b.wine.some(w => !w.show && w.q > 0) ? '\nЕсть что показать впервые.' : MODS.cloth.gala() ? '\nНаденут праздничный наряд, он заменит новинку.' : '\nНового нет: радость вдвое меньше.'}`}</small></div>
-<div class="card flat"><h3>Вино: ${Math.round(wn)}${done('cellar').length ? ` из ${WARE * done('cellar').length + MODS.room.cap('wine')}` : ''}</h3>${b.wine.filter(w => w.q >= .5).map(w => `<div class="th"><span>«${w.n}», год ${w.y}</span><b>${Math.round(w.q)}</b></div>`).join('') || `<small>${done('cellar').length ? 'Вина нет. Посадите лозу в меню «Сажать», виноград будет на второй год.' : 'Нужны лоза и Корневой погреб.'}</small>`}<div class="row">${[[0, 'Не пить'], [1, 'По праздникам'], [2, 'Чаша в месяц']].map(q => `<button data-m="beauty" data-a="norm" data-v="${q[0]}" class="${b.norm === q[0] ? 'sel' : ''}">${q[1]}</button>`).join('')}</div><small>${'Вино на празднике: настроение +2.\nЧаша в месяц: настроение +2 на месяц, повтор того же вина слабее. Вино под заказ гостей не пьют.'}</small></div>
+<div class="card flat"><h3>${b.eve ? (b.eve.k === 'feast' ? 'Идёт праздник' : b.eve.k === 'vigil' ? 'Идёт бдение' : b.eve.k === 'lament' ? 'Поют плач' : 'Идёт вечер песни') : `Собрать всех ${hallE() ? 'в зале собраний' : 'у Сердца рощи'}`}</h3><div class="row">${bt('song', 'Вечер песни', sn)}${bt('feast', 'Праздник', fn)}</div><small>${sn ? `Песня: ${low(sn)}.` : `Споют «${nextSong().t}».${'\n'}Хорошая песня на месяц поднимет настроение слушателям.`}</small><small>${fn ? `Праздник: ${low(fn)}.` : `Праздник.\nЕда: −${E * 3}.${b.norm && wn >= E ? `\nВино: −${Math.min(wn | 0, E * 2)}, настроение ещё от +2 до +5.${MODS.order.test.need('wine') ? ` Заказ ждёт вина: ${MODS.order.test.need('wine')}, есть ${wn | 0}.` : ''}` : '\nВина на праздник нет.'}\nНастроение: +5 на 3 месяца.\nВ этом году: ${feasts()} из 2.${b.songs.some(s => !s.n && !s.old) || b.art.some(a => !a.show) || b.norm && wn >= E && b.wine.some(w => !w.show && w.q > 0) ? '\nЕсть что показать впервые.' : MODS.cloth.gala() ? '\nНаденут праздничный наряд, он заменит новинку.' : '\nНового нет: радость вдвое меньше.'}`}</small></div>
+<div class="card flat"><h3>Вино: ${Math.round(wn)}${MODS.winery.cap() ? ` из ${MODS.winery.cap()}` : ''}</h3>${b.wine.filter(w => w.q >= .5).map(w => `<div class="th"><span>«${w.n}», год ${w.y}<br><small>${MODS.winery.QN[MODS.winery.lv(w)]}</small></span><b>${Math.round(w.q)}</b></div>`).join('') || `<small>${MODS.winery.cap() ? 'Вина нет. Посадите лозу в меню «Сажать», виноград будет на второй год.' : 'Нужны лоза и винодельня. Подойдёт и Корневой погреб, но вина в нём меньше, и оно проще.'}</small>`}<div class="row">${[[0, 'Не пить'], [1, 'По праздникам'], [2, 'Чаша в месяц']].map(q => `<button data-m="beauty" data-a="norm" data-v="${q[0]}" class="${b.norm === q[0] ? 'sel' : ''}">${q[1]}</button>`).join('')}</div><small>${'Вино на празднике: настроение от +2 до +5, зависит от качества.\nЧаша в месяц: от +2 до +3,5 на месяц, повтор того же вина слабее. Вино под заказ гостей не пьют.'}</small></div>
 <div class="card flat"><h3>Песни для вечеров: ${songs.length}</h3>${songs.slice().reverse().slice(0, 8).map(s => `<div class="th"><span>«${s.t}», ${s.bn}</span><b>${s.n ? `спета ${s.n} из 3` : s.old ? 'старая' : 'новая'}</b></div>`).join('') || '<small>Песен не осталось. Коснитесь эльфа и прикажите сложить новую.</small>'}<small>${'Каждую песню поют до трёх раз.\nКаждый повтор радует вдвое меньше.'}</small></div>
 <h3 class="rh">Образы: ${b.art.length}</h3>${b.art.slice().reverse().map(a => `<button class="card" data-m="beauty" data-a="see" data-v="${a.id}"><img src="${pic1(a)}" alt=""><h3>${a.t}</h3><small>${a.bn}, год ${a.y}</small><span class="${a.q ? 'm' : 'lock'}">${QN[a.q][0].toUpperCase() + QN[a.q].slice(1)}</span></button>`).join('') || '<p>Пока ни одного. Коснитесь эльфа и прикажите создать образ.</p>'}`];
     },

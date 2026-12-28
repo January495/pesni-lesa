@@ -30,7 +30,7 @@ const GOOD = {
   food: { n: 'Еда', l: 10, p: 10 }, wine: { n: 'Вино', l: 5, p: 20 }, mana: { n: 'Мана', l: 10, p: 12 }, seeds: { n: 'Семена', l: 5, p: 10 }, know: { n: 'Знания', l: 10, p: 25 },
   bar1: { n: 'Слиток болотный', l: 1, p: 30 }, bar3: { n: 'Слиток небесный', l: 1, p: 75 }, bar4: { n: 'Слиток, поднятый песней', l: 1, p: 110 }, amber: { n: 'Янтарь', l: 1, p: 14 }, sap: { n: 'Редкий саженец', l: 1, p: 55 }, rumor: { n: 'Слух о набеге', l: 1, p: 12 }
 };
-const HINT = { wine: 'Хранится в погребе.', mana: 'Пополнит запас маны.', seeds: 'Для посадок.', know: 'Для изучения древа.', bar1: 'Металл для кузницы.', bar3: 'Металл для кузницы.', sap: 'Мана: +3 в месяц, когда вырастет.', rumor: 'Месяц и сила набега.' };
+const HINT = { wine: 'Хранится в погребе и бочках.', mana: 'Пополнит запас маны.', seeds: 'Для посадок.', know: 'Для изучения древа.', bar1: 'Металл для кузницы.', bar3: 'Металл для кузницы.', sap: 'Мана: +3 в месяц, когда вырастет.', rumor: 'Месяц и сила набега.' };
 const gearHint = g => g.k === 'mail' ? `Защита: +${g.q > 1 ? 35 : 25}%.\nПение: −10%.` : g.k === 'blade' ? `Урон: +${g.q > 1 ? 10 : 5}% вблизи.` : g.q > 1 ? 'Урон: +5%.' : 'Урон: без прибавки.';
 const FMAX = 60, WMAX = 20, KMAX = 40, BMAX = 1, TMAX = 6, BFOOD = { bar1: 12, bar3: 25, bar4: 35 }, CELL = 60, SAPN = ['Плакса', 'Лунная', 'Молчунья', 'Гордячка', 'Стеклянная', 'Рассветная'], SAPMAX = 4;
 const GK = { bow: 'Лук', blade: 'Клинок', mail: 'Кора', flute: 'Флейта', lyre: 'Лира' }, GP = [6, 20, 45, 100], AP = [4, 18, 40, 90];
@@ -109,7 +109,7 @@ const bk = k => k.slice(0, 3) === 'bar' ? 'bar' : k;
 /* что роща может дать */
 function giveList(c) {
   const l = [], no = CAR[c.k].no, have = { food: G.food - MODS.garden.dry(), wine: wineQ(), mana: G.mana, seeds: G.seeds, know: G.know, amber: G.sh.amber, bar1: (G.bar || {})[1], bar3: (G.bar || {})[3], bar4: (G.bar || {})[4] };
-  for (const k in have) { const q = GOOD[k], p = buyP(c, bk(k), q.p), n = Math.floor(Math.min(have[k] || 0, k === 'know' ? KMAX - (c.kn || 0) : 1e9) / q.l + 1e-6); if (p) { if (n || k === 'food') l.push({ k, n: q.n, l: q.l, p, max: n }); } else if (n && no[bk(k)] && !l.some(z => z.no === no[bk(k)])) l.push({ k, n: bk(k) === 'bar' ? 'Слитки' : q.n, no: no[bk(k)] }); }
+  for (const k in have) { const q = GOOD[k], p = buyP(c, bk(k), q.p * (k === 'wine' ? MODS.winery.price() : 1)), n = Math.floor(Math.min(have[k] || 0, k === 'know' ? KMAX - (c.kn || 0) : 1e9) / q.l + 1e-6); if (p) { if (n || k === 'food') l.push({ k, n: q.n, l: q.l, p, max: n }); } else if (n && no[bk(k)] && !l.some(z => z.no === no[bk(k)])) l.push({ k, n: bk(k) === 'bar' ? 'Слитки' : q.n, no: no[bk(k)] }); }
   for (const g of G.gear || []) if (!g.e && !g.w) { const no = MODS.runef.sellNo(g, c.k); l.push({ k: 'g' + g.id, n: `${GK[g.k]} «${g.n}»${MODS.handy.onStand(g) ? ', с подставки' : ''}${MODS.own && MODS.own.heirloom(g) ? ', родовое: всем −3 на год' : ''}`, l: 1, p: no ? 0 : buyP(c, 'gear', gearP(g)), max: 1, ...no && { no } }); }
   for (const z of MODS.shop.goods()) l.push({ k: z.k, n: z.n, l: 1, p: buyP(c, z.w, z.p), max: z.max });
   for (const a of G.bty ? G.bty.art : []) l.push({ k: 'a' + a.id, n: `Образ «${a.t}»`, l: 1, p: buyP(c, 'art', AP[a.q]), max: 1 }); return l;
@@ -117,9 +117,9 @@ function giveList(c) {
 const sapN = () => G.tree.filter(t => t && t.rare).length;
 function takeList(c) {
   const l = []; for (const k in c.stock) { const n = c.stock[k]; if (!n) continue; if (k === 'tgear') { l.push({ k, n: `${GK[c.tg.k]} «${c.tg.n}»`, l: 1, p: sellP(c, 'gear', gearP(c.tg)), max: 1, d: gearHint(c.tg) }); continue; }
-    const q = GOOD[k]; let max = n, no = ''; if (k === 'mana') { max = Math.min(n, Math.floor(Math.max(0, manaCap() - G.mana) / 10)); if (!max) no = 'Запас маны полон'; } if (k === 'wine') { max = Math.min(n, Math.floor(Math.max(0, CELL * done('cellar').length + MODS.room.cap('wine') - wineQ()) / 5)); if (!max) no = done('cellar').length ? 'Погреб полон' : 'Нужен Корневой погреб'; }
+    const q = GOOD[k]; let max = n, no = ''; if (k === 'mana') { max = Math.min(n, Math.floor(Math.max(0, manaCap() - G.mana) / 10)); if (!max) no = 'Запас маны полон'; } if (k === 'wine') { max = Math.min(n, Math.floor(MODS.winery.room() / 5)); if (!max) no = MODS.winery.cap() ? 'Для вина нет места' : 'Нужен Корневой погреб или бочка'; }
     if (k === 'sap' && sapN() >= SAPMAX) { max = 0; no = `В роще уже ${SAPMAX} редких дерева. Больше нельзя`; } if (k === 'rumor' && G.raidT > 1e11) { max = 0; no = 'Набег уже здесь'; }
-    l.push({ k, n: k === 'wine' ? `Вино «${c.wn}»` : k === 'sap' ? `Саженец «${c.sp}»` : q.n, l: q.l, p: sellP(c, bk(k), q.p), max, no: max ? '' : no, d: HINT[k] || '' }); } return l;
+    l.push({ k, n: k === 'wine' ? `Вино «${c.wn}»` : k === 'sap' ? `Саженец «${c.sp}»` : q.n, l: q.l, p: sellP(c, bk(k), q.p * (k === 'wine' ? MODS.winery.price() : 1)), max, no: max ? '' : no, d: HINT[k] || '' }); } return l;
 }
 /* одежда и трофеи: не больше TMAX за визит */
 const isT = k => /^(shirt|cloak|tro|g\d)/.test(k), thAll = (c, g) => (c.th || 0) + Object.keys(g).reduce((a, k) => a + (isT(k) ? g[k] : 0), 0);

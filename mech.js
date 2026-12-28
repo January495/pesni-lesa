@@ -177,7 +177,7 @@
       const m = M(); tide(); if (!m.d.length && !m.l.length) return;
       for (const d of m.d.slice()) if (d.k === 'door' && !doorCell(d.i)) { const b = d.pd && !d.br; drop(d); jot(b ? 'Двери больше нет, чуткая лоза вернулась в запас.' : 'Двери больше нет, чуткой двери тоже.'); } for (const l of m.l.slice()) if (!get(l.a) || !alive(l.b)) unlink(l);
     },
-    spd: (e, w) => e.job && e.job.k === 'shop' && M().l.length && powered(e.job.id) ? POWER : 1,
+    spd: (e, w) => e.job && (e.job.k === 'shop' || e.job.k === 'vino') && M().l.length && powered(e.job.id) ? POWER : 1,
     work(e, w) { const m = M(); return w !== 'sing' || G.foes.length || !m.d.length && !m.l.length && !Object.keys(m.ch).length ? null : job(nextFor(e)); },
     command(e, t) {
       const w = t.t === 'wall' && G.wall[t.i]; if (w && w.br && seg(w.s) && seg(w.s).done === seg(w.s).all.length) { give(e, { k: 'mech', w: 'pb' + w.s }); return 'ok'; }

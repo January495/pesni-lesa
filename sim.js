@@ -708,6 +708,8 @@ function choose0(e) {
     const on = G.elves.filter(q => q.job && q.job.k === 'sing' && q.job.id === s.id).length;
     if (on < s.need && (first || on > 0 || (ps > 1 && !(e.pr.garden > ps))) && G.elves.filter(q => fit(q) && q.pr.sing > 0 && !busyWar(q)).length >= s.need) return { k: 'sing', id: s.id };
   }
+  // винодел у давильни: виноград долго не ждёт
+  { const j = MODS.winery.urge(e); if (j) return j; }
   // своя книга или чтение: недолго, поэтому раньше обычной работы
   { const j = MODS.books.urge(e); if (j) return j; }
   // назначенный к Древу знаний: добирает начатый хор, остальное время изучает
