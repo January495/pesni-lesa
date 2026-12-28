@@ -14,7 +14,7 @@
   const gala = () => S().fest.find(q => q.ry !== year());
   D.fest = {
     at: 'loom', n: 'Праздничный наряд', w: 'craft', t: 24, ask: 1, hid: () => !know('cloth1'), max: () => 1,
-    no: () => S().fest.length ? `Наряд уже есть, его хватит на праздники: ${Math.ceil(S().fest[0].s / WORN)}` : need('волокна', 4, S().fib) || need('шерсти', 2, G.wool) || need('ягод', 5, G.pan.berry || 0),
+    no: () => S().fest.length ? `Наряд уже есть. Праздников он ещё прослужит: ${Math.ceil(S().fest[0].s / WORN)}` : need('волокна', 4, S().fib) || need('шерсти', 2, G.wool) || need('ягод', 5, G.pan.berry || 0),
     d: () => 'Цена: 4 волокна, 2 шерсти, 5 ягод.\nПраздник без новинок: радость полная, а не половина.\nНадевают: раз в год.\nСлужит: 4 праздника.', u: 'Праздник без новинок: радость полная, а не половина.',
     fin(e) { if (D.fest.no()) return; S().fib -= 4; G.wool -= 2; G.pan.berry -= 5; sumFood(); S().fest.push({ id: G.nid++, s: 100, ry: 0, by: e.n }); say(`${e.n} ${gv(e, 'сшил', 'сшила')} праздничный наряд. Его наденут на праздник, где нет других новинок.`, 'good', e.x, e.y); }
   };
@@ -24,7 +24,7 @@
   /* ---------- Тканая память ---------- */
   const one = t => { const s = String(t || '').replace(/\.$/, ''); return s.length < 71 ? s : s.split('. ')[0]; };
   const word = q => {
-    const t = { found: () => q.n && q.n.length > 1 ? `${q.n[0]} и ${q.n[1]} пришли в лес` : q.n && q.n.length ? `${q.n[0]} у Сердца рощи` : '', sung: () => BUILD[q.b] && q.b !== 'room' ? `Спето: ${BUILD[q.b].n}` : '',
+    const t = { found: () => q.n && q.n.length > 1 ? `${q.n[0]} и ${q.n[1]} пришли в лес` : q.n && q.n.length ? `${q.n[0]} у Сердца рощи` : '', sung: () => BUILD[q.b] && q.b !== 'room' ? `Выросло: ${BUILD[q.b].n}` : '',
       dead: () => `${q.n} ${q.how === 'hung' ? gv(q, 'умер от голода', 'умерла от голода') : q.how === 'gift' ? gv(q, 'отдан корням', 'отдана корням') : gv(q, 'погиб', 'погибла')}`, raid: () => `Набег, чужаков ${q.c}${q.win ? ', мы отбились' : ''}`, left: () => `${q.n} ${gv(q, 'ушёл', 'ушла')} из рощи`,
       folk: () => `Нас стало ${q.c}`, trek: () => one(q.s), beast: () => `Чудовище: ${q.n}`, bend: () => one(q.s), kid: () => one(q.s), root: () => `Корни прежней рощи: ${q.n}` }[q.k], s = t ? t().replace(/["<>&]/g, '') : '';
     return s && s.length < 71 ? s + (q.t > 2 && !/ году /.test(s) ? `, год ${dateOf(q.t).y}` : '') : '';
@@ -57,7 +57,7 @@
 
   /* ---------- Зов озарения ---------- */
   const CALL = { mana: 100, amber: 4, gap: 3 };
-  const callNo = e => { const m = SP().mood; return m ? `Озарение уже пришло: ${m.n}` : SP().callT > G.t ? `Роща звала недавно. Снова через ${Math.max(1, Math.ceil((SP().callT - G.t) / DAY))} мес` : e.sk[e.call] < 10 ? `Навык призвания: ${e.sk[e.call] | 0}, нужно 10` : refuse(e) || (e.pack ? `${e.n} собирается уходить` : G.foes.length ? 'Сначала прогоните чужаков' : e.mal > 40 ? `Истощение: ${Math.round(e.mal)}. Нужно не больше 40` : !MODS.spark.t.fit10(e) ? `${e.n} сейчас занят${e.f ? 'а' : ''}` : need('маны', CALL.mana, G.mana) || need('янтаря', CALL.amber, S().amber)); };
+  const callNo = e => { const m = SP().mood; return m ? `Озарение уже пришло: ${m.n}` : SP().callT > G.t ? `Озарение звали недавно. Снова через ${Math.max(1, Math.ceil((SP().callT - G.t) / DAY))} мес` : e.sk[e.call] < 10 ? `Навык призвания: ${e.sk[e.call] | 0}, нужно 10` : refuse(e) || (e.pack ? `${e.n} собирается уходить` : G.foes.length ? 'Сначала прогоните чужаков' : e.mal > 40 ? `Истощение: ${Math.round(e.mal)}. Нужно не больше 40` : !MODS.spark.t.fit10(e) ? `${e.n} сейчас занят${e.f ? 'а' : ''}` : need('маны', CALL.mana, G.mana) || need('янтаря', CALL.amber, S().amber)); };
   const GIFT1 = { craft: 'дивное оружие или кора', guard: 'дивный лук или клинок', sing: 'песня, которая не приедается', art: 'образ, который не приедается', cook: 'сытость обедов +10%', garden: 'сорт колоса, еда +30 в год', beast: 'зверь из леса, друг рощи', study: 'ступень песни или 100 знаний' };
   const summon1 = e => { const no = callNo(e); if (no) return no; G.mana -= CALL.mana; S().amber -= CALL.amber; SP().callT = G.t + YEAR * CALL.gap; MODS.spark.t.kindle(e).call = 1; return ''; };
 
@@ -74,7 +74,7 @@
     /* дела по заказу для вкладки «Ремесло» */
     list: at => Object.keys(D).filter(k => D[k].ask && D[k].at === at && !D[k].hid()),
     ui: {
-      hue: () => know('cloth1') ? `<div class="card flat"><h3>Цвет рубах</h3><small>Рубах: ${S().wear.length}. Новые сошьют того же цвета.</small><div class="row wrap">${HUE.map((n, i) => B('hue', i, `<i style="display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:6px;vertical-align:-2px;background:${COLOR[i]}"></i>${n}`, S().hue === i ? 'sel' : '')).join('')}${B('hue', 'no', 'У каждого свой', S().hue == null ? 'sel' : '')}</div></div>` : '',
+      hue: () => know('cloth1') ? `<div class="card flat"><h3>Цвет рубах</h3><small>Рубах: ${S().wear.length}. Новые сошьют выбранного цвета.</small><div class="row wrap">${HUE.map((n, i) => B('hue', i, `<i style="display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:6px;vertical-align:-2px;background:${COLOR[i]}"></i>${n}`, S().hue === i ? 'sel' : '')).join('')}${B('hue', 'no', 'У каждого свой', S().hue == null ? 'sel' : '')}</div></div>` : '',
       evChips: p => pickEv(p).map(t => ['v', EV + t, t, 'Событие']),
       evBad: p => pickEv(p).length ? '' : 'Все события рощи уже вытканы',
       elf(e) {
@@ -88,7 +88,7 @@
         if (a === 'smash') { const [id, b] = v.split(':'), e = byId(G.elves, +id); if (!e) return; const no = deaf(e) || (spareA(b, e) ? '' : 'Этого янтаря больше нет'); if (no) return no; C.startPut({ m: 'cast', id: e.id, b, am: 1 }); return; }
         if (a === 'call') {
           const e = byId(G.elves, +v); if (!e || !know('cloth4')) return; const no = callNo(e); if (no) return no; const old = e.call === 'garden' && SP().list.some(q => q.w === 'garden' && !q.old);
-          C.sure(`Звать озарение: ${e.n}`, `Выйдет: ${GIFT1[e.call]}.\nЦена: ${CALL.mana} маны и ${CALL.amber} янтаря.\nПросьбы мастера: ${e.sk[e.call] >= 14 ? 3 : 2}, срок 2 месяца.${old ? '\nПрежний сорт сменится новым, еды больше не станет.' : ''}\nНе поможете: настроение −15 на год${hasT(e, 'proud') || hasT(e, 'old') ? ', и мастер может уйти' : ''}.\nСнова позвать: через ${CALL.gap} года.`, 'Звать', () => { const n = summon1(e); if (n) C.toast(n, 'bad'); });
+          C.sure(`Звать озарение: ${e.n}`, `Выйдет: ${GIFT1[e.call]}.\nЦена: ${CALL.mana} маны и ${CALL.amber} янтаря.\nПросьбы мастера: ${e.sk[e.call] >= 14 ? 3 : 2}, срок 2 месяца.${old ? '\nПрежний сорт сменится новым, еды от этого не прибавится.' : ''}\nНе поможете: настроение −15 на год${hasT(e, 'proud') || hasT(e, 'old') ? ', и мастер может уйти' : ''}.\nСнова позвать: через ${CALL.gap} года.`, 'Звать', () => { const n = summon1(e); if (n) C.toast(n, 'bad'); });
         }
       }
     },

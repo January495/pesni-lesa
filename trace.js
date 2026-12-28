@@ -5,7 +5,7 @@
   const NICK = {
     last:  { n: 'Последний Голос', w: 'sing', d: e => `${gv(e, 'Пережил', 'Пережила')} того, с кем ${gv(e, 'основал', 'основала')} рощу.` },
     wall:  { n: 'Щит Рощи', w: 'guard', d: e => `За один набег ${gv(e, 'остановил', 'остановила')} троих врагов.` },
-    crown: { n: 'Строитель Крон', w: 'sing', d: e => `${gv(e, 'Спел', 'Спела')} десять домов.` },
+    crown: { n: 'Строитель Крон', w: 'sing', d: e => `${gv(e, 'Вырастил', 'Вырастила')} десять домов.` },
     root:  { n: 'Живучий Корень', w: 'garden', d: e => `Три раза ${gv(e, 'падал', 'падала')} без сил и ${gv(e, 'вставал', 'вставала')}.` },
     frost: { n: 'Голодная Зима', w: 'garden', d: e => `Почти ${gv(e, 'умер', 'умерла')} от голода и ${gv(e, 'выжил', 'выжила')}.` },
     track: { n: 'Дальний След', w: 'beast', d: e => `Три раза ${gv(e, 'вернулся', 'вернулась')} из похода.` },
@@ -40,7 +40,7 @@
   /* что случится скоро: только то, что уже видно по состоянию */
   const soon = () => {
     const l = [], left = m => m < 1.4 ? daysOf(Math.max(1, m * DAY)) : `${Math.round(m)} ${pl2(Math.round(m), 'месяц', 'месяца', 'месяцев')}`;
-    for (const b of G.blds) if (b.st === 'sing' && b.p > 0 && G.elves.some(e => e.job && e.job.k === 'sing' && e.job.id === b.id)) { const m = forecast({ choir: choirOf(b), work: workOf(b) }, b.sp) * (1 - b.p); if (m > 0) l.push([m, `${bInfo(b).n}: допоют через`]); }
+    for (const b of G.blds) if (b.st === 'sing' && b.p > 0 && G.elves.some(e => e.job && e.job.k === 'sing' && e.job.id === b.id)) { const m = forecast({ choir: choirOf(b), work: workOf(b) }, b.sp) * (1 - b.p); if (m > 0) l.push([m, `${bInfo(b).n}: вырастет через`]); }
     if (G.wait) l.push([(G.wait.t - G.t) / DAY, 'Ребёнок родится через']);
     const a = foodAhead(); if (a.wait > 0 && a.wait < 90 && !G.crop.some(c => c && c.g >= 1)) l.push([Math.max(0, a.wait), 'Урожай созреет через']);
     if (G.epic && G.epic.m && G.epic.m.st === 'warn') l.push([(G.epic.m.at - G.t) / DAY, 'Чудовище придёт через']); if (G.notch && !G.foes.length && G.raidT > G.t) l.push([sight() || MODS.kids.sees() ? (G.raidT - G.t) / DAY : Math.ceil((G.raidT - G.t) / DAY) + 1, sight() || MODS.kids.sees() ? 'Набег через' : 'Набег не позже чем через']);
@@ -54,7 +54,7 @@
     const c = power().c, s = sight(); if (s === 2) return { s, a: c, b: c, t: c.toFixed(1).replace('.', ',') }; const w = s ? .2 : .4; let h = Math.imul(G.raidN * 97 + 13, 374761393); h = ((h ^ h >>> 15) >>> 0) / 4294967296; const m = c * (1 + (h - .5) * w), a = Math.max(1, Math.floor(m * (1 - w))), b = Math.max(a + 1, Math.ceil(m * (1 + w)));
     return { s, a, b, t: `от ${a} до ${b}` };
   };
-  const whenRaid = () => { const k = MODS.kids.sees(); if (k) return `в месяце ${k.m}, ${k.side}`; const s = sight(), d = dateOf(G.raidT), m = (G.raidT - G.t) / DAY; return s ? `к месяцу ${d.m}` : `в ближайшие ${m < 1 ? 'дни' : `${Math.ceil(m) + 1} ${pl2(Math.ceil(m) + 1, 'месяц', 'месяца', 'месяцев')}`}`; };
+  const whenRaid = () => { const k = MODS.kids.sees(); if (k) return `в ${k.m}-м месяце, ${k.side}`; const s = sight(), d = dateOf(G.raidT), m = (G.raidT - G.t) / DAY; return s ? `к ${d.m}-му месяцу` : `в ближайшие ${m < 1 ? 'дни' : `${Math.ceil(m) + 1} ${pl2(Math.ceil(m) + 1, 'месяц', 'месяца', 'месяцев')}`}`; };
 
   MODS.trace = {
     NICK, full, soon, guess, whenRaid, sight, test: { award, check, snap, bit, film },

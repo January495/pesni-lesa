@@ -19,7 +19,7 @@ h1,h2,h3{text-wrap:balance}#sb p,#mb p,#tc li,.card small,#pt span,#quest small{
 #sheet,#mb,#tc,#place{font-variant-numeric:lining-nums tabular-nums}
 
 /* поверхности */
-.isl,#sheet,#place,#quest,#plq button,#soon,#home,#feed button,#fight button{box-shadow:var(--drop)}
+.isl,#sheet,#place,#quest,#plq button,#soon,#home,#feed>div,#fight button{box-shadow:var(--drop)}
 #sheet,.ph #sheet,#place,#tc{background:var(--sheet)}
 #sheet{border-radius:14px}
 
@@ -37,7 +37,7 @@ h1,h2,h3{text-wrap:balance}#sb p,#mb p,#tc li,.card small,#pt span,#quest small{
 #sb .card.flat>h3+small{margin-top:2px}
 
 /* кнопки */
-#sheet button,#place button,#mb button,#tc button,.isl button,#plq button,#home,#feed button{transition:background-color .14s,color .14s,transform .14s var(--out)}
+#sheet button,#place button,#mb button,#tc button,.isl button,#plq button,#home,#feed>div{transition:background-color .14s,color .14s,transform .14s var(--out)}
 @media(hover:hover){
   #sb button:not(.go,.sel,.on,.tm,.qm,.p0,.p3,.log,:disabled):hover,#place .row>button:not(.go,.sel):hover,#sx:hover,#home:hover,#plq button:not(.bad):hover{background-color:var(--lift)}
   .go:not(:disabled):hover{background:#ff9175!important}

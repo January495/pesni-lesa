@@ -53,8 +53,8 @@ const WORLD = (() => {
     }
   }
   /* беженцы из рощи, о гибели которой пришёл слух: у них та самая роща за спиной */
-  if (typeof ASK !== 'undefined') ASK.refuge = { x: 1, t: 'Беженцы', d: () => { const r = w() && w().ref, g = r && w().sites[r.from]; return `На опушке двое эльфов в копоти${g ? `. ${g.nm[0]} погибла, они оттуда` : ''}. ${r && r.by === 'clan' ? 'За ними идут гоблины. ' : r && r.by === 'city' ? 'Люди их ищут. ' : ''}Они голодны и просят приюта.`; }, o: [
-    ['Принять обоих<small>эльф +2, оба истощены, настроение +6 на 3 месяца, их врагу злость +10</small>', () => { const r = w() && w().ref; for (let i = 0; i < 2; i++) { G.from = r ? r.from : null; const e = arrive(); G.from = null; e.mal = 45; } think('Мы не бросили своих', 6, 3); if (r && r.by !== 'beast') { const k = r.by === 'clan' ? 'goblin' : 'lumber'; G.hate[k] = Math.min(100, (G.hate[k] || 0) + 10); } }],
+  if (typeof ASK !== 'undefined') ASK.refuge = { x: 1, t: 'Беженцы', d: () => { const r = w() && w().ref, g = r && w().sites[r.from]; return `На опушке двое эльфов в копоти${g ? `. Они бежали из погибшей ${g.nm[1]}` : ''}. ${r && r.by === 'clan' ? 'За ними идут гоблины. ' : r && r.by === 'city' ? 'Люди их ищут. ' : ''}Они голодны и просят приюта.`; }, o: [
+    ['Принять обоих<small>эльф +2, оба истощены, настроение +6 на 3 месяца, злость их врага +10</small>', () => { const r = w() && w().ref; for (let i = 0; i < 2; i++) { G.from = r ? r.from : null; const e = arrive(); G.from = null; e.mal = 45; } think('Мы не бросили своих', 6, 3); if (r && r.by !== 'beast') { const k = r.by === 'clan' ? 'goblin' : 'lumber'; G.hate[k] = Math.min(100, (G.hate[k] || 0) + 10); } }],
     ['Накормить и проводить<small>еда −20, настроение −6 на 3 месяца</small>', () => { takeFood(20); think('Мы прогнали беженцев', -6, 3); }]] };
   const mul = who => w() && st() ? st()[who === 'goblin' ? 'goblin' : 'lumber'] || 1 : 1;
   const warm = () => w() && st() ? 1.08 - st().cold * .025 : 1; // от +8% на юге до −15% на севере

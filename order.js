@@ -94,7 +94,7 @@
   /* обоз ушёл, а заказ не забрали */
   const over = (o, c) => {
     o.on = 0; if (!c || c.run) { o.due = G.t + DAY; say(`${up(who(o.w))} унесли заказ с собой: ${low(nameO(o))}. Вернутся, когда станет тихо.`, 'warn'); return; }
-    o.no = (o.no || 0) + 1; if (o.no > 1) { drop(o); freeUp(o); T().shift(T().CAR[o.w].f, -8, 'Заказ без платы'); say(`Заказ отменён: ${low(nameO(o))}. Платы не было второй раз. Отношение −8.`, 'bad'); return; }
+    o.no = (o.no || 0) + 1; if (o.no > 1) { drop(o); freeUp(o); T().shift(T().CAR[o.w].f, -8, 'Заказ без платы'); say(`Заказ отменён: ${low(nameO(o))}. Роща не заплатила второй раз. Отношение −8.`, 'bad'); return; }
     o.due = o.t0 + Y1; say(`${up(who(o.w))} увезли заказ: ${low(nameO(o))}. Приедут ещё раз через год. Просят: ${payT(o.pay)}.`, 'warn');
   }
   const payNo = o => { const c = S().car; return !c || c.ord !== o.id || o.on !== c.id ? 'Гостей с этим заказом нет' : c.st !== 'stay' ? c.st === 'in' ? 'Гости ещё идут' : 'Гости уже уходят' : G.foes.length ? 'Сейчас не до обмена' : fullO(o) || (short(o.pay).length ? `Не хватает: ${lackT(o.pay)}` : ''); };
@@ -112,9 +112,9 @@
   const lines = l => l.filter(Boolean).join('\n'), box = (t, h) => `<div class="card flat"><h3>${t}</h3>${h}</div>`, payBtns = (k, l, no) => `<div class="row">${l.map((p, i) => btn('ask', k + ':' + i, `За ${payT(p, ' и ')}<small>есть ${haveT(p)}</small>`, '', no)).join('')}</div>`;
   /* «Заказать» на экране гостей */
   const shopH = (c) => {
-    const w = c.k, no = orderNo(w); let h = '<h3 class="rh">Заказать</h3>'; if (no) return h + `<div class="card flat"><small>${no}.</small></div>`; h += '<p>Коснитесь платы, это и есть заказ. Привезут обычно через год, плату отдадите тогда.</p>'; const far = [];
+    const w = c.k, no = orderNo(w); let h = '<h3 class="rh">Заказать</h3>'; if (no) return h + `<div class="card flat"><small>${no}.</small></div>`; h += '<p>Выберите плату, чтобы сделать заказ. Привезут обычно через год, тогда и заплатите.</p>'; const far = [];
     for (const k in W) { const d = W[k]; if (d.w !== w || d.hid) continue; if (year() < 4 && d.pay.every(p => p.every(([z]) => PAY[z].h() < 1))) { far.push(low(d.n)); continue; } const x = d.pick && U.x[k], q = d.no && d.no(); h += box(d.n, `${d.pick ? `<div class="row wrap">${d.pick.map(z => btn('pick', k + ':' + z, d.pn(z), z === x ? 'sel' : '')).join('')}</div>` : ''}<small>${d.d(x)}${d.rare ? '\nРедкость: к сроку находят в 4 случаях из 5.' : ''}</small>${q ? `<span class="lock">${q}.</span>` : payBtns(k, d.pay)}`); }
-    if (far.length) h += `<p>Ещё привозят: ${far.join(', ')}. Плата вином или вещами, которых в роще пока нет.</p>`;
+    if (far.length) h += `<p>Ещё привозят: ${far.join(', ')}. За это платят вином или вещами, которых в роще пока нет.</p>`;
     const l = GOODS[w], g = l.includes(U.g[w]) ? U.g[w] : l[0], q = T().GOOD[g], r = goodNo(g, U.n);
     return h + box('Обычный товар', `<div class="row wrap">${l.map(z => btn('good', w + ':' + z, T().GOOD[z].n, z === g ? 'sel' : '')).join('')}</div><small>${q.d || T().HINT[g] || ''}${q.d || T().HINT[g] ? '\n' : ''}Цена: на 20% выше обычной.</small><div class="row" style="flex-wrap:nowrap;align-items:center">${btn('less', '', '−', '', U.n < 2)}<b style="min-width:64px;text-align:center">${U.n * q.l}</b>${btn('more', '', '+', '', U.n >= LOTS)}</div>${r ? `<span class="lock">${r}.</span>` : payBtns(g, goodPay(w, g, U.n))}`);
   }

@@ -7,7 +7,7 @@ var ElfWorld = (() => {
   const MORE = {
     cityFree: ['Жители {c.r} подняли восстание и больше не платят дань. {d} потерял власть над ними.', 'Жители {c.r} прогнали сборщиков дани. {d} остался без досок и зерна.', '{c} снова свободен. {d} проиграл войну против восставших.'],
     cityHeld: ['Жители {c.r} восстали против {d.r} и проиграли. Дань выросла вдвое.', 'Восстание не удалось: {d} снова собирает дань с жителей {c.r}.', 'Жители {c.r} хотели свободы, но проиграли. {d} сохранил власть.'],
-    dieHero: ['{f} {f|умер|умерла} от ран после боя с чудовищем. Эльфы посадили дерево в память.', '{f} {f|убил|убила} чудовище, но {f|прожил|прожила} после боя всего три дня.', '{f} {f|умер|умерла} от ран, полученных в бою с чудовищем.'],
+    dieHero: ['{f} {f|умер|умерла} от ран после боя с чудовищем. Эльфы посадили дерево в память о {f|нём|ней}.', '{f} {f|убил|убила} чудовище, но {f|прожил|прожила} после боя всего три дня.', '{f} {f|умер|умерла} от ран, полученных в бою с чудовищем.'],
     dieDemon: ['{f} {f|стал|стала} первой жертвой демона, которого {f|призвал|призвала}.', 'Демон, которого {f|призвал|призвала} {f}, убил {f|его|её}.', '{f} {f|погиб|погибла} от демона и не {f|успел|успела} его остановить.'],
     loot: ['Пришельцы из {e.r} унесли из {g.r} {r}. Эльфы это запомнили.', 'Воины {e.r} разорили {g.v} и вынесли {r}.', 'Жители {e.r} забрали у {g.r} {r}. Эльфы хотят это вернуть.'],
     found: ['Эльфы {g.r} нашли у врага чужую вещь, {w.v}. Прежний дом сгорел, поэтому вещь оставили себе.', 'Эльфы {g.r} нашли в логове врага {w.v} и взяли на хранение.'],
@@ -43,7 +43,7 @@ var ElfWorld = (() => {
   const CASE = { r: 1, d: 2, v: 3, t: 4, p: 5 };
   function fill(t, o) {
     const s = t.replace(/\{(\w+)(?:\.(\w))?(?:\|([^|}]*)\|([^}]*))?\}/g, (z, k, c, m, f) => { const q = o[k]; if (q == null) return z; if (m != null) return q.f || q.ge === 'f' ? f : m; return q.nm ? q.nm[c ? CASE[c] : 0] : q; });
-    return s.replace(/(^|[.!?]\s+)([а-яё])/g, (z, a, b) => a + b.toUpperCase());
+    return s.replace(/(^|[^а-яё])с (?=[сзшж][бвгджзклмнпрстфхцчшщ]|мш)/gi, (z, a) => a + (z.slice(a.length)[0] === 'С' ? 'Со ' : 'со ')).replace(/(^|[.!?]\s+)([а-яё])/g, (z, a, b) => a + b.toUpperCase());
   }
 
   /* ---------- рельеф ---------- */
@@ -378,7 +378,7 @@ var ElfWorld = (() => {
   const culprit = o => { const g = o.sites[o.home], r = s => { const q = o.x.rel[relK(s, g)]; return dist(s, g) + (q ? q.v / 8 : 0) - (s.saw ? 9 : 0); }; return o.sites.filter(s => !s.dead && s.k === 'city').sort((a, b) => r(a) - r(b))[0]; };
   function whyText(o, k) {
     const g = o.sites[o.home], c = culprit(o), kin = o.figs[g.lead], n = o.now - g.born, age = `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'год' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'года' : 'лет'}`;
-    return ({ burn: `Пилоход из ${c ? c.nm[1] : 'людского города'} сожжёт ${g.nm[3]}. Роще ${age}.`, blood: `${g.nm[0]} изгонит вас за кровавый ритуал.`, flower: `Вы поссоритесь с рощей из-за цветка и уйдёте.`, bored: `${g.nm[0]} стоит ${age}. Вам стало там скучно.`, flee: `Вы уйдёте жить отдельно от родни. Ваш прежний дом: ${g.nm[0]}.`, proph: `В ${o.now} году ${g.nm[0]} услышит пророчество: двое вырастят новый лес.` })[k] || '';
+    return ({ burn: `Пилоход из ${c ? c.nm[1] : 'людского города'} сожжёт ${g.nm[3]}. Роще ${age}.`, blood: `${g.nm[0]} изгонит вас за кровавый ритуал.`, flower: `Вы поссоритесь с рощей из-за цветка и уйдёте.`, bored: `${g.nm[0]} стоит уже ${age}. Вам стало там скучно.`, flee: `Вы уйдёте жить отдельно от родни. Ваш прежний дом: ${g.nm[0]}.`, proph: `В ${o.now} году ${g.nm[0]} услышит пророчество: двое вырастят новый лес.` })[k] || '';
   }
   function depart(o, k, a, b) {
     wake(o); const g = S(W.home), c = culprit(o), nm = e => ({ nm: decl(e.n, e.f), f: e.f }), r = c && X.rel[relK(c, g)], vs = TX.WHY[k], t = fill(vs[ri(vs.length)], { a: nm(a), q: nm(b), g, c });
@@ -415,13 +415,13 @@ var ElfWorld = (() => {
       const nx = cur !== home && up(home, d) ? home : gv(d).sort((a, b) => dist(a, cur) - dist(b, cur))[0]; last.b = d; if (!nx) break;
       if (slept(d)) { add(d, fill('{g} погибла, пока {n|он|она} {n|спал|спала}. {n|Его|Её} перенесли под кроны {h.r}.', { n, g: cur, h: nx }), cur.end, 5); seen['e' + cur.end] = 1; }
       else {
-        if (o.ev[cur.end] && o.ev[cur.end].k === 'depart') add(d, fill(rp(['{n|Видел|Видела}, как горела {g}. Спаслись не только двое.', '{n|Уходил|Уходила} из огня последней тропой. От {g.r} остались угли.', '{n|Помнит|Помнит}, где стояло каждое дерево {g.r}. Теперь там пни.']), { n, g: cur }), cur.end, 5);
+        if (o.ev[cur.end] && o.ev[cur.end].k === 'depart') add(d, fill(rp(['{n|Видел|Видела}, как горела {g}. Спаслись немногие.', '{n|Уходил|Уходила} из огня последней тропой. От {g.r} остались угли.', '{n|Помнит|Помнит}, где стояло каждое дерево {g.r}. Теперь там пни.']), { n, g: cur }), cur.end, 5);
         put(TX.MOVED, { n, g: cur, h: nx }, cur.end, Math.min(end, d + Math.floor(R() * 2)), 5);
       }
       lines[lines.length - 1].z = 1; cur = nx; stay.push({ s: cur, a: d, b: end }); y = d;
     }
     const away = [], where = y => (away.find(s => y >= s.a && y <= s.b) || stay.find(s => y >= s.a && y <= s.b) || stay[stay.length - 1]).s, adult = born + 40;
-    if (zz) { add(zz[0], fill('{n|Уснул|Уснула} корнями у ствола {g.r}. На триста лет.', { n, g: where(zz[0]) }), -1, 4); add(zz[1], fill('{n|Проснулся|Проснулась}. Сразу {n|спросил|спросила}, что стало с лесом.', { n }), -1, 4); }
+    if (zz) { add(zz[0], fill('{n|Уснул|Уснула} корнями в {g.p} на триста лет.', { n, g: where(zz[0]) }), -1, 4); add(zz[1], fill('{n|Проснулся|Проснулась} и сразу {n|спросил|спросила}, что стало с лесом.', { n }), -1, 4); }
     const Y = o.ev.filter(q => q.y >= born && q.y <= end && q.k !== 'depart' && q.k !== 'mine');
 
     if (e.past === 'roam') { const C = o.sites.filter(s => s.k === 'city' && s.born < end - 2 && (!s.dead || s.dead > adult)); if (C.length) { const c = rp(C), y = clamp(Math.floor(Math.max(adult, c.born + 1) + R() * ((c.dead || end) - Math.max(adult, c.born + 1))), born + 20, end - 1); if (!slept(y)) { put(TX.ROAMED, { n, c }, -1, y, 5); away.push({ s: c, a: y, b: Math.min(y + 12, c.dead || end) }); } if (c.dead) add(c.dead, fill('Город {c}, где {n|жил|жила} среди людей, погиб. {n|Сказал|Сказала}, что не жалеет.', { n, c }), c.end, 4); } }
@@ -468,7 +468,7 @@ var ElfWorld = (() => {
       const l = G1.map(g => ({ g, r: X.rel[relK(s, g)] })).filter(z => z.r).sort((a, b) => (b.r.war ? 1e4 : 0) - (a.r.war ? 1e4 : 0) || a.r.v - b.r.v)[0];
       if (l && (l.r.war || l.r.v < -10)) { const g = l.g, r = l.r; t = r.war ? T('Заодно {g} и жители {s.r} прекратили войну.', { g, s }) : T('Заодно {g} и жители {s.r} помирились.', { g, s }); if (r.war) { r.war = 0; r.n = W.now + 40; } r.v = 0; if (s.k === 'city') { r.pact = W.now; r.had = 1; r.pc = W.ev.length; } r.c = W.ev.length; }
     }
-    if (win && q.k === 'grove' && live) { let e = null; for (const z of X.al) { const r = X.rel[relK(z, s)]; if (z !== s && r && r.war) { e = z; r.war = 0; r.v = -10; r.n = W.now + 30; r.c = W.ev.length; z.pop *= .8; break; } } if (e) t = T('Пока гостили, помогли хозяевам отбить войско {e.r}.', { e }); else s.pop += 6; }
+    if (win && q.k === 'grove' && live) { let e = null; for (const z of X.al) { const r = X.rel[relK(z, s)]; if (z !== s && r && r.war) { e = z; r.war = 0; r.v = -10; r.n = W.now + 30; r.c = W.ev.length; z.pop *= .8; break; } } if (e) t = T('Пока эльфы гостили, они помогли хозяевам отбить войско {e.r}.', { e }); else s.pop += 6; }
     if (win && q.k === 'kin') { const f = W.figs[q.f]; f.s = -1; f.gone = 1; for (const z of X.al) if (z.lead === f.id) ruler(z, 1); }
     const z = W.snap[W.snap.length - 1]; if (z.y === W.now) z.f = pack(FO); else W.snap.push({ y: W.now, f: pack(FO) }); seal(); return { t };
   }

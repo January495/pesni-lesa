@@ -35,13 +35,13 @@
     beast: q => [`Чудовище по имени ${q.n}`, 'Рассказ того, кто видел его близко.'],
     left: q => [`Куда ${q.f ? 'ушла' : 'ушёл'} ${q.n}`, 'Ответа в книге нет, зато есть догадки.'],
     trek: q => ['За опушкой', q.s ? q.s.replace(/\.?$/, '.') : 'Поход глазами тех, кто вернулся.'],
-    tree: q => ['Песнь о Мировом древе', `Оно спето на ${['', 'четверть', 'половину', 'три четверти'][q.p] || 'всю высоту'}.`]
+    tree: q => ['Песнь о Мировом древе', `Оно выросло на ${['', 'четверть', 'половину', 'три четверти'][q.p] || 'всю высоту'}.`]
   };
   const tale = e => (G.saga || []).filter(q => TALE[q.k] && !(q.k === 'sung' && (q.w < 3 || q.b === 'room')) && !B0().ev[evKey(q)] && q.n !== e.n && q.t >= (e.came || 0)).sort((a, b) => b.w - a.w || b.t - a.t)[0];
   /* дело, о котором эльфу есть что сказать: книга должна учить большему, чем уже стоящие на полке */
   const craft = e => Object.keys(NAME).filter(w => (e.sk[w] || 0) >= MAST && lvl(e.sk[w]) > best(w)).sort((a, b) => e.sk[b] - e.sk[a])[0];
   const theme = e => { const w = craft(e), q = tale(e); return w && !(q && dice(3) === 0) ? { w } : q ? { q } : null; }, has1 = e => !!(craft(e) || tale(e));
-  const writeNo = e => !rooms().length ? 'Библиотека не готова' : B0().wr ? B0().wr.e === e.id ? '' : 'Одну книгу уже пишут' : full() ? 'Полки полны. Поставьте ещё одну книжную полку' : e.bkw > G.t ? `${e.n} отдыхает от прошлой книги` : !has1(e) ? `Писать не о чем: нужно умение от ${MAST} или событие, которое эльф застал` : '';
+  const writeNo = e => !rooms().length ? 'Библиотека не готова' : B0().wr ? B0().wr.e === e.id ? '' : 'Здесь уже пишут книгу' : full() ? 'Полки полны. Поставьте ещё одну книжную полку' : e.bkw > G.t ? `${e.n} отдыхает от прошлой книги` : !has1(e) ? `Писать не о чем: нужно умение от ${MAST} или событие, которое эльф застал` : '';
   const begin = e => {
     const h = theme(e); if (!h) return; const o = { e: e.id, a: e.n, p: 0 }; if (h.w) Object.assign(o, { w: h.w, v: lvl(e.sk[h.w]), t: title(h.w), x: '' }); else { let [t, x] = TALE[h.q.k](h.q); t += roman(B0().l.filter(q => q.t.startsWith(t)).length + 1); B0().ev[evKey(h.q)] = 1; Object.assign(o, { c: h.q.k, t, x }); }
     B0().wr = o; jot(`${e.n} ${gv(e, 'взялся', 'взялась')} за книгу «${o.t}».`, e.x, e.y);
@@ -69,7 +69,7 @@
   const wJob = (e, id) => { if (writeNo(e)) return null; const p = place(e, id); return p && { k: 'book', d: 'w', ...p, t: 0, T: 0 }; }, rJob = (e, id) => { if (readNo(e)) return null; const p = place(e, id); return p && { k: 'book', d: 'r', b: pick1(e).id, ...p, t: 0, T: 0 }; };
 
   const will = e => {
-    const s = B0(); if (e.down || !rooms().length) return null; if (s.wr && !s.wr.e && e.sk.study >= 4) { s.wr.e = e.id; s.wr.a = e.n; jot(`${e.n} дописывает книгу «${s.wr.t}». Начало: ${s.wr.b}.`, e.x, e.y); }
+    const s = B0(); if (e.down || !rooms().length) return null; if (s.wr && !s.wr.e && e.sk.study >= 4) { s.wr.e = e.id; s.wr.a = e.n; jot(`${e.n} дописывает книгу «${s.wr.t}». Начал её автор: ${s.wr.b}.`, e.x, e.y); }
     if (s.wr ? s.wr.e === e.id : !(s.nx > G.t) && !(e.bkw > G.t) && !full()) { const j = wJob(e); if (j) return j; } return G.elves.filter(q => q.job && q.job.k === 'book' && q.job.d === 'r').length < CROWD ? rJob(e) : null;
   };
 
@@ -117,7 +117,7 @@
   const card = () => {
     const s = B0(), l = s.l, n = cap(), q = s.wr, W = q ? [] : pens(); let h = `<div class="card flat"><h3>Книги: ${l.length}, место на ${n}</h3><small>Исследования: +${plus()}%.${MODS.study.know('lore1') ? `\nМесто для свитков: +${SCR}.` : ''}\nКнига о деле: +${String(GAIN).replace('.', ',')} к умению за чтение.\nКнига о событии: настроение +2 на 3 месяца.\nЧитают: не чаще раза в 3 месяца.</small>`;
     if (q) h += window.ELF.ctx.bar('Написано', q.p * 100, 100, '#ffe08a') + `<small>«${q.t}».\n${q.e ? `Пишет: ${q.a}.` : 'Автора больше нет. Книгу допишет другой.'}</small>`;
-    h += '</div>'; if (n && l.length >= n) h += `<p>Полки полны. ${l.length > n ? `Без места книг: ${l.length - n}, их не читают. ` : ''}Поставьте ещё одну книжную полку.</p>`;
+    h += '</div>'; if (n && l.length >= n) h += `<p>Полки полны. ${l.length > n ? `Не поместилось книг: ${l.length - n}, их не читают. ` : ''}Поставьте ещё одну книжную полку.</p>`;
     if (!q && n > l.length) h += W.length ? `<div class="card flat"><h3>Попросить написать книгу</h3><div class="row wrap">${W.map(e => btn('write', e.id, `${e.n}<small>${about(e)}</small>`)).join('')}</div></div>` : `<p>Писать пока некому. Нужно умение от ${MAST} или событие, которое эльф застал. После книги автор отдыхает год.</p>`;
     if (l.length) h += `<details${l.length < 5 ? ' open' : ''}><summary>Что на полках: ${l.length}</summary>${l.slice().reverse().map(q => `<div class="card flat"><h3>«${q.t}»</h3><small>${use(q)}\nАвтор: ${q.a}, год ${q.y}.\nПрочли: ${q.n}.</small></div>`).join('')}</details>`; return h;
   };

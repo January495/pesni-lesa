@@ -31,7 +31,7 @@ small.low,.low{color:var(--bad)!important}
 #qc{left:var(--e);bottom:76px;padding:7px 12px;font-size:15px;color:var(--dim);pointer-events:none}#qc b{color:var(--ink)}
 #tip{position:fixed;z-index:9;width:300px;padding:11px 14px;background:#fbf1e4;color:#3a2140;border-radius:10px;box-shadow:0 4px 16px rgba(30,14,40,.35);pointer-events:none;font-size:15px;line-height:1.3}#tip>b{font-size:17px}#tip p{margin:4px 0 0}#tip .q{color:#7a5a72;border-top:1px solid #e0cdd2;padding-top:4px}#tip div{display:flex;justify-content:space-between;gap:10px;margin-top:3px}#tip kbd{color:#5a3a56;border-color:#bfa3b5}#tip .mi{color:#a3283f}
 /* сообщения */
-#feed{position:fixed;right:var(--e);bottom:76px;width:340px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}#feed button{pointer-events:auto;min-height:0;padding:7px 12px;font-size:15px;line-height:1.25;background:var(--bg);text-align:left}#feed .bad,#feed .raid,#feed .alert{background:#8f2438}#feed .good{background:#2c5a49}#feed .warn{background:#7c4218}
+#feed{position:fixed;right:var(--e);bottom:76px;width:340px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}#feed>div{pointer-events:auto;min-height:0;padding:7px 12px;font-size:15px;line-height:1.25;background:var(--bg);text-align:left}#feed .bad,#feed .raid,#feed .alert{background:#8f2438}#feed .good{background:#2c5a49}#feed .warn{background:#7c4218}
 /* панель */
 #sheet{position:fixed;left:var(--e);bottom:76px;width:430px;max-height:calc(100% - 76px - 188px);background:rgba(40,22,49,.95);border-radius:12px;display:flex;flex-direction:column}#sh h2{color:var(--gold);font-size:25px}
 #sheet:is([data-p=build],[data-p=plant],[data-p=magic],[data-p=rit]){width:560px}body.tall #sheet{left:calc(var(--e) + 220px);width:min(860px,calc(100% - 576px));max-height:calc(100% - 76px - 124px)}
@@ -54,7 +54,7 @@ small.low,.low{color:var(--bad)!important}
 .ph #feed{left:8px;right:8px;width:auto;bottom:calc(120px + env(safe-area-inset-bottom));align-items:flex-start}
 .ph #sheet{left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));width:auto!important;max-height:62%;border-radius:18px 18px 0 0;background:var(--p)}body.ph.tall #sheet{left:0;max-height:none;top:102px}
 body.ph.open :is(#qa,#home,#fight),body.ph.put :is(#qa,#home,#time,#fight){display:none!important}body.ph.open #time{bottom:auto;top:50px}
-body.ph.open #feed{bottom:auto;top:52px;right:120px}body.ph.open #feed button{display:none}body.ph.open #feed :is(.bad.now,.good.now,.raid,.alert){display:block}
+body.ph.open #feed{bottom:auto;top:52px;right:120px}body.ph.open #feed>div{display:none}body.ph.open #feed :is(.bad.now,.good.now,.raid,.alert){display:flex}
 .ph #place{left:0;right:0;transform:none;width:auto;bottom:0;border-radius:18px 18px 0 0}
 .ph #fight{max-width:calc(100% - 130px);flex-wrap:wrap}
 /* здания плитками, подробности при наведении */
@@ -87,10 +87,10 @@ body :is(.tr>button,#_#_){min-height:76px}body :is(#tb button,.ew-go,#_#_){min-h
 /* семь столбцов важности по 48 на планшете */
 .tab #sheet[data-p=elves]{width:500px}.tab #sheet[data-p=elves] :is(th,td):first-child{width:22%}
 }
-/* свёрнутые подсказки: кнопка в углу карточки, в свёрнутом виде остаётся значок и красные плашки */
+/* свёрнутые подсказки: кнопка в углу карточки, в свёрнутом виде остаётся только значок, в набег красный с числом врагов */
 #qa{position:fixed}#fold{position:absolute;right:0;top:0;z-index:2;width:44px;min-width:44px!important;height:44px;min-height:44px!important;padding:0;display:grid;place-items:center;background:none;color:var(--dim)}#fold[hidden]{display:none}#fold svg{width:20px;height:20px;fill:none}
 #quest,#war{padding-right:44px}.fold #fold{position:relative;justify-self:end;width:48px;height:48px;background:var(--bg);color:var(--ink);border-radius:8px;order:9}.fold #fold.dot:after{content:"";position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
-.fold #quest,.fold #soon,.fold #plq button:not(.bad),.fold #feed .ev:not(.bad):not(.raid):not(.alert){display:none!important}
+.fold #quest,.fold #war,.fold #soon,.fold #plq,.fold #feed .ev:not(.raid){display:none!important}
 .ph.fold #qa{justify-items:start}.ph.fold #fold{justify-self:start;border-radius:24px}.ph #fold{right:auto;left:calc(100% - 44px)}.ph.fold #fold{left:auto}
 @media(hover:hover){#fold:hover{color:var(--ink)}}
 /* вкладка «Ремесло» */
@@ -107,8 +107,8 @@ body :is(.tr>button,#_#_){min-height:76px}body :is(#tb button,.ew-go,#_#_){min-h
 .tab:not(.nar):not(.tall) #sheet[data-p=elves]{width:500px}.tab.open:not(.nar):has(#sheet[data-p=elves]) #qe{display:none}
 .card .hold{flex:1 1 100%}.card.mk .hold .row{margin-top:4px;flex-wrap:nowrap}.card.mk .hold .row button{min-width:0;padding:0;flex:1}
 /* при рисовании сообщения не ловят касания, на телефоне видно только ответ на своё действие */
-body.put #feed button{pointer-events:none}body.ph.put #feed{bottom:auto;top:52px}body.ph.put #feed button{display:none}body.ph.put #feed button.now{display:block}
-body.tab.put #feed button:not(.now){display:none}
+body.put #feed>div{pointer-events:none}body.ph.put #feed{bottom:auto;top:52px}body.ph.put #feed>div{display:none}body.ph.put #feed>div.now{display:flex}
+body.tab.put #feed>div:not(.now){display:none}
 #war{padding-right:44px}
 #mb .card h3{color:var(--ink)}
 .lv2 #home{right:calc(var(--e) + 312px)}.ph.lv2 #home{right:8px}.ph.lv2 #lvl button{padding:0 7px;font-size:15px}
@@ -119,10 +119,10 @@ body.tab.put #feed button:not(.now){display:none}
 #lvl button{display:inline-flex;align-items:center;gap:4px;width:auto;flex:0 0 auto}#lvl svg{width:15px;height:15px;opacity:.75;flex:none}
 #nav .hint{box-shadow:inset 0 0 0 2px var(--gold)}
 .tab.open:not(.nar):not(.tall):not(.put) #feed{right:calc(var(--e) + 308px);width:240px}
-.tab.tall:not(.nar) #feed{z-index:4;right:calc(var(--e) + 330px);bottom:92px}.tab.tall:not(.nar) #feed button:not(.now:is(.bad,.warn)):not(.raid):not(.alert){display:none}
+.tab.tall:not(.nar) #feed{z-index:4;right:calc(var(--e) + 330px);bottom:92px}.tab.tall:not(.nar) #feed>div:not(.now:is(.bad,.warn)):not(.raid):not(.alert){display:none}
 .tab:not(.nar) #qr button:first-child{height:52px!important}.tab:not(.nar) #qr button:first-child b{line-height:1.05}.tab:not(.nar) #qr button:first-child small{display:block;font-size:13px;line-height:1.1;margin:1px 0 0;white-space:nowrap}
 .ph #lvl svg{display:none}
-:is(.pc,.tab) #pc .tb1:has(>button:nth-of-type(7)){flex-wrap:wrap}:is(.pc,.tab) #pc .tb1:has(>button:nth-of-type(7))>button{flex:1 1 29%}
+:is(.pc,.tab) #pc .tb1:has(>button:nth-of-type(6)){flex-wrap:wrap}:is(.pc,.tab) #pc .tb1:has(>button:nth-of-type(6))>button{flex:1 1 22%}
 #sb .row>button:not(.sel):not(.go):not(:disabled) small{color:#d8c8de}
 .ph .deal{padding:4px 0 12px!important}.ph .deal>.th{display:none}.ph .deal>.row{margin:0}.ph .deal>small{margin-top:2px!important;line-height:1.2}
 /* уровни не закрывают кнопки набега и «К Сердцу рощи» */
@@ -136,21 +136,28 @@ body.tab.put #feed button:not(.now){display:none}
 #sb table th:first-child,#sb table td:first-child{width:23%}
 .tab.lv2 #home{right:calc(var(--e) + 330px)}
 /* планшет: сообщения внизу, между меню и временем, а не посреди карты */
-.tab:not(.nar):not(.tall):not(.open):not(.put) #feed{right:calc(var(--e) + 272px);bottom:var(--e)}.tab:not(.nar):not(.tall):not(.open):not(.put) #feed button:nth-last-child(n+4):not(.raid):not(.alert){display:none}
+.tab:not(.nar):not(.tall):not(.open):not(.put) #feed{right:calc(var(--e) + 272px);bottom:var(--e)}.tab:not(.nar):not(.tall):not(.open):not(.put) #feed>div:nth-last-child(n+4):not(.raid):not(.alert){display:none}
 /* золотая клетка важности: умение читается */
 #sb table button.p3 small{color:#5a2f4e!important;opacity:1}
 /* край листа тает, пока ниже есть ещё; в самом конце под ним пусто */
 #sb{padding-bottom:0}#sb::after{content:'';grid-column:1/-1;position:sticky;bottom:0;display:block;height:26px;pointer-events:none;background:linear-gradient(transparent,var(--sheet) 85%);z-index:2}
 /* в набег его карточка уже говорит, кто идёт и откуда: второе красное сообщение не нужно */
-.pc.war #feed .raid,.tab.war #feed .raid{display:none}
+.pc.war:not(.fold) #feed .raid,.tab.war:not(.fold) #feed .raid,body.ph.war:not(.fold):not(.open) #feed .raid{display:none}
 
 .card .lock{white-space:pre-line}
 /* почему нельзя: причина читается, хотя кнопка погашена */
 #sb button:disabled:not(.go){opacity:1;background:#38223f!important;color:#b9a4c2}#sb button:disabled:not(.go) :is(b,small,.m){color:inherit;opacity:1}#sb button:disabled .lock{color:#ff9d8f;opacity:1}
 #sb table button.p2 small{color:#f0e3f4!important}
 /* сообщения не ложатся на «К Сердцу рощи» и уровни: на планшете при открытом листе их не больше двух */
-.tab.open:not(.nar):not(.tall):not(.put) #feed button:nth-last-child(n+3):not(.raid):not(.alert){display:none}
+.tab.open:not(.nar):not(.tall):not(.put) #feed>div:nth-last-child(n+3):not(.raid):not(.alert){display:none}
 .ph.war #home{bottom:calc(var(--fh,120px) + 8px + env(safe-area-inset-bottom))}
-.tab.lv2:not(.nar):not(.tall):not(.open):not(.put) #feed button:nth-last-child(n+3):not(.raid):not(.alert){display:none}
+.tab.lv2:not(.nar):not(.tall):not(.open):not(.put) #feed>div:nth-last-child(n+3):not(.raid):not(.alert){display:none}
 body.ph.tall #feed .good.now{display:none}
 #mb button:disabled{opacity:.75}
+/* сообщение: текст ведёт к месту, крестик скрывает */
+#feed>div{display:flex;align-items:stretch;padding:0!important;border-radius:10px;max-width:100%}#feed .tx{flex:1;min-width:0;min-height:0;background:none;text-align:left;padding:7px 0 7px 12px;font-size:15px;line-height:1.25;border-radius:10px 0 0 10px}#feed .cl{flex:0 0 38px;min-height:36px;padding:0;background:none;display:grid;place-items:center;opacity:.8}#feed .cl svg{width:18px;height:18px;fill:none}.tab #feed .cl,.ph #feed .cl{flex-basis:44px;min-height:40px}@media(hover:hover){#feed .cl:hover{opacity:1;background:rgba(255,255,255,.14)}}
+body.put #feed .tx,body.put #feed .cl{pointer-events:none}
+/* без цели и набега кнопка «свернуть» стоит на первой плашке */
+.pf #plq button:first-child{padding-right:48px}
+.fold #fold.foe{width:auto;padding:0 16px;background:#8f2438;color:var(--ink);font-size:17px}.fold #fold.sos:after{background:#ff9d8f}
+.ph.run:not(.war):not(.fold) #fold{background:var(--bg);border-radius:24px}

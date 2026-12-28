@@ -50,7 +50,7 @@
   const fill = () => { let n = 0, k = next(); while (n < 14 && few()) { k = next(); const b = bed(k); if (!b || !plot(b.x, b.y, k)) break; n++; } return [n, k]; };
   /* колос, который не успели посеять, до весны уступает место ягодам */
   const fallow = m => {
-    if (m === 3) { let n = 0; for (const c of G.crop) if (c && c.k === 'grain' && c.g < 0) { c.k = 'berry'; c.was = 'grain'; n++; } if (n) say(`Колос сеять поздно. Пустых клеток под ягоды: ${n}. Весной вернётся колос.`); }
+    if (m === 3) { let n = 0; for (const c of G.crop) if (c && c.k === 'grain' && c.g < 0) { c.k = 'berry'; c.was = 'grain'; n++; } if (n) say(`Колос сеять поздно. Пустых клеток отдано ягодам: ${n}. Весной там снова будет колос.`); }
     if (m === 1 || m === 2) for (const c of G.crop) if (c && c.was && c.g < 0) { c.k = c.was; delete c.was; }
   };
 
@@ -58,7 +58,7 @@
   const guest = () => {
     if (MODS.ring.on('mist')) return 'дорогу скрывает Кольцо Тумана';
     const n = mouths(), m = foodMonths() * MODS.garden.open() * n / (n + 1), f = fed(), t = toSpring(); if (beds() <= G.elves.length) return 'нужно свободное место для сна'; if (m < t) return `нужен запас еды ${t > 3 ? 'до весны, месяцев: ' + t : 'на 3 месяца'}`;
-    return m < 9 && f < (n + 1) * .95 ? `сад прокормит ${Math.floor(f)}, нужно ${Math.ceil(n + 1)}` : '';
+    return m < 9 && f < (n + 1) * .95 ? `сад прокормит ${Math.floor(f)} из ${Math.ceil(n + 1)} ${Math.ceil(n + 1) % 10 === 1 && Math.ceil(n + 1) % 100 !== 11 ? 'эльфа' : 'эльфов'}` : '';
   };
   MODS.wild = {
     clear2, t: { fed, fill, cold, toSpring }, guest, short, mouths,
@@ -72,7 +72,7 @@
       G.memo = `Роща голодала, и лес помог. Еда: +${n}. Ягоды и грибы почти поспели.`;
     },
     month(m) {
-      fallow(m); const f = fed(), n = mouths(); if ((m === 1 || m === 2 && G.crop.some(c => c) || m === 4) && G.t > DAY && (f < n * .9 || thin())) say(`${f < n * .9 ? `Сад прокормит ${f === cold() ? 'зимой ' : ''}эльфов: ${Math.floor(f)} из ${Math.ceil(n)}` : 'До осени не хватит ягод'}. Откройте «Сажать» и нажмите «Досадить нужное».`, 'warn');
+      fallow(m); const f = fed(), n = mouths(); if ((m === 1 || m === 2 && G.crop.some(c => c) || m === 4) && G.t > DAY && (f < n * .9 || thin())) say(`${f < n * .9 ? `${f === cold() ? 'Зимой сад' : 'Сад'} ${Math.floor(f) ? `прокормит только ${Math.floor(f)} из ${Math.ceil(n)} ${Math.ceil(n) % 10 === 1 && Math.ceil(n) % 100 !== 11 ? 'эльфа' : 'эльфов'}` : 'никого не прокормит'}` : 'До осени не хватит ягод'}. Откройте «Сажать» и нажмите «Посадить недостающее».`, 'warn');
       if (m === 9 && G.food > foodCap() * 1.25) say(`Урожай не помещается: ${Math.round(G.food)} еды, места на ${foodCap()}. Лишнее портится в несколько раз быстрее. Нужны полки или погреб.`, 'warn');
       if (m === 10 && short()) say(`${short()}. Посейте грибы, они растут и зимой.${MODS.shop.kit() ? '' : ' С очагом еды хватит дольше.'}`, 'alert');
       G.wp = G.wp.filter(p => canGrow(p.i));
@@ -117,7 +117,7 @@
   MODS.wild.ui = {
     garden() {
       const f = fed(), n = Math.ceil(mouths()), w = f === cold(), ok = f >= n && !thin(), k = next(), ripe = G.crop.filter(c => c && c.g >= 1).length, who = G.elves.filter(e => e.pr.garden > 0 && !e.down).length, now = G.elves.filter(e => e.job && e.job.k === 'reap').length; let bare = 0; for (const c of G.crop) if (c && c.g < 0) bare++;
-      return `<div class="card flat"><h3>Сад прокормит ${w ? 'зимой ' : ''}эльфов: ${Math.floor(f)}, в роще ${n}</h3><small>${ok ? `Грядок хватает на год, если есть кому сеять и убирать.${few() ? ' Новому эльфу нужна ещё грядка.' : ''}` : f >= n ? 'На год хватит, но колос поспеет только осенью, а ягод до неё мало. Кнопка разметит грядки у Сердца рощи.' : `Не хватает грядок: ${Math.max(1, Math.ceil((n - f) * (w ? COLD : EAT) / (9 * (w && k !== 'berry' ? cellCold : cellYear)(k, G.blds[0].x + G.blds[0].y * N) * lush() * MODS.shop.sated())))}. Кнопка разметит их у Сердца рощи с небольшим запасом.${w ? '\nЗимой кормят колос, корень и грибы, ягоды сгниют.' : ''}`}${w && Math.floor(full()) > Math.floor(f) ? `\nС новыми полками и погребом прокормит: ${Math.floor(full())}.` : ''}${bare ? ` Клеток без посева: ${bare}.` : ''}${ripe ? `\nСпелых клеток: ${ripe}, ${who ? `убирают: ${now}` : 'убирать некому'}.` : ''}</small>${who ? '' : '<small class="mi">У всех работа «Сад» на 0. Откройте эльфа, «Умения», и поставьте «Сад» 3.</small>'}${few() ? `<div class="row">${B('fill', 1, `Досадить нужное: ${({ grain: 'колос', berry: 'ягоды', shroom: 'грибы', moon: 'корень' })[k]}${k === 'grain' && thin() ? ' и ягоды' : ''}`, ok ? '' : 'go')}</div>` : ''}</div>`;
+      return `<div class="card flat"><h3>${w ? 'Зимой сад' : 'Сад'} ${f < 1 ? 'никого не прокормит' : `прокормит ${Math.floor(f)} ${Math.floor(f) % 10 === 1 && Math.floor(f) % 100 !== 11 ? 'эльфа' : 'эльфов'}`}${f < 1 ? '' : `, в роще их ${n}`}</h3><small>${ok ? `Грядок хватает на год, если есть кому сеять и убирать.${few() ? ' Новому эльфу нужна ещё грядка.' : ''}` : f >= n ? 'На год хватит, но колос поспеет только осенью, а ягод до неё мало. Кнопка разметит грядки у Сердца рощи.' : `Не хватает грядок: ${Math.max(1, Math.ceil((n - f) * (w ? COLD : EAT) / (9 * (w && k !== 'berry' ? cellCold : cellYear)(k, G.blds[0].x + G.blds[0].y * N) * lush() * MODS.shop.sated())))}. Кнопка разметит их у Сердца рощи с небольшим запасом.${w ? '\nЗимой кормят колос, корень и грибы, ягоды сгниют.' : ''}`}${w && Math.floor(full()) > Math.floor(f) ? `\nС новыми полками и погребом прокормит: ${Math.floor(full())}.` : ''}${bare ? ` Клеток без посева: ${bare}.` : ''}${ripe ? `\nСпелых клеток: ${ripe}, ${who ? `убирают: ${now}` : 'убирать некому'}.` : ''}</small>${who ? '' : '<small class="mi">У всех работа «Сад» на 0. Откройте эльфа, «Умения», и поставьте «Сад» 3.</small>'}${few() ? `<div class="row">${B('fill', 1, `Посадить недостающее: ${({ grain: 'колос', berry: 'ягоды', shroom: 'грибы', moon: 'корень' })[k]}${k === 'grain' && thin() ? ' и ягоды' : ''}`, ok ? '' : 'go')}</div>` : ''}</div>`;
     },
     plant() {
       const r = G.wp.filter(ripe), w = r.filter(p => p.want).length, sum = r.reduce((a, p) => a + KIND[p.k].y, 0);

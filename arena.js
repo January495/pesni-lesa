@@ -33,7 +33,7 @@
   const deal = z => z.md === 'deal' && z.dl > 0;
   const cant = f => {
     const u = get(f); if (!u) return 'Бойца больше нет'; if (f.t === 'e') return u.kid ? 'Детей на арену не пускают' : !fit(u) || u.hp < 60 ? 'Нужны силы: здоровье от 60' : u.ord ? 'Занят вашим приказом' : '';
-    return u.n ? 'Своих на арену не пускают' : u.st === 'run' ? 'В бегах' : deal(u) ? 'Работает по договору, биться не обязан' : u.hurt > G.t ? `Лечится ещё ${daysOf(u.hurt - G.t)}` : u.hg > 1 ? 'Ослаб от голода' : '';
+    return u.n ? 'Своих на арену не выставляют' : u.st === 'run' ? 'В бегах' : deal(u) ? 'Работает по договору, биться не обязан' : u.hurt > G.t ? `Лечится ещё ${daysOf(u.hurt - G.t)}` : u.hg > 1 ? 'Ослаб от голода' : '';
   };
   const wards = () => G.elves.filter(e => !e.kid && !deaf(e) && e.sk.guard >= 4).sort((a, b) => b.sk.guard - a.sk.guard || a.id - b.id).slice(0, 2);
   const roster = () => [...G.capt.filter(z => !z.n).map(z => ({ t: 'c', id: z.id })), ...wards().map(e => ({ t: 'e', id: e.id }))];
@@ -49,7 +49,7 @@
     const v = S().ev = { a: mk(a), b: mk(b), m: m === 'death' ? 'death' : 'yield', st: 'go', w: 0, t: 0, th: roll() * 6, win: '', plot: 0, cry: 0 };
     if (a.t === 'c' && b.t === 'c') { const p = get(a), q = get(b); if (p.will > 60 && q.will > 60 && folk(p) === folk(q) && roll() < PLOT) v.plot = 1; }
     for (const f of [v.a, v.b]) { const u = get(f); u.job = f.t === 'e' ? { k: 'arfight' } : null; u.path = []; u.pd = -1; if (f.t === 'e') { u.zz = 0; u.read = 0; } }
-    const c = mid(A()); say(`Бой на арене: ${nameF(a)} и ${nameF(b)}. Роща идёт смотреть.`, 'good', c.x, c.y); call(); return '';
+    const c = mid(A()); say(`Бой на арене: ${nameF(a)} против ${nameF(b)}. Все идут смотреть.`, 'good', c.x, c.y); call(); return '';
   };
   const BUSY = ['eat', 'sleep', 'rescue', 'douse', 'mend', 'fight', 'flee', 'goto', 'cast', 'lie', 'attack', 'cchase', 'arfight', 'arena'];
   const call = () => { for (const e of G.elves) { if (!fit(e) || e.ord || e.job && BUSY.includes(e.job.k)) continue; e.job = { k: 'arena', w: 0 }; e.path = []; e.pd = -1; e.zz = 0; e.read = 0; } };
@@ -59,7 +59,7 @@
 
   /* ---------- Радость: из чего складывается ---------- */
   const joyOf = (v, near) => {
-    const l = [['Зрелище', 4]], cs = [v.a, v.b].map(get); if (near) l.push(['Равный бой до последнего', 2]); if ([v.a, v.b].some((f, k) => f.t === 'c' && cs[k] && (cs[k].win || 0) >= CROWN)) l.push(['Бился любимец', 1]); if (v.m === 'death') l.push(['Бой насмерть', 1]);
+    const l = [['Зрелище', 4]], cs = [v.a, v.b].map(get); if (near) l.push(['Равный бой до конца', 2]); if ([v.a, v.b].some((f, k) => f.t === 'c' && cs[k] && (cs[k].win || 0) >= CROWN)) l.push(['Бился любимец', 1]); if (v.m === 'death') l.push(['Бой насмерть', 1]);
     if ([v.a, v.b].some((f, k) => f.t === 'c' && cs[k] && cs[k].will <= 10)) l.push(['Сломленный бился вяло', -2]); let s = l.reduce((q, z) => q + z[1], 0); if (S().last > -1e8 && G.t - S().last < FRESH) { l.push(['Недавно уже бились', -s / 2]); s /= 2; } return { v: s, l };
   };
   const kill = z => { G.capt = G.capt.filter(q => q !== z); for (const e of G.elves) if (e.ord && (e.ord.k === 'cwill' || e.ord.k === 'cchase') && e.ord.id === z.id) e.ord = null; G.taint = Math.min(100, G.taint + 1); if (MODS.meat) MODS.meat.body(z); FX.push({ k: 'blood', x: z.x, y: z.y }); };
@@ -132,7 +132,7 @@
       if (at.length < need()) { if (j.T > 40) { t.no = G.t + DAY * .25; return end(); } return true; } j.T = 0; e.singing = 1; learnSk(e, 'sing', dt); t.p = Math.min(1, t.p + voice(e) * dt / LAB); if (t.p < 1) return true;
       t.y = year(); reocc(); FX.push({ k: 'bloom', x: c.x, y: c.y, r: 3 }); say('Арена выросла. Коснитесь её, чтобы выбрать бойцов.', 'good', c.x, c.y); return end();
     },
-    jobn: { arsing: 'поёт арену', arena: 'смотрит бой', arfight: 'бьётся на арене' }
+    jobn: { arsing: 'растит арену', arena: 'смотрит бой', arfight: 'бьётся на арене' }
   };
 
   /* ---------- Рисунок ---------- */
@@ -183,17 +183,17 @@
       if (a === 'put') { if (t) return goSel(C); C.setLv(0); const s = spotFor(C.cam.x, C.cam.y) || spotFor(N / 2, N / 2) || [Math.round(C.cam.x) - 3, Math.round(C.cam.y) - 3]; C.startPut({ m: 'mod', mod: 'arena', w: W, h: W, px: s[0], py: s[1], at: { x: s[0] + R, y: s[1] + R } }); return; }
       if (!t) return; if (a === 'see') return goSel(C); if (a === 'pick') { pickF(f); C.repaint(); return; } if (a === 'send') { tidy(); if (!same(U.a, f) && !same(U.b, f)) pickF(f); return goSel(C); }
       if (a === 'mode') { U.m = v === 'death' ? 'death' : 'yield'; C.repaint(); return; } if (a === 'auto') { S().au = S().au ? 0 : 1; C.repaint(); return; }
-      if (a === 'go') { tidy(); const r = start(U.a, U.b, U.m); if (r) return r; U.a = U.b = null; C.toast('Роща идёт смотреть бой', 'good'); C.repaint(); return; }
-      if (a === 'sing') { const l = G.elves.filter(q => !q.down && !deaf(q) && !(q.job && q.job.k === 'arsing')).sort((p, q) => q.sk.sing - p.sk.sing || p.id - q.id); let n = 0; for (const e of l) { if (choirA().length + n >= need()) break; if (MODS.arena.command(e, { t: 'arena' }) === 'ok') n++; } if (!n) return G.foes.length ? 'Сейчас не до этого' : 'Хор уже полон'; C.toast('Хор идёт петь арену', 'good'); return; }
-      if (a === 'rm') C.sure('Убрать арену?', t.p < 1 ? 'Песня пропадёт.' : 'Корни уйдут в землю. Чтобы вернуть арену, её придётся петь заново.', 'Убрать', () => { take1(); C.open(''); });
+      if (a === 'go') { tidy(); const r = start(U.a, U.b, U.m); if (r) return r; U.a = U.b = null; C.repaint(); return; }
+      if (a === 'sing') { const l = G.elves.filter(q => !q.down && !deaf(q) && !(q.job && q.job.k === 'arsing')).sort((p, q) => q.sk.sing - p.sk.sing || p.id - q.id); let n = 0; for (const e of l) { if (choirA().length + n >= need()) break; if (MODS.arena.command(e, { t: 'arena' }) === 'ok') n++; } if (!n) return G.foes.length ? 'Сейчас не до этого' : 'Хор уже полон'; C.toast('Хор идёт растить арену', 'good'); return; }
+      if (a === 'rm') C.sure('Убрать арену?', t.p < 1 ? 'Песня пропадёт.' : 'Корни уйдут в землю. Чтобы вернуть арену, её придётся выращивать заново.', 'Убрать', () => { take1(); C.open(''); });
     },
     hit(p) { const t = A(); if (!t || [G.elves, G.foes, G.animals, G.capt].some(l => l.some(u => u.y < N && Math.hypot(u.x - p.x, u.y - .5 - p.y) < .6))) return null; const m = mid(t); return Math.hypot(p.x - m.x, p.y - m.y) < 3.4 ? { t: 'arena' } : null; },
     sel(s) {
       const t = A(); if (s.t !== 'arena' || !t) return null; const bar = window.ELF.ctx.bar;
-      if (t.p < 1) return ['Арена', `${bar('Готово', t.p * 100, 100, '#ffe08a')}<p>${t.no > G.t ? 'Хор не собрался. Попробует позже.' : G.foes.length ? 'Ждёт конца набега.' : `Поют: ${choirA().length} из ${need()}.`}</p><div class="row">${btn('sing', '', 'Позвать хор', 'go')}${btn('rm', '', 'Отменить')}</div>`];
+      if (t.p < 1) return ['Арена', `${bar('Готово', t.p * 100, 100, '#ffe08a')}<p>${t.no > G.t ? 'Хор не собрался и попробует позже.' : G.foes.length ? 'Ждёт конца набега.' : `Поют: ${choirA().length} из ${need()}.`}</p><div class="row">${btn('sing', '', 'Позвать хор', 'go')}${btn('rm', '', 'Отменить')}</div>`];
       const v = ev(); if (v) return ['Арена', `<p>${v.st === 'go' ? 'Зрители собираются.' : v.st === 'end' ? `Победа: ${nameF(v[v.win])}.` : v.m === 'death' ? 'Бой насмерть.' : 'Бой до сдачи.'}\nЗрителей: ${crowd().length}.</p>${[v.a, v.b].map((f, k) => bar(nameF(f), f.hp, 100, FLAG[k])).join('')}`];
       tidy(); const l = roster(), el = [U.a, U.b].some(f => f && f.t === 'e'), n = noFight(), r = n || noFight(U.a, U.b, U.m), two = [U.a, U.b].every(f => f && f.t === 'c');
-      return ['Арена', `<p>${INFO}</p>${last()}<h3>Бойцы</h3>${l.length ? l.map(row).join('') : ''}${G.capt.some(z => !z.n) ? '' : '<small class="lock">Пленников нет. Их берут в набегах, включив «Брать живыми».</small>'}<h3 style="margin-top:10px">Условие</h3><div class="row">${btn('mode', 'yield', 'До сдачи', U.m === 'yield' ? 'sel' : '')}${btn('mode', 'death', 'Насмерть', U.m === 'death' ? 'sel' : '')}</div><p>${U.m === 'yield' ? `Проигравший лечится 2 месяца.\nЗлость его народа: +1.` : `Проигравший пленник погибает, его разделают на мясо.${el ? ' Эльф только сдаётся.' : ''}\nНастроение зрителей: ещё +1.\n«Чистая душа» и «Друг зверей»: −5.\nСкверна: +1.\nЗлость его народа: +6.`}${two && U.m && get(U.a).will > 60 && get(U.b).will > 60 && folk(get(U.a)) === folk(get(U.b)) ? '\nОба упрямы и одного народа: могут сговориться и напасть.' : ''}</p><div class="row">${btn('go', '', 'Начать бой', 'go', r)}</div>${r ? `<small class="lock">${r}.</small>` : ''}<div class="card flat"><h3>Раз в полгода сами</h3><small>Роща сама выставит двух пленников с близкой силой, до сдачи.</small><div class="row">${btn('auto', '', S().au ? 'Устраивают сами: да' : 'Устраивают сами: нет', S().au ? 'sel' : '')}</div></div><details><summary>Как это работает</summary><p>Зрелище: +4.\nРавный бой до последнего: +2.\nБился любимец, 3 победы и больше: +1.\nСломленный боец, воля до 10: −2.\nПрошлый бой меньше полугода назад: радость вдвое меньше.\nУгадал победителя: +1.\nЖестокосердный: +2.\nПобедитель: воля +10. Проигравший: воля −10.</p></details><div class="row">${btn('rm', '', 'Убрать арену')}</div>`];
+      return ['Арена', `<p>${INFO}</p>${last()}<h3>Бойцы</h3>${l.length ? l.map(row).join('') : ''}${G.capt.some(z => !z.n) ? '' : '<small class="lock">Пленников нет. Их берут в набегах, включив «Брать живыми».</small>'}<h3 style="margin-top:10px">Условие</h3><div class="row">${btn('mode', 'yield', 'До сдачи', U.m === 'yield' ? 'sel' : '')}${btn('mode', 'death', 'Насмерть', U.m === 'death' ? 'sel' : '')}</div><p>${U.m === 'yield' ? `Проигравший лечится 2 месяца.\nЗлость его народа: +1.` : `Проигравший пленник погибает, его разделают на мясо.${el ? ' Эльф только сдаётся.' : ''}\nНастроение зрителей: ещё +1.\n«Чистая душа» и «Друг зверей»: −5.\nСкверна: +1.\nЗлость его народа: +6.`}${two && U.m && get(U.a).will > 60 && get(U.b).will > 60 && folk(get(U.a)) === folk(get(U.b)) ? '\nОба упрямы и одного народа: могут сговориться и напасть.' : ''}</p><div class="row">${btn('go', '', 'Начать бой', 'go', r)}</div>${r ? `<small class="lock">${r}.</small>` : ''}<div class="card flat"><h3>Бои без приказа</h3><small>Раз в полгода роща сама выставит двух пленников, близких по силе. Бой до сдачи.</small><div class="row">${btn('auto', '', S().au ? 'Бои без приказа: да' : 'Бои без приказа: нет', S().au ? 'sel' : '')}</div></div><details><summary>Как это работает</summary><p>Зрелище: +4.\nРавный бой до конца: +2.\nБился любимец, 3 победы и больше: +1.\nСломленный боец, воля до 10: −2.\nПрошлый бой меньше полугода назад: радость вдвое меньше.\nКто угадал победителя: +1.\nЖестокосердным: +2.\nПобедитель: воля +10. Проигравший: воля −10.</p></details><div class="row">${btn('rm', '', 'Убрать арену')}</div>`];
     },
     putInfo(p) { const e = no(p.x, p.y, 1); return e ? { bad: e, t: 'Арена', d: `${e}.` } : { bad: '', t: 'Арена', d: `Вырастить здесь? Хор: ${need()}. Труд: ${labour(LAB / UNIT)}.` }; },
     confirm(p, C) { const e = put1(p.x, p.y); if (e) { C.toast(e, 'bad'); return false; } C.note(294, .4, .06); C.toast('Место для арены намечено. Хор придёт сам.', 'good'); return true; },

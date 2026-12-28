@@ -20,7 +20,7 @@
   function writing(dt) {
     const q = L().wr; if (!q) return; if (!libs().length) { L().wr = null; G.know += PRICE; say(`Древа знаний больше нет, свиток не дописан. Знания: +${PRICE}.`, 'warn'); return; }
     let e = elf(q.e); if (!e) { const z = scribe(); if (!z) return; q.e = z.id; e = z; say(`Свиток дописывает ${z.n}.`, '', z.x, z.y); }
-    if (G.foes.length || e.down || e.idle > G.t) return; q.p += dt; if (q.p < DAY) return; L().wr = null; L().sc++; say(`Свиток готов. На полке: ${L().sc} из ${shelf()}. Урок даёт карточка эльфа, вкладка «Умения».`, 'good', e.x, e.y);
+    if (G.foes.length || e.down || e.idle > G.t) return; q.p += dt; if (q.p < DAY) return; L().wr = null; L().sc++; say(`Свиток готов. На полке: ${L().sc} из ${shelf()}. Урок по нему: карточка эльфа, вкладка «Умения».`, 'good', e.x, e.y);
   }
   /* ребёнку учёбу по свитку дают только до 5: в 18 лет к главному делу прибавится 2, а с 8 открываются чары */
   const lesson = id => L().les.find(q => q.id === id), kidOf = id => byId(G.kids || [], id), topOf = (z, w) => z.sk ? LCAP : w === 'study' ? 5 : LCAP, lvl = (z, w) => z.sk ? z.sk[w] : z.ls[w] || 2;
@@ -72,11 +72,11 @@
   const order = k => { if (!DC()[k]) return 'Такого указа нет'; const no = ordNo(k); if (no) return no; const c = MODS.calling.chief(), q = DC()[k], a = alien(k); G.mana -= ORD; G.decY = year(); G.decL = k; q.f(); if (a) feel(c, 'Наказ не по нраву', -3, 6); say(`Наказ исполнен: ${low(q.t)}.${a ? ` ${c.n} хмурится: настроение −3 на полгода.` : ''}`, 'good', c.x, c.y); return ''; };
 
   /* ---------- lore5: песнь прожитого ---------- */
-  const SONG = 60, singNo = e => { const d = deaf(e); return d || (L().sy === year() ? 'В этом году уже пели' : e.ord && e.ord.k === 'lo_song' || G.elves.some(q => q.ord && q.ord.k === 'lo_song') ? 'Хор уже собирается' : e.wy < 20 ? 'Вёсны ещё не наскучили' : G.foes.length ? 'Сначала прогоните чужаков' : G.elves.length < 3 ? 'Нужны хотя бы трое' : G.mana < SONG ? `Нужно маны: ${SONG}, есть ${G.mana | 0}` : ''); };
+  const SONG = 60, singNo = e => { const d = deaf(e); return d || (L().sy === year() ? 'В этом году уже пели' : e.ord && e.ord.k === 'lo_song' || G.elves.some(q => q.ord && q.ord.k === 'lo_song') ? 'Хор уже собирается' : e.wy < 20 ? 'Усталости от веков пока почти нет' : G.foes.length ? 'Сначала прогоните чужаков' : G.elves.length < 3 ? 'Нужны хотя бы трое эльфов' : G.mana < SONG ? `Нужно маны: ${SONG}, есть ${G.mana | 0}` : ''); };
   const FREE = ['wander', 'gaze', 'chat', 'study', 'look', 'carve', 'tend', 'eve'], singTo = e => { const no = singNo(e); if (no) return no; give(e, { k: 'lo_song' }); for (const q of G.elves) if (q !== e && !q.ord && !deaf(q) && (!q.job || FREE.includes(q.job.k))) q.job = { k: 'lo_ch', id: e.id, t: 45 }; return ''; };
   function sungTo(e) {
     G.mana -= SONG; L().sy = year(); e.wy = Math.max(0, e.wy - 20); think('Пели о прожитом', 2, 3); const s = G.spark; if (s && s.wy === e.id && e.wy < 80 && s.q) s.q = s.q.filter(q => q.k !== 'sparkweary');
-    const did = [e.sg ? `спето домов: ${e.sg}` : '', e.kl ? `побед в бою: ${e.kl}` : ''].filter(Boolean).join(', '); FX.push({ k: 'bloom', x: e.x, y: e.y, r: 3 });
+    const did = [e.sg ? `выращено домов: ${e.sg}` : '', e.kl ? `побед в бою: ${e.kl}` : ''].filter(Boolean).join(', '); FX.push({ k: 'bloom', x: e.x, y: e.y, r: 3 });
     say(`Хор спел прожитое. ${e.n}: усталость веков −20, теперь ${Math.round(e.wy)}. Настроение всех: +2 на 3 месяца.`, 'good', e.x, e.y); rec(3, `В ${year()} году хор пел о прожитом. ${e.n}, возраст ${e.age}${did ? `, ${did}` : ''}.`);
   }
 
@@ -118,7 +118,7 @@
   /* закрытые двери: дело в дереве */
   const WM = 120, WA = 5, MIN = 15, LEARN = DAY * 3, woven = w => L().wv.find(q => q.w === w), aimOf = q => Math.max(1, Math.floor(q.v) - 4);
   const treeNo = i => { const t = i != null && G.tree[i]; return !t || t.o ? 'Коснитесь взрослого дерева' : t.g < 1 ? 'Дерево ещё молодое' : t.wv ? 'В этом дереве уже есть дело' : t.anc || t.mem || t.lf || t.rare || t.gd ? 'Это особое дерево, его не трогают' : t.br || t.or || t.vt || t.f || occ[i] || WK[i] ? 'Это дерево занято' : ''; };
-  const weaveNo = (e, w) => { const d = deaf(e), q = woven(w); return d || (e.sk[w] < MIN ? `Нужен навык ${MIN}, сейчас ${e.sk[w] | 0}` : q && !q.lost ? `Это дело уже в дереве, мастер ${q.n}` : q && q.h ? `Дело перенимает ${q.h.n}, подождите` : e.ord && e.ord.k === 'lo_wv' ? `${e.n} уже идёт к дереву` : G.foes.length ? 'Сначала прогоните чужаков' : manaCap() < WM ? `Мест для маны ${manaCap() | 0}, нужно ${WM}. Поможет Круг песен` : G.mana < WM ? `Нужно маны: ${WM}, есть ${G.mana | 0}` : amber() < WA ? `Нужно янтаря: ${WA}, есть ${amber()}` : ''); };
+  const weaveNo = (e, w) => { const d = deaf(e), q = woven(w); return d || (e.sk[w] < MIN ? `Нужен навык ${MIN}, сейчас ${e.sk[w] | 0}` : q && !q.lost ? `Это дело уже в дереве, мастер ${q.n}` : q && q.h ? `Дело перенимает ${q.h.n}, подождите` : e.ord && e.ord.k === 'lo_wv' ? `${e.n} уже идёт к дереву` : G.foes.length ? 'Сначала прогоните чужаков' : manaCap() < WM ? `Запас маны только до ${manaCap() | 0}, нужно ${WM}. Поможет Круг песен` : G.mana < WM ? `Нужно маны: ${WM}, есть ${G.mana | 0}` : amber() < WA ? `Нужно янтаря: ${WA}, есть ${amber()}` : ''); };
   const weave = (e, w, i) => !e ? 'Эльфа уже нет' : weaveNo(e, w) || treeNo(i) || give(e, { k: 'lo_wv', w, ti: i });
   const untie = q => { const t = G.tree[q.i]; if (t && t.wv === q.w) { delete t.wv; delete t.mem; } L().wv = L().wv.filter(z => z !== q); };
   function wove(e, w, i) {
@@ -200,7 +200,7 @@
     return l + card('Вплести дело в дерево', `<small>Дерево сбережёт навык, если мастера не станет.\nЦена: ${WM} маны и ${WA} янтаря.\nПреемник: навык мастера минус 4.\nДеревьев: одно на дело.</small>${ws.map(w => { const no = weaveNo(e, w); return `<div class="row">${B('weave', e.id + ':' + w, `${WORK[w]}: ${e.sk[w] | 0}, выбрать дерево`, 'go', no)}</div>${why(no)}`; }).join('')}`);
   };
   const WHERE = { 1: 'карточка Древа знаний, урок в карточке эльфа, вкладка «Умения»', 2: 'карточка мастера с навыком от 12, вкладка «Умения»', 3: '«Гости и соседи», пока гостей нет', 4: '«Дела и призвания», под карточкой главы', 5: 'карточка уставшего эльфа, вкладка «Сейчас»' };
-  const sideH = () => { const s = L() && L().side; return !s ? '' : `Двери рощи ${s.k === 'open' ? 'открыты' : 'закрыты'} с ${s.y} года, навсегда.${s.o && s.s && s.o !== s.s ? `\nЗа открытые: ${s.o}.\nЗа закрытые: ${s.s}.` : ''}`; };
+  const sideH = () => { const s = L() && L().side; return !s ? '' : `Двери рощи ${s.k === 'open' ? 'открыты' : 'закрыты'} с ${s.y}-го года, навсегда.${s.o && s.s && s.o !== s.s ? `\nЗа открытые: ${s.o}.\nЗа закрытые: ${s.s}.` : ''}`; };
   MODS.lore.ui = {
     elf: e => weaveH(e) + circleH(e) + read(e),
     more(s) { const k = s.t === 'kid' && kidOf(s.id); return k && !k.aw && MODS.kids.t.age(k) >= 5 ? read(k) : ''; },
@@ -212,12 +212,12 @@
     /* экран «Гости и соседи»: зов, пока гостей нет, и учёный, пока они стоят */
     guests() {
       const c = G.tr.car; let h = '';
-      if (kn(3) && !c) { const q = L().cl, no = callNo(''); h += card('Позвать обоз', q ? `<small>Весть ушла. ${T().CAR[q.k].n} придут ${G.t >= q.t ? 'как только откроется дорога' : `через ${mon(q.t - G.t)}`}.</small>` : `<small>Роща шлёт янтарь с вестью и сама выбирает, кого ждать.\nЦена: ${CALL} янтаря, есть ${amber()}.\nПридут: через 1 или 2 месяца.\nЗвать можно: раз в год.</small>${why(no)}<div class="row two">${C4.map(k => { const z = callNo(k), r = T().relOf(fOf(k)); return B('call', k, `${T().CAR[k].n}<small>${!no && z ? z : `отношение ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}`}</small>`, '', z); }).join('')}</div>`); }
+      if (kn(3) && !c) { const q = L().cl, no = callNo(''); h += card('Позвать обоз', q ? `<small>Весть ушла. ${T().CAR[q.k].n} придут${G.t >= q.t ? ', как только откроется дорога' : ` через ${mon(q.t - G.t)}`}.</small>` : `<small>Роща шлёт янтарь с вестью и сама выбирает, кого ждать.\nЦена: ${CALL} янтаря, есть ${amber()}.\nПридут: через 1 или 2 месяца.\nЗвать можно: раз в год.</small>${why(no)}<div class="row two">${C4.map(k => { const z = callNo(k), r = T().relOf(fOf(k)); return B('call', k, `${T().CAR[k].n}<small>${!no && z ? z : `отношение ${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}`}</small>`, '', z); }).join('')}</div>`); }
       if (isOpen() && c && c.st === 'stay') { const no = keepNo(); h += card('Оставить учёного', `<small>Один из гостей останется у Древа знаний на год.\nЦена: ${GOLD} янтаря, есть ${amber()}.\nУчит: как эльф с учёбой ${GSK}, занимает одно место.\nОставит: 2 свитка и отношение +8.\nЕст: 5 еды в месяц.\nНастроение гордых эльфов: −2.</small><div class="row">${B('keep', 1, 'Оставить на год', 'go', no)}</div>${why(no)}`); } return h;
     },
     gift: f => { if (!kn(1)) return ''; const no = dayNo(f); return `<div class="row">${B('send', f, `Дар: свиток<small>${no || `отношение +8, раз в 6 месяцев, на полке ${L().sc}`}</small>`, '', no)}</div>`; },
     order() {
-      if (!kn(4)) return ''; const no = ordNo(''); return card('Дать наказ главе', `<small>Круг сам выбирает указ года, вместо указа главы.\nЦена: ${ORD} маны, есть ${G.mana | 0}.\nНаказ не по нраву: настроение главы −3 на полгода.</small>${why(no)}${no ? '' : fold('Выбрать указ', Object.keys(DC()).map(k => { const q = DC()[k], z = ordNo(k); return `<button class="card flat" style="background:var(--p3);margin:4px 0;width:100%" data-m="lore" data-a="order" data-v="${k}" ${z ? 'disabled' : ''}><h3>${q.t}</h3><small>${q.d}</small>${alien(k) ? '<b class="fx mi">Главе не по нраву.</b>' : ''}${why(z)}</button>`; }).join(''))}`);
+      if (!kn(4)) return ''; const no = ordNo(''); return card('Дать наказ главе', `<small>Круг сам выбирает указ года вместо главы.\nЦена: ${ORD} маны, есть ${G.mana | 0}.\nНаказ не по нраву: настроение главы −3 на полгода.</small>${why(no)}${no ? '' : fold('Выбрать указ', Object.keys(DC()).map(k => { const q = DC()[k], z = ordNo(k); return `<button class="card flat" style="background:var(--p3);margin:4px 0;width:100%" data-m="lore" data-a="order" data-v="${k}" ${z ? 'disabled' : ''}><h3>${q.t}</h3><small>${q.d}</small>${alien(k) ? '<b class="fx mi">Главе не по нраву.</b>' : ''}${why(z)}</button>`; }).join(''))}`);
     },
     tree(i, t) {
       const q = t.wv && L().wv.find(z => z.i === i); if (!q) return ''; let h = `<small>Дело: ${wn(q.w)}.\nМастер: ${q.n}, навык ${q.v | 0}.\nПреемник получит: ${aimOf(q)}.</small>`;
@@ -225,7 +225,7 @@
       else { const l = heirs(q).slice(0, 8); h += `<h3 class="rh">Назвать преемника</h3>${l.length ? l.map(e => `<button class="rel" data-m="lore" data-a="heir" data-v="${i}:${e.id}"><span>${e.n}<small>учится 3 месяца, дел не бросает</small></span><b>${e.sk[q.w] | 0}, станет ${aimOf(q)}</b></button>`).join('') : why('Все в роще умеют не меньше')}`; } return card('Дело в дереве', h);
     },
     /* в карточке узла: где искать действие и чем кончился спор */
-    node: (b, l) => b !== 'lore' || !kn(l) ? '' : l < 6 ? `<small>Где: ${WHERE[l]}.</small>` : `<small>${sideH() || 'Спор начнётся, как только роще будет не до врагов и других вопросов.'}${isOpen() ? '\nГде: «Гости и соседи», пока стоит обоз.' : isShut() ? '\nГде: карточка мастера, вкладка «Умения».' : ''}</small>`,
+    node: (b, l) => b !== 'lore' || !kn(l) ? '' : l < 6 ? `<small>Где: ${WHERE[l]}.</small>` : `<small>${sideH() || 'Спор начнётся, как только уйдут враги и решатся другие вопросы.'}${isOpen() ? '\nГде: «Гости и соседи», пока стоит обоз.' : isShut() ? '\nГде: карточка мастера, вкладка «Умения».' : ''}</small>`,
     log: () => L() && L().side ? `<div class="card flat"><h3>Спор о дверях</h3><small>${sideH()}</small></div>` : '',
     hit(p) { const g = L() && L().g; return g && Math.hypot(g.x - p.x, g.y - .6 - p.y) < .8 ? { t: 'losage', id: g.id } : null; },
     sel(s) { const g = s.t === 'losage' && L().g; return g && g.id === s.id ? [g.n, `<p>${cap1(GW[g.k])}. ${g.st === 'out' ? 'Уходит домой.' : 'Живёт у Древа знаний и всё записывает.'}</p>${g.st === 'out' ? '' : `<p>Уйдёт: через ${mon(g.u - G.t)}.\nУчит: как эльф с учёбой ${GSK}.\nЕст: 5 еды в месяц.\nПеред уходом: свиток и отношение +8.</p>`}`] : null; },
@@ -246,5 +246,5 @@
     putDraw(c, p, mark) { if (p.i != null) treeNo(p.i) ? mark(p.i % N, p.i / N | 0, 'rgba(255,91,77,.45)', '#ff5b4d') : mark(p.i % N, p.i / N | 0, 'rgba(255,224,138,.6)', '#ffe08a'); }
   };
   /* песнь прожитого стоит во вкладке «Сейчас», рядом со строкой усталости: у модуля одна вкладка, поэтому второй */
-  MODS.loresong = { ui: { elf(e) { if (!kn(5) || !(e.wy >= 20)) return ''; const no = singNo(e); return card('Песнь прожитого', `<small>Хор споёт эльфу его жизнь.\nУсталость веков: ${Math.round(e.wy)}, станет ${Math.max(0, Math.round(e.wy - 20))}.\nНастроение всех: +2 на 3 месяца.\nЦена: ${SONG} маны, раз в год на рощу.</small><div class="row">${B('song', e.id, 'Спеть прожитое', 'go', no)}</div>${why(no)}`); } } };
+  MODS.loresong = { ui: { elf(e) { if (!kn(5) || !(e.wy >= 20)) return ''; const no = singNo(e); return card('Песнь прожитого', `<small>Хор споёт эльфу его жизнь.\nУсталость веков: ${Math.round(e.wy)}, станет ${Math.max(0, Math.round(e.wy - 20))}.\nНастроение всех: +2 на 3 месяца.\nЦена: ${SONG} маны, раз в год на рощу.</small><div class="row">${B('song', e.id, 'Спеть эльфу', 'go', no)}</div>${why(no)}`); } } };
 }

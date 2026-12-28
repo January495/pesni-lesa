@@ -5,11 +5,11 @@
   const S = () => G.sh, low = t => t[0].toLowerCase() + t.slice(1), has1 = n => has(['rune', n]);
   const R = {
     firm: { n: 'Руна крепости', d: 'Знак держит нить и ремень.', l: ['Служит: вдвое дольше.'], weak: 'Для одежды, людских, гоблинских и орочьих вещей.', mana: 10, amber: 1, work: 20, p: 30, lv: 1 },
-    warm: { n: 'Руна тепла', d: 'Плащ греет, даже если снят с мороза.', l: ['Настроение зимой: +2 сверх плаща.', 'Настроение в другие месяцы: +1.'], weak: 'Только для плаща.', mana: 15, amber: 1, work: 24, p: 36, lv: 3 },
+    warm: { n: 'Руна тепла', d: 'Плащ греет, даже если его внесли с мороза.', l: ['Настроение зимой: +2 сверх плаща.', 'Настроение в другие месяцы: +1.'], weak: 'Только для плаща.', mana: 15, amber: 1, work: 24, p: 36, lv: 3 },
     ever: { n: 'Вечная руна', d: 'Время обходит этот плащ стороной.', l: ['Плащ: не изнашивается, раны его не рвут.', 'Прочность: сразу 100.'], weak: 'Только для ладного и дивного плаща.', mana: 40, amber: 3, work: 40, p: 95, lv: 3 }
   };
   Object.assign(R, {
-    hand: { n: 'Руна мастера', d: 'Рука сама находит верное движение.', l: ['Лучшее умение эльфа: на 10% быстрее.'] }, step: { n: 'Руна шага', d: 'Ноги идут легко.', l: ['Ходьба: +10%, на дорожке складывается.'] },
+    hand: { n: 'Руна мастера', d: 'Рука сама находит верное движение.', l: ['Лучшее умение эльфа: на 10% быстрее.'] }, step: { n: 'Руна шага', d: 'Ноги идут легко.', l: ['Ходьба: +10%, прибавка от дорожки остаётся.'] },
     mend: { n: 'Руна целителя', d: 'Янтарь держит тепло у раны.', l: ['Здоровье восстанавливается вдвое быстрее.'] }, calm: { n: 'Руна тихого сердца', d: 'Боль остаётся, но не кричит.', l: ['Горе и обиды: вдвое слабее.'] }
   });
   for (const k of ['hand', 'step', 'mend', 'calm']) Object.assign(R[k], { weak: 'Для кольца и венца. На венце ещё: настроение всех +1.', mana: 15, amber: 1, work: 20, p: 20, lv: 5, jew: 1 });
@@ -56,7 +56,7 @@
     if (S().rq.length) h += `<div class="card flat"><h3>Заказано: ${S().rq.length}</h3>${S().rq.map(q => { const z = get(q); return `<div class="th"><span>${nm(q.t, z)}<small>${low(R[q.rn].n)}${lackT(q.rn) ? `. ${lackT(q.rn)}` : ''}</small></span>${B('un', q.t + ':' + q.id, 'Отменить')}</div>`; }).join('')}</div>`;
     if (z) { const l = ks.filter(k => !unfit(it, z, k) && z.rn !== k); h += `<div class="card flat"><h3>${nm(it, z)}</h3><small>${sub(it, z)}.\nВыберите руну ниже. На вещи одна руна.</small><div class="row">${B('item', '', 'Другая вещь')}</div></div>${l.map(k => pick === k ? full(k, '', B('set', `${it}:${z.id}:${k}`, 'Нанести', 'go', !T)) : tag(k)).join('') || '<p>Подходящих рун роща пока не знает. Изучите их в меню «Древо».</p>'}`; return h; }
     for (const [w, t] of [[0, 'Для одежды и трофеев'], [1, 'Для лука и клинка'], [2, 'Для колец и венца']]) { const l = ks.filter(k => (R[k].war ? 1 : R[k].jew ? 2 : 0) === w); if (!l.length) continue; h += `<h3 class="rh">${t}</h3>`; for (const k of l) { if (pick !== k) { h += tag(k); continue; } const a = all().filter(([t, z]) => !unfit(t, z, k) && z.rn !== k && !inQ(t, z.id)).sort((p, q) => !!q[1].e - !!p[1].e || (q[1].q || 0) - (p[1].q || 0)); h += full(k, !a.length ? none(k) : !T ? '<span class="lock">Сначала рунный стол, кнопка выше.</span>' : a.slice(0, 24).map(q => row(...q, k)).join('')); } }
-    if (ks.includes('firm')) h += `<div class="card flat"><h3>Наносить самим</h3><small>На надетую одежду, если останется 40 маны и 3 янтаря.${MODS.ring.saving() ? '\nСейчас янтарь копят на великое кольцо.' : ''}</small><div class="row">${[['', 'Ничего'], ['firm', 'Крепость'], ...know('warm') ? [['warm', 'Тепло']] : []].map(([k, t]) => B('auto', k, t, (S().ra || '') === k ? 'sel' : '')).join('')}</div></div>`;
+    if (ks.includes('firm')) h += `<div class="card flat"><h3>Наносить без приказа</h3><small>На надетую одежду, если останется 40 маны и 3 янтаря.${MODS.ring.saving() ? '\nСейчас янтарь копят на великое кольцо.' : ''}</small><div class="row">${[['', 'Ничего'], ['firm', 'Крепость'], ...know('warm') ? [['warm', 'Тепло']] : []].map(([k, t]) => B('auto', k, t, (S().ra || '') === k ? 'sel' : '')).join('')}</div></div>`;
     const more = !has1(2) ? 'Руны стихий' : !has1(3) ? 'Руны одежды' : !has1(4) ? 'Тайные руны' : !has1(5) ? 'Руны украшений' : ''; if (more) h += `<p>Дальше в меню «Древо»: ${more}.</p>`; return h;
   }
   /* строка руны и кнопка на карточке вещи */
@@ -78,7 +78,7 @@
     ui: { act(a, v, C) {
       const [t, id, k] = String(v).split(':');
       if (a === 'who') { give1 = give1 === +v ? 0 : +v; return; } /* снятое лежит впрок: kp не даёт раздать его снова само */
-      if (a === 'off') { const q = S().jew.find(z => z.id === +v), e = q && byId(G.elves, q.e); if (!e) return; q.e = 0; q.kp = 1; C.toast(`${jn(q)}: лежит впрок. ${e.n}: снято`, 'good'); return; }
+      if (a === 'off') { const q = S().jew.find(z => z.id === +v), e = q && byId(G.elves, q.e); if (!e) return; q.e = 0; q.kp = 1; C.toast(`${jn(q)} лежит впрок, ${e.n} его больше не носит`, 'good'); return; }
       if (a === 'put') { const q = S().jew.find(z => z.id === +t), e = byId(G.elves, +id); if (q && e) { putJ(q, e); give1 = 0; C.toast(`${e.n}: ${low(jn(q))}`, 'good'); } return; }
       if (a === 'pick') { pick = pick === v ? '' : v; return; } if (a === 'item') { item = v; return; } if (a === 'auto') { S().ra = v; auto(); return; } if (a === 'un') { S().rq = S().rq.filter(q => q.t !== t || q.id !== +id); clean(); return; }
       if (a === 'open') { item = v; pick = ''; C.open('make'); MODS.make.ui.act('tab', 'rune', C); return; }

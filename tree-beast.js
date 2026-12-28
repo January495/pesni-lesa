@@ -38,7 +38,7 @@
     return t.lf ? 'У дерева есть хозяин, он против' : t.br || t.or ? 'Дерево растит вещь, его не отвлекают' : CRN && (t.vt || MODS.crown.over(i)) || t.vt || CPT.has(i) ? 'Это дерево держит помост или нору' : t.f ? 'Дерево горит' : occ[i] ? 'Дерево обещано зданию' : '';
   };
   const dstNo = (i, x, y) => {
-    const j = ix(x, y); if (!inb(x, y)) return 'За краем леса'; const d = Math.hypot(x - X(i), y - Y(i)); if (d > REACH) return `Слишком далеко: ${Math.ceil(d)} клеток, а дойдёт на ${REACH}`;
+    const j = ix(x, y); if (!inb(x, y)) return 'За краем леса'; const d = Math.hypot(x - X(i), y - Y(i)); if (d > REACH) return `Слишком далеко, клеток: ${Math.ceil(d)}. Дерево пройдёт не больше ${REACH}`;
     return !free(j) || (G.bog || []).some(b => b.i === j) || (G.wp || []).some(p => p.i === j) ? 'Место занято' : '';
   };
   const walkNo = j => G.foes.length ? 'Пока в роще чужие, деревья не ходят' : j ? srcNo(j.i) || dstNo(j.i, j.x | 0, j.y | 0) : '';
@@ -60,7 +60,7 @@
   const inR = (l, r, x, y) => r > 1 || x == null ? l : l.filter(i => Math.hypot(X(i) + .5 - x, Y(i) + .5 - y) <= RITUAL.loan.aim[r]);
   RITUAL.loan = {
     n: 'Заёмная весна', b: 'grow', u: 5, at: 5, aim: [7, 11, 46], choir: [3, 6, 10], mana: [80, 140, 220], work: [40, 100, 200], d: ['Круг 7 клеток, грядки созреют сразу. Урожай сада в следующем году: −10%', 'Круг 11 клеток. Урожай в следующем году: −20%', 'Весь сад. Урожай в следующем году: −30%'],
-    no(r, x, y) { const L = TB().loan; return L && L.y >= year() ? `Сад должен до конца года ${L.y}. Второго долга он не возьмёт` : month() === 9 ? 'В 10-м месяце мороз погубит урожай. Спойте после него' : !inR(owes(), r, x, y).length ? 'Здесь нечему зреть: нужны растущие грядки или те, что дали урожай за последний год' : ''; }
+    no(r, x, y) { const L = TB().loan; return L && L.y >= year() ? `Сад в долгу до конца ${L.y}-го года. Второй раз занять нельзя` : month() === 9 ? 'В 10-м месяце мороз погубит урожай. Спойте после него' : !inR(owes(), r, x, y).length ? 'Здесь нечему зреть: нужны растущие грядки или те, что дали урожай за последний год' : ''; }
   };
   const lend = r => {
     const l = inR(owes(), r.r, r.x, r.y); if (!l.length) { addMana(manaOf('loan', r.r) * .7); return say('Заёмной весне нечего было будить. 70% маны вернулось.', 'warn'); }
@@ -83,7 +83,7 @@
   const OFF = [10, 25, 45], ANGER = [10, 20, 35], FLOOR = 10, CALM = YEAR / 2;
   RITUAL.wash = {
     n: 'Чистая вода', b: 'moon', u: 6, at: 6, choir: [3, 6, 10], mana: [60, 110, 180], work: [30, 80, 170], d: OFF.map((v, i) => `Скверна −${v}, но не ниже ${FLOOR}. Злость людей и гоблинов +${ANGER[i]}`),
-    no: () => TB().wash === year() ? 'В этом году воду уже пели' : G.taint <= FLOOR ? `Скверна не выше ${FLOOR}, смывать нечего` : G.ents.some(u => u.s === 'demon' && u.pt) ? 'В роще демон по договору, вода от него уходит' : TB().bl > G.t ? `Кровь ещё не остыла. Вода возьмёт её через ${mon(TB().bl - G.t)}` : ''
+    no: () => TB().wash === year() ? 'В этом году эту песню уже пели' : G.taint <= FLOOR ? `Скверна не выше ${FLOOR}, смывать нечего` : G.ents.some(u => u.s === 'demon' && u.pt) ? 'В роще демон по договору, вода от него уходит' : TB().bl > G.t ? `Кровь ещё не остыла. Вода возьмёт её через ${mon(TB().bl - G.t)}` : ''
   };
   const rinse = r => {
     const no = RITUAL.wash.no(); if (no) { addMana(manaOf('wash', r.r) * .7); return say(`Вода не пришла. ${no}. 70% маны вернулось.`, 'warn'); }
@@ -136,7 +136,7 @@
     rite(r) { if (RITUAL[r.k].vic) TB().bl = G.t + CALM; if (DONE[r.k]) DONE[r.k](r); },
     t: { srcNo, dstNo, postNo, petOf, calls, keep, comeHome, owes, singer },
     ui: {
-      animal(a) { if (!know('beast5') || !fierce(a)) return ''; return `<p>${a.post ? 'Стоит на посту. ' : ''}На посту ждёт чужих и нападает первым.\nЗамечает: за 22 клетки от поста.</p>` + btn('post', a.id, a.post ? 'Сменить пост' : 'Поставить на пост', '', 'go') + (a.post ? btn('free', a.id, 'Снять с поста') : ''); },
+      animal(a) { if (!know('beast5') || !fierce(a)) return ''; return `<p>${a.post ? 'Стоит на посту, ждёт' : 'На посту ждёт'} чужих и нападает первым.\nЗамечает: за 22 клетки от поста.</p>` + btn('post', a.id, a.post ? 'Сменить пост' : 'Поставить на пост', '', 'go') + (a.post ? btn('free', a.id, 'Снять с поста') : ''); },
       tree(i, t) { if (!know('grow5') || t.g < 1 || t.o) return ''; const no = walkNo() || srcNo(i) || (singer(i) ? '' : nobody()); return btn('walk', i, `Перевести на другое место: мана ${WALK}`, no) + (no ? '' : `<small>Далеко: до ${REACH} клеток. Дерево теряет полвека роста.</small>`); },
       plant() { const l = TB().loan, o = []; if (l && l.y === year()) o.push(`Сад отдаёт долг. Урожай до конца года: −${Math.round(l.v * 100)}%.`); else if (l && l.y > year()) o.push(`Сад взял взаймы. Урожай в году ${l.y}: −${Math.round(l.v * 100)}%.`); if (misty()) o.push(`Туман в роще. Рост сада: −50% ещё ${mon(TB().mist - G.t)}`); return o.length ? `<div class="card flat"><small>${o.join('\n')}</small></div>` : ''; },
       /* выбор зверя при сборе похода */

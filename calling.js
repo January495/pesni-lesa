@@ -5,7 +5,7 @@
 {
   const NEED = 6, PRICE = 15, CAP = 14, YEARS = 5, PER = 2, D = DAY / MONTH_DAYS;
   const PATH = {
-    sing: ['Певец-растильщик', 'Певица-растильщица', 'поёт деревьям дома'], garden: ['Садовник', 'Садовница', 'кормит рощу'], beast: ['Зверопевец', 'Зверопевица', 'поёт зверям'],
+    sing: ['Певец-растильщик', 'Певица-растильщица', 'песней растит дома'], garden: ['Садовник', 'Садовница', 'кормит рощу'], beast: ['Зверопевец', 'Зверопевица', 'поёт зверям'],
     study: ['Хранитель знаний', 'Хранительница знаний', 'помнит за всех'], guard: ['Лучник', 'Лучница', 'защищает рощу от чужих'], craft: ['Ветвянщик', 'Ветвянщица', 'растит вещи из ветвей'], art: ['Творец', 'Творец', 'делает образы и песни'], cook: ['Повар', 'Повариха', 'варит обеды для всех']
   };
   /* два пути внутри одного призвания; у старых партий пути нет, его выбирают на карточке без обряда */
@@ -67,7 +67,7 @@
     const again = v.old === e.id; G.head = { id: e.id, n: e.n, f: e.f, b: c.b, t: again && G.head ? G.head.t : G.t, u: G.t + YEAR * YEARS }; const h = ctr(G.blds[0]); FX.push({ k: 'bloom', x: h.x, y: h.y, r: 3 });
     say(again ? `${e.n} снова глава рощи. Следующие выборы через 5 лет.` : `${e.n} теперь глава рощи. Нрав: ${bentN(c.b, 0)}.\n${BENT[c.b].d}`, 'good', e.x, e.y); think('У рощи есть глава', 2, 2);
   }
-  const later = () => { const old = G.vote && G.vote.old && byId(G.elves, G.vote.old); if (old && G.vote.why === 'term') feel(old, 'Меня не переизбрали', -4, 6); G.vote = null; G.head = null; G.headT = G.t + YEAR; say('Роща осталась без главы. Через год спросит снова.', ''); };
+  const later = () => { const old = G.vote && G.vote.old && byId(G.elves, G.vote.old); if (old && G.vote.why === 'term') feel(old, 'Меня не переизбрали', -4, 6); G.vote = null; G.head = null; G.headT = G.t + YEAR; say('Роща осталась без главы. Через год предложит выборы снова.', ''); };
   const dropNo = () => { const c = chief(); return !c ? 'Главы сейчас нет' : G.ask || G.foes.length ? 'Сейчас не до выборов' : G.t - G.head.t < YEAR ? `Сменить можно через ${Math.ceil((G.head.t + YEAR - G.t) / DAY)} мес` : G.elves.length < 2 ? 'Больше некого выбрать' : ''; };
   const fans = () => { const c = chief(); return c ? G.elves.filter(q => q !== c && opin(q, c) >= 25) : []; };
   function depose() { const no = dropNo(); if (no) return no; const c = chief(); for (const q of fans()) feel(q, `Сместили главу: ${c.n}`, -3, 3); G.head = null; election('fired', c.id); return ''; }
@@ -116,7 +116,7 @@
   /* ---------- обряд ---------- */
   const waiting = () => G.elves.filter(q => q.ord && q.ord.k === 'vow').length;
   const sung = () => G.vows && G.vows.s === seas() ? G.vows.n : 0;
-  const headless = () => chief() ? '' : G.head ? 'Глава в чаще. Без него призвание не дать' : G.elves.length < NEED ? `Нужен глава. Его выбирают, когда эльфов ${NEED}` : 'Нужен глава, а его сейчас нет';
+  const headless = () => chief() ? '' : G.head ? 'Глава в чаще. Без него призвание не дать' : G.elves.length < NEED ? `Нужен глава. Его выбирают, когда в роще ${NEED} эльфов` : 'Нужен глава, а его сейчас нет';
   function vowNo(e, w, p) {
     const h = headless() || MODS.years.no('call'); if (h) return h; if (e.call === w && (!p || e.pth === p)) return 'Это уже призвание'; if (e.ord && e.ord.k === 'vow') return `${e.n} уже идёт к Сердцу`;
     const r = deaf(e); if (r) return r; if (e.sk[w] < 3) return `Рано: нужен навык 3`;
@@ -162,9 +162,9 @@
   function wanted() {
     const n = G.elves.length, m = EV() ? 8 : WI() ? 11 : month(), s = sites(), lib = done('lib').reduce((a, q) => a + 1 + 3 * (q.tier || 1), 0), want = G.animals.filter(a => a.want === 1).map(a => ANIMAL[a.k].choir), near = G.foes.length || G.notch, o = {};
     o.garden = [Math.min(n, (m < 3 || m === 8 || m === 9 ? Math.ceil(n / 2) : m > 9 ? 0 : Math.ceil(n / 4)) + (foodMonths() < 3 ? 1 : 0)), foodMonths() < 3 ? 'еды мало' : m < 3 ? 'сев' : m === 8 || m === 9 ? 'уборка' : m > 9 ? 'зима, грядки спят' : 'уход и ягоды'];
-    o.sing = [s.length ? Math.max(...s.map(q => q.need)) : 0, s.length ? s.length > 1 ? `песен ${s.length}, самый большой хор` : 'хор для начатой песни' : 'петь пока нечего'];
+    o.sing = [s.length ? Math.max(...s.map(q => q.need)) : 0, s.length ? s.length > 1 ? `начато песен: ${s.length}, хор нужен для самой большой` : 'хор для начатой песни' : 'петь пока нечего'];
     o.guard = [near ? Math.min(n, Math.max(1, Math.ceil(power().c / power().k / power().tp * .7))) : n > 3 ? 1 : 0, G.foes.length ? 'враг в роще' : near ? 'скоро набег' : 'пока тихо'];
-    o.beast = [want.length ? Math.max(...want) : 0, want.length ? 'зверь ждёт песни' : 'звери не званы']; o.study = [lib ? Math.min(lib, Math.max(1, Math.ceil(n / 6))) : 0, lib ? 'места у Древа знаний' : 'нет Древа знаний'];
+    o.beast = [want.length ? Math.max(...want) : 0, want.length ? 'зверь ждёт песни' : 'зверей пока не зовут']; o.study = [lib ? Math.min(lib, Math.max(1, Math.ceil(n / 6))) : 0, lib ? 'есть места у Древа знаний' : 'нет Древа знаний'];
     o.craft = [MODS.craft && n >= NEED ? 1 : 0, 'вещи из ветвей']; o.art = [MODS.beauty && n >= 9 ? 1 : 0, 'образы и песни, когда есть силы']; { const k = MODS.shop.kit(); o.cook = [k ? 1 : 0, k ? 'обеды сытнее сырой еды' : 'нет очага']; } return o;
   }
   const worth = (e, w) => e.sk[w] + (e.love.includes(w) ? 3 : 0) - (e.cold.includes(w) ? 3 : 0);
@@ -175,7 +175,7 @@
       const l = G.elves.filter(e => mainOf(e) !== w && (!e.call || e.call === w)); if (!l.length) return 'Свободных рук нет: у остальных свои призвания'; const v = e => { const o = mainOf(e); return worth(e, w) + (e.call === w ? 20 : 0) - (cnt(o) <= n[o][0] ? 6 : 0) - e.sk[o] * .3; };
       const e = l.sort((a, b) => v(b) - v(a))[0]; for (const q in e.pr) if (e.pr[q] > 2) e.pr[q] = 2; e.pr[w] = 3; return `+${e.n}: ${WORK[w].toLowerCase()} теперь на первом месте`;
     }
-    const l = G.elves.filter(e => mainOf(e) === w && e.call !== w).sort((a, b) => worth(a, w) - worth(b, w)); if (!l.length) return 'Здесь только те, у кого это призвание, их не снимают'; l[0].pr[w] = 1; const o = mainOf(l[0]); return `+${l[0].n}: теперь ${WORK[o].toLowerCase()}`;
+    const l = G.elves.filter(e => mainOf(e) === w && e.call !== w).sort((a, b) => worth(a, w) - worth(b, w)); if (!l.length) return 'Остались только призванные, с этого дела их не снимают'; l[0].pr[w] = 1; const o = mainOf(l[0]); return `+${l[0].n}: теперь ${WORK[o].toLowerCase()}`;
   }
 
   /* ---------- экран ---------- */
@@ -196,9 +196,9 @@
   }
   function page() {
     const c = chief(), need = wanted(), no = dropNo(), E = G.elves;
-    let h = `<div class="card flat"><h3>${c ? `Глава рощи: ${c.n}` : 'Глава рощи'}</h3>${c ? `<small>Нрав: ${bentN(G.head.b, c.f)}.${`\n${BENT[G.head.b].d}\nВыборы через ${Math.max(1, Math.ceil((G.head.u - G.t) / DAY))} мес.`}</small><div class="row">${btn('elf', c.id, 'Карточка')}${btn('depose', 1, 'Сменить главу', '', no)}</div>${no ? `<small>${no}.</small>` : ''}` : `<small>${G.head ? `${G.head.n} бродит в чаще.` : E.length < NEED ? `Главу выбирают, когда эльфов ${NEED}. Сейчас: ${E.length}.` : G.headT > G.t ? `Главы нет. Роща спросит снова через ${Math.max(1, Math.ceil((G.headT - G.t) / DAY))} мес.` : 'Роща скоро попросит главу.'} Глава раздаёт призвания.</small>${!G.head && E.length >= NEED && G.headL !== 1 && G.headT > G.t ? `<div class="row">${btn('elect', 1, 'Выбрать сейчас', 'go')}</div>` : ''}`}</div>`;
+    let h = `<div class="card flat"><h3>${c ? `Глава рощи: ${c.n}` : 'Глава рощи'}</h3>${c ? `<small>Нрав: ${bentN(G.head.b, c.f)}.${`\n${BENT[G.head.b].d}\nВыборы через ${Math.max(1, Math.ceil((G.head.u - G.t) / DAY))} мес.`}</small><div class="row">${btn('elf', c.id, 'Карточка')}${btn('depose', 1, 'Сменить главу', '', no)}</div>${no ? `<small>${no}.</small>` : ''}` : `<small>${G.head ? `${G.head.n} бродит в чаще.` : E.length < NEED ? `Главу выбирают, когда в роще ${NEED} эльфов. Сейчас: ${E.length}.` : G.headT > G.t ? `Главы нет. Роща предложит выборы через ${Math.max(1, Math.ceil((G.headT - G.t) / DAY))} мес.` : 'Скоро роща предложит выборы.'} Глава раздаёт призвания.</small>${!G.head && E.length >= NEED && G.headL !== 1 && G.headT > G.t ? `<div class="row">${btn('elect', 1, 'Выбрать сейчас', 'go')}</div>` : ''}`}</div>`;
     h += MODS.lore.ui.order(); const k = G.duty && G.duty.k, warn = q => { const l = minds(q); return l.length ? `${DUTY[q].n}: своё призвание ${l.length === 1 ? 'бросит' : 'бросят'} ${names(l)}.` : ''; };
-    h += `<div class="card flat"><h3>Наряд для всех</h3><div class="row">${btn('duty', 'harv', 'Страда', k === 'harv' ? 'sel' : '')}${btn('duty', 'choir', 'Большой хор', k === 'choir' ? 'sel' : '')}${btn('duty', '', 'Как обычно', k ? '' : 'sel')}</div><small>${k ? `${DUTY[k].d} «Как обычно» вернёт прежнее.` : 'Меняет важность дел сразу у всех. Нули не трогает.'} ${[k ? warn(k) : [warn('harv'), warn('choir')].filter(Boolean).join(' ')].filter(Boolean).map(t => `${t} Без обиды: первые ${grace()} дней.`).join('')}</small></div>`;
+    h += `<div class="card flat"><h3>Наряд для всех</h3><div class="row">${btn('duty', 'harv', 'Страда', k === 'harv' ? 'sel' : '')}${btn('duty', 'choir', 'Большой хор', k === 'choir' ? 'sel' : '')}${btn('duty', '', 'Как обычно', k ? '' : 'sel')}</div><small>${k ? `${DUTY[k].d} «Как обычно» вернёт прежнее.` : 'Меняет важность дел сразу у всех, кроме дел с нулём.'} ${[k ? warn(k) : [warn('harv'), warn('choir')].filter(Boolean).join(' ')].filter(Boolean).map(t => `${t} Первые ${grace()} дней никто не обидится.`).join('')}</small></div>`;
     h += `<p${told ? '' : ' data-intro="calling"'}>${told ? `<b>${told}.</b>` : 'Плюс и минус меняют важность дел. Эльфа выберет сама роща. Призванных от их дела не снимают.'}</p>`;
     h += Object.keys(WORK).filter(w => !['craft', 'art'].includes(w) || MODS[w === 'craft' ? 'craft' : 'beauty'] || E.some(e => e.call === w)).map(w => {
       const l = E.filter(e => mainOf(e) === w), called = E.filter(e => e.call === w), b = heir(w), n = need[w][0], bn = b && vowNo(b, w), few = l.length < n;
@@ -213,7 +213,7 @@
     elf: heart,
     dead(e) {
       const m = e.call && rankOf(e.sk[e.call]) >= 3; if (G.duty) delete G.duty.pr[e.id]; if (!m || G.elves.some(q => q !== e && q.call === e.call && rankOf(q.sk[q.call]) >= 3)) return;
-      (G.orph ||= {})[e.call] = G.t + YEAR; const h = heir(e.call, e); say(`В роще больше нет мастера: ${low(PATH[e.call][0])}.${h ? ` Лучший на замену: ${h.n}.` : ''} Призвание год можно менять без срока.`, 'alert');
+      (G.orph ||= {})[e.call] = G.t + YEAR; const h = heir(e.call, e); say(`В роще больше нет мастера: ${low(PATH[e.call][0])}.${h ? ` Лучший на замену: ${h.n}.` : ''} Целый год призвание можно менять, не дожидаясь срока.`, 'alert');
     },
     month() {
       const turn = G.sn != null && G.sn !== seas(); G.sn = seas();
@@ -268,7 +268,7 @@
         told = ''; if (a === 'duty') { if (v ? G.duty && G.duty.k === v : !G.duty) return; duty(v); return; }
         if (a === 'more' || a === 'less') { const r = hand(v, a === 'more'); told = r[0] === '+' ? r.slice(1) : r; return; }
         if (a === 'chg') { openFor = openFor === +v ? 0 : +v; return; } if (a === 'elf') { CTX.sel = { t: 'elf', id: +v }; CTX.open('sel'); return; }
-        if (a === 'free') { const e = byId(G.elves, +v); if (e) CTX.sure('Снять клятву', `${e.n} больше не ${low(path(e, e.call))}.\nПрибавка к навыку пропадёт.\nНастроение: −4 на 3 месяца.\nНовую клятву: через 5 лет после прежней.`, 'Снять', () => { release1(e); CTX.repaint(); }); return; }
+        if (a === 'free') { const e = byId(G.elves, +v); if (e) CTX.sure('Снять клятву', `${e.n} больше не ${low(path(e, e.call))}.\nПрибавка к навыку пропадёт.\nНастроение: −4 на 3 месяца.\nНовую клятву можно дать через 5 лет после прежней.`, 'Снять', () => { release1(e); CTX.repaint(); }); return; }
         if (a === 'elect') { if (!G.ask && !G.foes.length && !G.head && G.elves.length >= NEED) election('new'); else return 'Сейчас не до выборов'; return; }
         if (a === 'depose') { const no = dropNo(); if (no) return no; const l = fans(), c = chief(); CTX.sure('Сменить главу', `${c.n}: настроение −8 на год, обида на преемника.${l.length ? `\n${names(l)}: настроение −3 на 3 месяца.` : ''}\nВыборы начнутся сразу.`, 'Сменить', () => { const r = depose(); if (r) CTX.toast(r, 'bad'); CTX.repaint(); }); return; }
       }

@@ -43,8 +43,8 @@
   /* ---------- sad2: припас ---------- */
   const DRY = 30, OUT = 20; ROT.dry = .01; const dryN = () => G.pan.dry || 0, raw = () => Object.keys(G.pan).filter(k => k !== 'dry' && k !== 'flesh' && G.pan[k] > 0).sort((a, b) => ROT[b] - ROT[a]), rawN = () => raw().reduce((s, k) => s + G.pan[k], 0);
   MODS.shop.DO.dry = {
-    at: 'kitchen', n: 'Сушёный припас', w: 'cook', t: 10, hide: () => !know(2), can: () => rawN() / DRY | 0, no: () => !know(2) ? 'Этого роща ещё не умеет' : rawN() < DRY ? `Нужно еды, кроме припаса: ${DRY}, есть ${rawN() | 0}` : '', en: () => 'Сами не вялят',
-    d: () => `Берут: ${DRY} еды, сначала самую скоропортящуюся.\nВыходит: ${OUT} еды.\nПорча: 1% в месяц.\nЕдят последним, купцам не отдают.\nНовых эльфов не приманит.`,
+    at: 'kitchen', n: 'Сушёный припас', w: 'cook', t: 10, hide: () => !know(2), can: () => rawN() / DRY | 0, no: () => !know(2) ? 'Этого роща ещё не умеет' : rawN() < DRY ? `Нужно еды, кроме припаса: ${DRY}, есть ${rawN() | 0}` : '', en: () => 'Без заказа не вялят',
+    d: () => `Берут: ${DRY} еды, сначала самую скоропортящуюся.\nВыходит: ${OUT} еды.\nПорча: 1% в месяц.\nЕдят последним, купцам не отдают.\nНовых эльфов не привлекает.`,
     fin(e) { let q = DRY; if (rawN() < DRY) return; for (const k of raw()) { const t = Math.min(G.pan[k], q); G.pan[k] -= t; q -= t; if (q <= 0) break; } addFood('dry', OUT); learnSk(e, 'cook', 25); FX.push({ k: 'txt', x: e.x, y: e.y - .8, t: `+${OUT} припаса`, c: '#ffe08a' }); if (!G.st.dry) say(`${e.n} ${gv(e, 'навялил', 'навялила')} первый припас. Его съедят последним.`, 'good', e.x, e.y); G.st.dry = (G.st.dry || 0) + OUT; }
   };
 
@@ -62,7 +62,7 @@
   /* ---------- sad5: тёплый круг ---------- */
   const RAD = 6, WM = 100, WA = 3, hc = () => ctr(G.blds[0]), inR = i => { const c = hc(); return Math.hypot(X(i) + .5 - c.x, Y(i) + .5 - c.y) <= RAD; }, isOn = () => !!G.warm && G.warm.u > G.t, warm = i => isOn() && inR(i);
   const warmNo = () => isOn() ? 'Круг уже держит лето' : EV() ? 'Кольцо Лета и так держит лето' : month() < 9 || month() > 11 ? 'Поют с 9-го по 11-й месяц. До мороза успейте в 9-м' : G.foes.length ? 'Враг у рощи, сейчас не до песен' : G.mana < WM ? `Нужно маны: ${WM}, есть ${G.mana | 0}` : G.sh.amber < WA ? `Нужно янтаря: ${WA}, есть ${G.sh.amber}` : '';
-  function kindle() { const no = !know(5) ? 'Этого роща ещё не умеет' : warmNo(); if (no) return no; G.mana -= WM; G.sh.amber -= WA; G.warm = { u: (Math.floor(G.t / YEAR) + 1) * YEAR }; say('Тёплый круг спет. До конца года мороз не тронет грядки у Сердца, ягоды можно сеять.', 'good', hc().x, hc().y); return ''; }
+  function kindle() { const no = !know(5) ? 'Этого роща ещё не умеет' : warmNo(); if (no) return no; G.mana -= WM; G.sh.amber -= WA; G.warm = { u: (Math.floor(G.t / YEAR) + 1) * YEAR }; say('Тёплый круг держится. До конца года мороз не тронет грядки у Сердца, ягоды можно сеять.', 'good', hc().x, hc().y); return ''; }
   const inWarm = () => { let n = 0; for (let i = 0; i < N * N; i++) if (G.crop[i] && G.crop[i].k !== 'vine' && inR(i)) n++; return n; };
 
   let show = 0; const B = (a, v, t, k, d) => `<button ${k ? `class="${k}" ` : ''}${d ? 'disabled ' : ''}data-m="garden" data-a="${a}" data-v="${v}">${t}</button>`;
@@ -95,13 +95,13 @@
       let h = '';
       if (know(3)) { const o = M().on, w = wait3(); h += `<div class="card flat"><h3>Сращённые ростки: ${Object.keys(M().got).length} из ${P.length}</h3><small>${P.map(q => `${CROPS[q[2]].n}: ${M().got[q[2]] ? 'есть, сажайте как обычную грядку' : o && o.k === q[2] ? `срастается, ещё ${daysOf(o.u - G.t)}` : `${CROPS[q[0]].n.toLowerCase()} и ${CROPS[q[1]].n.toLowerCase()}`}.`).join('\n')}</small>${Object.keys(M().got).length < P.length ? `<small>${w ? w + '.' : 'Коснитесь грядки, рядом с которой растёт пара.'}</small>` : ''}</div>`; }
       if (know(4)) { const f = F(), y = f.y === year(); h += `<div class="card flat"><h3>Звериный стол</h3><small>Осенью роща оставляет еду лесу, весной лес отвечает.\n30 еды: 8 семян.\n60 еды: 14 семян, заяц или олень придёт сам.\n${y ? `В этом году оставили: ${f.q || f.n}. Выбор действует со следующего.` : month() > 8 && month() < 12 ? 'Стол накроют сразу.' : 'Стол накроют в 10-м месяце, если еды останется на 3 месяца.'}</small><div class="row">${[0, 30, 60].map(n => B('feast', n, n ? `${n} еды` : 'Не накрывать', f.n === n ? 'sel' : '')).join('')}</div></div>`; }
-      if (know(5)) { const no = warmNo(); h += `<div class="card flat"><h3>Тёплый круг</h3><small>${isOn() ? `Лето у Сердца держится ещё ${daysOf(G.warm.u - G.t)}.` : `До конца года мороз не губит грядки у Сердца, а ягоды сеют и зимой.\nКруг: ${RAD} клеток.\nЦена: ${WM} маны и ${WA} янтаря.`}\nГрядок в круге: ${cl(inWarm())}.</small>${no && !isOn() ? `<span class="lock">${no}.</span>` : ''}<div class="row">${isOn() ? '' : B('warm', 1, 'Спеть круг', 'go', !!no)}${B('show', 1, 'Показать круг')}</div></div>`; }
+      if (know(5)) { const no = warmNo(); h += `<div class="card flat"><h3>Тёплый круг</h3><small>${isOn() ? `Лето у Сердца держится ещё ${daysOf(G.warm.u - G.t)}.` : `До конца года мороз не губит грядки у Сердца, а ягоды сеют и зимой.\nКруг: ${RAD} клеток.\nЦена: ${WM} маны и ${WA} янтаря.`}\nГрядок в круге: ${cl(inWarm())}.</small>${no && !isOn() ? `<span class="lock">${no}.</span>` : ''}<div class="row">${isOn() ? '' : B('warm', 1, 'Спеть песню', 'go', !!no)}${B('show', 1, 'Показать круг')}</div></div>`; }
       return h;
     },
     act(a, v, C) {
       if (a === 'mix') { const [i, k] = v.split(':'), no = mix(+i, k); if (no) return no; C.toast(`Срастается: ${CROPS[k].n}`, 'good'); return; }
       if (a === 'feast') { if (!know(4) || !(+v in GIFT) && +v) return; F().n = +v; const no = serve(1); if (no) { F().n = 0; return no; } return; }
-      if (a === 'warm') { const no = kindle(); if (no) return no; C.toast('Тёплый круг спет', 'good'); return; }
+      if (a === 'warm') { const no = kindle(); if (no) return no; C.toast('Тёплый круг держится', 'good'); return; }
       if (a === 'show') { show = performance.now() + 9000; C.open(''); C.lookAt(hc().x, hc().y); }
     }
   };

@@ -68,7 +68,7 @@
   const newcomer = o => { // o: что известно о пришедшем
     const p = spot(12, 18); let e; for (let i = 0; i < 40; i++) { e = mkElf(p.x, p.y); G.elves.pop(); if (o || e.f) break; } if (o) { Object.assign(e, { n: o.n, f: o.f, age: o.age, look: o.look, hair: o.hair, ag: o.ag, past: o.past, tr: o.tr }); e.sk[o.w] = Math.max(e.sk[o.w], o.v); e.pr[o.w] = Math.max(2, e.pr[o.w]); e.kn = lore(e); } return join(e);
   };
-  const noBed = () => beds() <= G.elves.length ? 'Нет места для сна' : '', noFood = n => () => G.food < n ? `Нет ${n} еды` : '', noMana = n => () => G.mana < n ? `Нет ${n} маны` : '';
+  const noBed = () => beds() <= G.elves.length ? 'Нет места для сна' : '', noFood = n => () => G.food < n ? `Нужно еды: ${n}` : '', noMana = n => () => G.mana < n ? `Нужно маны: ${n}` : '';
   const boost = v => { const b = G.blds.find(q => q.k === 'world' && q.st === 'sing'); if (b) b.p = cl(b.p + v, 1e-4, .999); return b; };
   const GUEST = {
     left: {
@@ -117,7 +117,7 @@
   };
   const mile = () => {
     const m = E(); if (m.ms > 2 || stage() < .25 * (m.ms + 1) || !askFree() || G.foes.length) return; m.ms++; const b = G.blds.find(q => q.k === 'world'), c = ctr(b), q = MS[m.ms - 1]; say(q[1], 'good', c.x, c.y); FX.push({ k: 'bloom', x: c.x, y: c.y, r: 4 });
-    if (WD()) WORLD.note(`Мировое древо спето на ${m.ms === 1 ? 'четверть' : m.ms === 2 ? 'половину' : 'три четверти'}. Соседи это заметили.`, 4); rec('tree', 3, { p: m.ms }); m.g = { ...guest(), s: m.ms }; G.ask = 'epguest'; FX.push({ k: 'ask' });
+    if (WD()) WORLD.note(`Мировое древо выросло на ${m.ms === 1 ? 'четверть' : m.ms === 2 ? 'половину' : 'три четверти'}. Соседи это заметили.`, 4); rec('tree', 3, { p: m.ms }); m.g = { ...guest(), s: m.ms }; G.ask = 'epguest'; FX.push({ k: 'ask' });
   };
 
   /* ---------- Чудовище мира ---------- */
@@ -159,13 +159,13 @@
   const no = (m, k) => { const w = ways(m)[k]; if (k === 'war' || m.way === k) return w.no || ''; const back = m.paid; if (back) pay(back, -1); const r = w.no || lackOf(w.c); if (back) pay(back, 1); return r; };
   const label = (m, k) => {
     const w = ways(m), q = w[k];
-    if (k === 'lull') return `Усыпить хором<small>${cost(q.c)}; хор из ${q.need} у ${q.tree ? 'Мирового древа' : 'Сердца рощи'}; удача ${pct(q.p)}: чудовище уснёт; иначе бой, ${bg(m, 'его', 'её')} прочность −25%</small>`;
-    if (k === 'lead') return `Увести приманкой<small>${cost(q.c)}; поведёт ${q.e ? q.e.n : 'никто'}${q.to ? ` к жителям ${q.to.nm[1]}` : ' за дальний лес'}; удача ${pct(q.p)}: чудовище уйдёт, но сможет вернуться; иначе провожатый ранен, будет бой</small>`;
+    if (k === 'lull') return `Усыпить хором<small>${cost(q.c)}; хор из ${q.need} эльфов у ${q.tree ? 'Мирового древа' : 'Сердца рощи'}; удача ${pct(q.p)}: чудовище уснёт; иначе бой, ${bg(m, 'его', 'её')} прочность −25%</small>`;
+    if (k === 'lead') return `Увести приманкой<small>${cost(q.c)}; ${q.e ? `поведёт ${q.e.n}` : 'некому вести'}${q.to ? ` к жителям ${q.to.nm[1]}` : ' за дальний лес'}; удача ${pct(q.p)}: чудовище уйдёт, но сможет вернуться; иначе провожатый ранен, будет бой</small>`;
     return `Встретить боем<small>удача ${pct(q.p)}; возможны раненые и погибшие; с луком или клинком ${q.arm} из ${q.all}, без оружия урон −72%</small>`;
   };
   const setWay = (m, k) => {
     if (m.paid) { pay(m.paid, -1); m.paid = null; } m.way = k; const c = k === 'war' ? null : ways(m)[k].c; if (c) { pay(c, 1); m.paid = c; }
-    say(k === 'lull' ? `Хор учит колыбельную для ${m.nm[1]}.` : k === 'lead' ? `Приманка для ${m.nm[1]} готова.` : `Роща готовится к бою с ${m.nm[4]}. Оружие выдают в «Оружие и руда».`, 'warn');
+    say(k === 'lull' ? `Хор учит колыбельную для ${m.nm[1]}.` : k === 'lead' ? `Приманка для ${m.nm[1]} готова.` : `Роща готовится к бою с ${m.nm[4]}. Оружие выдают в разделе «Оружие и руда».`, 'warn');
   };
   ASK.epbeast = {
     x: 1, get t() { return E() && E().m ? E().m.nm[0] : 'Чудовище'; },
@@ -175,7 +175,7 @@
   const warn = () => {
     const m = E(), b = pickBeast(); if (!b) { m.next = 0; return; }
     m.m = { ...b, st: 'warn', way: 'war', at: G.t + DAY, paid: null, hp: beastHp(b.k), p: 0, w: 0, bad: 0 }; m.n++; m.next = 0; m.last = b.id; if (b.hr != null) m.heirs.push(b.hr);
-    say(`${b.nm[0]} идёт к роще, будет здесь через месяц. Сменить решение можно в «Летописи», «Сказание».`, 'warn'); rec('beast', 4, { n: b.nm[0], n1: b.nm[1], bk: b.k, f: b.ge === 'f' ? 1 : 0, s: b.id >= 0 || b.hr != null ? b.did[0] || '' : '' }); G.ask = 'epbeast'; FX.push({ k: 'ask' });
+    say(`${b.nm[0]} идёт к роще, будет здесь через месяц. Передумать можно в «Летописи», раздел «Сказание рощи».`, 'warn'); rec('beast', 4, { n: b.nm[0], n1: b.nm[1], bk: b.k, f: b.ge === 'f' ? 1 : 0, s: b.id >= 0 || b.hr != null ? b.did[0] || '' : '' }); G.ask = 'epbeast'; FX.push({ k: 'ask' });
   };
   const beastOf = m => WD() && m.id >= 0 ? W().beasts[m.id] : null;
   const wnote = (m, win, t) => { if (!WD()) return; const b = beastOf(m); if (b) WORLD.deed({ k: 'beast', b: b.id, x: b.x, y: b.y }, win, t, 5); else WORLD.note(t, 5); };
@@ -224,7 +224,7 @@
   /* ---------- Старые корни: память прошлой партии ---------- */
   const rooty = () => { const m = E(); if (m.root || !G.past || G.t < DAY * (12 + (G.seed >>> 0) % 30) || G.t > DAY * 72 || !askFree() || G.foes.length) return; m.root = 1; G.ask = 'eproot'; FX.push({ k: 'ask' }); };
   ASK.eproot = {
-    x: 1, t: 'Старые корни', d: () => { const p = G.past; if (!p) return 'Под мхом нашлись старые корни.'; return `Под мхом нашлись корни прежней рощи. Здесь стояла ${p.nm}.${p.a ? ` Её основали ${p.a}${p.b ? ` и ${p.b}` : ''}.` : ''} Она прожила ${p.y} ${pl(p.y, 'год', 'года', 'лет')} и ${p.won ? 'допела Мировое древо' : 'умолкла'}.${p.best ? ` ${p.best}` : ''} ${p.lost ? `Погибших за всё время: ${p.lost}.` : 'Там никто не погиб.'}`; },
+    x: 1, t: 'Старые корни', d: () => { const p = G.past; if (!p) return 'Под мхом нашлись старые корни.'; return `Под мхом нашлись корни прежней рощи. Здесь стояла ${p.nm}.${p.a ? ` Её основали ${p.a}${p.b ? ` и ${p.b}` : ''}.` : ''} Она прожила ${p.y} ${pl(p.y, 'год', 'года', 'лет')} и ${p.won ? 'вырастила Мировое древо' : 'умолкла'}.${p.best ? ` ${p.best}` : ''} ${p.lost ? `Погибших за всё время: ${p.lost}.` : 'Там никто не погиб.'}`; },
     get o() { const e = G.elves.filter(q => !q.down).sort((a, b) => b.sk.sing - a.sk.sing)[0], p = e ? cl(.3 + .05 * e.sk.sing, .3, .9) : .3, fin = (k, t) => { say(t, 'good'); rec('root', 4, { n: G.past ? G.past.nm : 'прежняя роща', c: k }); if (WD()) WORLD.note(`Под мхом нашли корни старой рощи: ${G.past ? G.past.nm : 'имя стёрлось'}.`, 3); }; return [
       [`Допеть их песню<small>мана −10, поёт ${e ? e.n : 'хор'}; удача ${pct(p)}: знания +60, мана +25; иначе знания +15</small>`, () => { G.mana -= 10; if (rnd() < p) { G.know += 60; addMana(25); fin('song', 'Песня прежней рощи допета. Знания: +60, мана: +25.'); } else { G.know += 15; fin('song', 'Песню допеть не вышло, но кое-что записали. Знания: +15.'); } }, noMana(10)],
       ['Взять их семена<small>семена +14; настроение всех −2 на 3 месяца</small>', () => { G.seeds = Math.min(99, G.seeds + 14); think('Мы взяли чужие семена', -2, 3); fin('seeds', 'Семена прежней рощи теперь наши. Семена: +14.'); }],
@@ -238,11 +238,11 @@
     const s = G.saga || [], of = k => s.filter(q => q.k === k), y = q => q.t > 2 ? `, год ${yOf(q.t)}` : '', o = [], yr = year(), f = of('found')[0], h = of('sung').find(q => BUILD[q.b] && BUILD[q.b].beds) || of('sung')[0];
     { const p = []; if (f && f.n.length) { p.push(f.n.length > 1 ? `В этот лес пришли двое: ${list(f.n)}${f.b ? `, ${f.b}` : ''}.` : `Первым в роще ${nmF(f.n[0]) ? 'была' : 'был'} ${f.n[0]}.`); p.push(WHYT[f.why] || 'Почему они ушли из старой рощи, уже никто точно не помнит.'); } else p.push('Кто пришёл сюда первым, никто не помнит.');
       if (WD() && W().me && W().me.nm) p.push(`Место назвали: ${home(0)}.`); p.push(h ? `Первое здание: ${BUILD[h.b].n}${y(h)}.` : 'Ни одного дома пока нет.'); const r = of('root')[0]; if (r) p.push(`Под мхом нашлись корни прежней рощи, её звали ${r.n}. ${{ song: 'Мы пробовали допеть её песню.', seeds: 'Мы взяли её семена.', honor: 'Мы укрыли корни мхом.' }[r.c]}`); o.push(['Начало', p]); }
-    { const p = [], l = of('sung').filter(q => q !== h && q.b !== 'world').sort((a, b) => b.w - a.w || a.t - b.t).slice(0, 4).sort((a, b) => a.t - b.t), c = of('folk').slice(-1)[0], g = of('left').slice(-2), t = of('trek').slice(-1)[0]; p.push(l.length ? `Потом построили: ${list(l.map(q => BUILD[q.b].n + (q.t > 2 ? ` (год ${yOf(q.t)})` : '')))}. Всего спето зданий: ${G.st.sung}.` : 'Больших зданий ещё нет.'); if (c) p.push(`В ${yOf(c.t)} году нас стало ${c.c}.`); if (g.length) p.push(g.length > 1 ? `Из рощи ушли ${list(g.map(q => q.n))}.` : `${g[0].n} ${gv(g[0], 'ушёл', 'ушла')} из рощи.`); for (const q of of('kid').sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 3).sort((a, b) => a.t - b.t)) p.push(q.s); for (const q of of('lore').sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 3).sort((a, b) => a.t - b.t)) p.push(q.s); if (t) p.push(t.s.replace(/\.?$/, '.')); o.push(['Голоса', p]); }
+    { const p = [], l = of('sung').filter(q => q !== h && q.b !== 'world').sort((a, b) => b.w - a.w || a.t - b.t).slice(0, 4).sort((a, b) => a.t - b.t), c = of('folk').slice(-1)[0], g = of('left').slice(-2), t = of('trek').slice(-1)[0]; p.push(l.length ? `Потом построили: ${list(l.map(q => BUILD[q.b].n + (q.t > 2 ? ` (год ${yOf(q.t)})` : '')))}. Всего выращено зданий: ${G.st.sung}.` : 'Больших зданий ещё нет.'); if (c) p.push(`В ${yOf(c.t)} году нас стало ${c.c}.`); if (g.length) p.push(g.length > 1 ? `Из рощи ушли ${list(g.map(q => q.n))}.` : `${g[0].n} ${gv(g[0], 'ушёл', 'ушла')} из рощи.`); for (const q of of('kid').sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 3).sort((a, b) => a.t - b.t)) p.push(q.s); for (const q of of('lore').sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 3).sort((a, b) => a.t - b.t)) p.push(q.s); if (t) p.push(t.s.replace(/\.?$/, '.')); o.push(['Голоса', p]); }
     { const w = of('raid').sort((a, b) => (b.sev || b.c) - (a.sev || a.c))[0], n = G.st.raids; if (w || n) { const p = []; if (w) { p.push(`Самый тяжёлый набег был${w.t > 2 ? ` в ${yOf(w.t)} году` : ' давно'}: ${w.c} ${pl(w.c, 'чужак', 'чужака', 'чужаков')}.${w.big ? ' Это был Железный поход, он пришёл на песню древа.' : w.who === 'lumber' ? ' Люди пришли за деревом.' : w.who === 'goblin' ? ' Гоблины пришли за едой.' : ''}`); p.push(w.dead ? `Погибло наших: ${w.dead}${w.dn && w.dn.length ? ` (${w.dn.join(', ')})` : ''}.` : 'Из наших тогда никто не погиб.'); if (w.cut > 2) p.push(`Они срубили деревьев: ${w.cut}.`); } if (n) p.push(`Всего набегов было ${n}, чужаков убито ${G.st.killed}.`); o.push(['Железо', p]); } }
     { const l = of('dead'), n = G.lost.length; if (n) { const p = [], v = l.slice(-6); p.push(n > 1 ? `Мы потеряли ${n} ${pl(n, 'эльфа', 'эльфов', 'эльфов')}.` : 'Мы потеряли одного эльфа.'); for (const q of v) p.push(`${q.n} ${q.how === 'hung' ? gv(q, 'умер', 'умерла') : q.how === 'gift' ? gv(q, 'отдан корням', 'отдана корням') : gv(q, 'погиб', 'погибла')}${q.how && q.how !== 'gift' ? ' ' + HOW[q.how] : ''}${y(q)}.`); p.push(n > v.length ? 'В память о каждом растёт яблоня.' : n > 1 ? 'Для каждого выросло Древо памяти.' : 'На том месте растёт Древо памяти.'); o.push(['Павшие', p]); } }
     { const b = of('beast'), z = of('bend'); if (b.length) { const p = []; for (const q of b.slice(-2)) { p.push(`Пришло чудовище${y(q)}: ${q.n}.`); if (q.s && b.length < 3) p.push(`О ${q.f ? 'ней' : 'нём'} уже писали в летописи. ${q.s}`); const e = z.find(k => k.t >= q.t); p.push(e ? e.s : 'Чем всё кончится, пока неизвестно.'); } o.push(['Чудовище', p]); } }
-    { const p = [], a = stage(), g = of('guest'); if (a > 0 && a < 1) p.push(`Мировое древо спето на ${Math.floor(a * 100)}%. Враги уже слышат его песню.`); if (G.won) { const w = of('sung').find(q => q.b === 'world'); p.push(`Мировое древо допето${w ? y(w) : ''}. Его корни держат весь лес.`); } for (const q of g.filter((q, i) => g.findIndex(z => z.s === q.s) === i).slice(-3)) p.push(`К древу приходили. ${q.s}`); if (g.length > 1) for (let i = 1, k = 0; i < p.length; i++) if (p[i].startsWith('К древу приходили. ') && k++) p[i] = p[i].slice(19);
+    { const p = [], a = stage(), g = of('guest'); if (a > 0 && a < 1) p.push(`Мировое древо выросло на ${Math.floor(a * 100)}%. Враги уже слышат его песню.`); if (G.won) { const w = of('sung').find(q => q.b === 'world'); p.push(`Мировое древо выросло${w ? y(w) : ''}. Его корни держат весь лес.`); } for (const q of g.filter((q, i) => g.findIndex(z => z.s === q.s) === i).slice(-3)) p.push(`К древу приходили. ${q.s}`); if (g.length > 1) for (let i = 1, k = 0; i < p.length; i++) if (p[i].startsWith('К древу приходили. ') && k++) p[i] = p[i].slice(19);
       if (G.over) p.push(`На ${yr}-м году роща умолкла. Лес остался.`); else p.push(`Идёт ${yr}-й год. Нас ${G.elves.length}, взрослых деревьев ${G.nt}${G.won || a > 0 ? '' : '. Мировое древо ещё не начато'}.`); o.push([G.over ? 'Последняя глава' : G.won || a > 0 ? 'Древо' : 'Сегодня', p]); }
     if (o.length > 6) o.length = 6; return o.map(([t, p]) => [t, p.join(' ')]);
   };
@@ -252,7 +252,7 @@
   const diary = () => {
     const L = G.lost, me = L[L.length - 1] || G.elves[0], f = (G.saga || []).find(q => q.k === 'found'), o = [], end = {}, add = (y, t) => o.push([y, t]); if (!me) return [];
     if (f && f.n.length) add(1, f.n.length > 1 ? `${list(f.n)} пришли к Сердцу рощи. ${WHYT[f.why] || ''}`.trim() : `${f.n[0]} у Сердца рощи.`);
-    for (const l of L.slice(0, -1).slice(-7)) add(dateOf((l.d - 1) * DAY).y, `Сегодня не стало ${ge1(l)}. ${{ hunger: 'Есть было нечего.', offer: 'Мы отдали жизнь корням. Лучше бы не писать об этом.', trek: 'Из похода не вернулись.', war: 'Враг стоял у самых домов.' }[l.c] || ''}`.trim());
+    for (const l of L.slice(0, -1).slice(-7)) add(dateOf((l.d - 1) * DAY).y, `Сегодня не стало ${ge1(l)}. ${{ hunger: 'Есть было нечего.', offer: 'Мы отдали жизнь корням. Лучше бы не писать об этом.', trek: 'Поход кончился бедой.', war: 'Враг стоял у самых домов.' }[l.c] || ''}`.trim());
     const w = (G.saga || []).filter(q => q.k === 'raid').sort((p, q) => q.c - p.c)[0]; if (w) add(yOf(w.t), `Чужаков пришло ${w.c}. Столько мы ещё не видели.`);
     const b = G.blds.filter(q => q.k !== 'heart' && q.st === 'done').length; const last = `Год ${year()}. ${G.won ? `Мировое древо поёт. Домов у нас ${b}.` : `Пишет ${me.n}. ${b ? `Домов ${b}, и все пустые` : 'Домов мы так и не вырастили'}. Кто найдёт это, спойте здесь хоть раз.`}`;
     return [...o.sort((p, q) => p[0] - q[0]).map(([y, t]) => `Год ${y}. ${t}`.slice(0, 220)).slice(0, 11), last];

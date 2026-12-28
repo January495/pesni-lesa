@@ -10,7 +10,7 @@
   const cut = (e, q) => {
     const s = S(), n = Math.round(FOODM[q.k] * skill(e)), f = folk(q.k), m = Math.floor(G.t / DAY); s.l = s.l.filter(z => z !== q); s.n++; addFood('flesh', n); learnSk(e, 'cook', 6); FX.push({ k: 'txt', x: q.x, y: q.y - .6, t: `+${n} мяса`, c: '#ffb0a0' }); heap('meat', n, v => `Мясо врагов: +${v} еды.`, '');
     if (f) { if (s.hs[0] !== m) s.hs = [m, 0]; if (s.hs[1] < ANGER) { s.hs[1]++; G.hate[f] = Math.min(100, G.hate[f] + 1); } }
-    if (!s.say) { s.say = 1; say('Павших врагов разделывают на мясо. Отключить можно в разделе «Сад и еда».', '', q.x, q.y); }
+    if (!s.say) { s.say = 1; say('Павших врагов разделывают на мясо. Это можно отключить в разделе «Сад и еда».', '', q.x, q.y); }
   };
   MODS.meat = {
     FOODM, no, job, at,
@@ -19,10 +19,10 @@
     /* пленник умер */
     body(z) { if (!z.n) lay(z.k, z.x, z.y, 1); },
     init(g) { const s = g.meat ??= {}; s.on ??= 1; s.l ??= []; s.hs ??= [-1, 0]; s.n ??= 0; s.say ??= 0; },
-    month() { const s = S(), n = s.l.length; s.l = s.l.filter(q => G.t - q.t < LIE); if (n > s.l.length) jot(`Тела ушли в землю: ${n - s.l.length}.`); },
+    month() { const s = S(), n = s.l.length; s.l = s.l.filter(q => G.t - q.t < LIE); if (n > s.l.length) jot(`Тел истлело: ${n - s.l.length}.`); },
     mood(e, add) { if (!(G.pan.flesh >= 1)) return; if (soft(e)) add('На столе мясо врагов', -4); else if (hasT(e, 'cruel')) add('На столе мясо врагов', 2); },
     work: (e, w) => G.meat && G.meat.l.length && (w === 'craft' || w === 'guard' || w === 'garden') ? job(e) : null,
-    command(e, t) { if (t.t !== 'body') return null; const q = at(t.id); if (!q) return null; const r = no() || (soft(e) ? `${e.n}: такое делать не станет` : ''); if (r) return r; q.no = 0; give(e, { k: 'butcher', id: q.id }); return 'ok'; },
+    command(e, t) { if (t.t !== 'body') return null; const q = at(t.id); if (!q) return null; const r = no() || (soft(e) ? `${e.n} за такое не возьмётся` : ''); if (r) return r; q.no = 0; give(e, { k: 'butcher', id: q.id }); return 'ok'; },
     obey(e, o) { if (o.k !== 'butcher') return null; const j = job(e, o.id); if (!j) e.ord = null; return j; },
     run(e, j, dt, h) {
       if (j.k !== 'butcher') return false; const q = at(j.id), end = () => { if (e.ord && e.ord.k === 'butcher') e.ord = null; h.fin(); return true; }; if (!q || no()) return end(); j.T += dt;
@@ -42,7 +42,7 @@
   const hand = () => G.elves.filter(e => !e.down && !deaf(e) && !soft(e)).sort((a, b) => (b.sk.cook || 0) - (a.sk.cook || 0) || a.id - b.id)[0], toggle = () => btn('on', '', S().on ? 'Разделывать: да' : 'Разделывать: нет', S().on ? 'sel' : '');
   MODS.meat.ui = {
     plant() { const s = S(); return !(G.st.raids || G.capt.length || s.n || s.l.length) ? '' : `<div class="card flat"><h3>Мясо врагов</h3><small>Павших врагов и мёртвых пленников разделывают на еду. Лесных зверей не трогают.\nГоблин: +10. Гном: +15. Человек: +20. Орк: +30. Тролль: +60.\nУмение «Кухня»: до +40%.\nПортится: 30% в месяц.\n«Чистая душа» и «Друг зверей»: −4, пока мясо в запасе.\n«Жестокосердный»: +2.\nЗлость их народа: +1 за тело, до +${ANGER} в месяц.${s.l.length ? `\nТел на земле: ${s.l.length}.` : ''}</small><div class="row">${toggle()}</div></div>`; },
-    act(a, v, C) { if (a === 'on') { S().on = S().on ? 0 : 1; for (const e of G.elves) if (!S().on && e.job && e.job.k === 'butcher') e.job = null; C.repaint(); return; } if (a === 'go') { const e = hand(); if (!e) return 'Некому: все заняты или не станут'; const r = MODS.meat.command(e, { t: 'body', id: +v }); if (r !== 'ok') return r; C.toast(`Идёт разделывать: ${e.n}`, 'good'); } },
+    act(a, v, C) { if (a === 'on') { S().on = S().on ? 0 : 1; for (const e of G.elves) if (!S().on && e.job && e.job.k === 'butcher') e.job = null; C.repaint(); return; } if (a === 'go') { const e = hand(); if (!e) return 'Некому: все заняты или отказываются'; const r = MODS.meat.command(e, { t: 'body', id: +v }); if (r !== 'ok') return r; C.toast(`Идёт разделывать: ${e.n}`, 'good'); } },
     hit(p) { const l = S().l; if (!l.length || [G.elves, G.foes, G.animals, G.capt].some(z => z.some(u => Math.hypot(u.x - p.x, u.y - .5 - p.y) < .5))) return null; let b = null, bd = .75; for (const q of l) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; b = q; } } return b && { t: 'body', id: b.id }; },
     sel(s) { if (s.t !== 'body') return null; const q = at(s.id); if (!q) return null; const e = hand(), r = no(); return [`Тело: ${nm(q)}`, `<p>${q.c ? 'Умер в плену.' : 'Пал в бою.'}\nЕда: +${FOODM[q.k]}.\nИстлеет через ${daysOf(Math.max(1, q.t + LIE - G.t))}.</p><div class="row">${e ? btn('go', q.id, `Разделает ${e.n}`, 'go', r) : ''}${toggle()}</div>${r ? `<small class="lock">${r}.</small>` : ''}`]; }
   };

@@ -39,8 +39,8 @@
   /* кто сейчас копит след: ожидание и дети до 12 лет, которые в роще */
   const track = () => [...(G.wait ? [G.wait] : []), ...K().filter(k => !k.aw && age(k) < 12)];
   const put1 = (T, b, v) => { T.tk[b] = r1((T.tk[b] || 0) + v); T.lt = b; };
-  const add = (b, v) => { if (!BR[b]) return; for (const T of track()) { const a = now1(T); put1(T, b, v); const c = now1(T); if (a !== c) jot(`${isK(T) ? T.n : 'Ребёнка ещё ждут'}: дар теперь другой. Был: ${GIFT[a].n}. Стал: ${GIFT[c].n}.`); } };
-  const cast1 = b => { const m = Math.floor(G.t / DAY); for (const T of track()) if (T.cm[b] !== m) { T.cm[b] = m; const a = now1(T); put1(T, b, 1); const c = now1(T); if (a !== c) jot(`${isK(T) ? T.n : 'Ребёнка ещё ждут'}: дар теперь другой. Был: ${GIFT[a].n}. Стал: ${GIFT[c].n}.`); } };
+  const add = (b, v) => { if (!BR[b]) return; for (const T of track()) { const a = now1(T); put1(T, b, v); const c = now1(T); if (a !== c) jot(`${isK(T) ? T.n : 'Будущий ребёнок'}: дар теперь другой. Был: ${GIFT[a].n}. Стал: ${GIFT[c].n}.`); } };
+  const cast1 = b => { const m = Math.floor(G.t / DAY); for (const T of track()) if (T.cm[b] !== m) { T.cm[b] = m; const a = now1(T); put1(T, b, 1); const c = now1(T); if (a !== c) jot(`${isK(T) ? T.n : 'Будущий ребёнок'}: дар теперь другой. Был: ${GIFT[a].n}. Стал: ${GIFT[c].n}.`); } };
   const RV = [3, 6, 10], branch = b => SPELL[b] && SPELL[b].b || b;
   /* сменит ли ритуал дар: [было, станет] */
   const turn = (r, k) => { const b = RITUAL[r].b; if (!BR[b]) return null; for (const T of track()) { if (isK(T) && !bud(T)) continue; const a = now1(T), z = { ...T, tk: { ...T.tk } }; put1(z, b, RV[k]); const c = now1(z); if (a !== c) return [a, c, T]; } return null; };
@@ -92,7 +92,7 @@
   function step1(k, at) {
     if (k.pt) take(k, k.pt.c[0]); k.st = at; const c = cards(k, at);
     if (at === 5) {
-      const b = turnOf(k); if (b) { say(`Дар решён. Был: ${GIFT[k.g].n}. Стал: ${GIFT[b].n}.`, 'good', k.x, k.y); k.g = b; rec(6, `Песни рощи сменили дар. ${k.n}: ${GIFT[b].n.toLowerCase()}.`); mem(k, `Дар сменился: ${GIFT[b].n}.`); } else say(`${k.n}: дар решён, это ${GIFT[k.g].n}.`, 'good', k.x, k.y);
+      const b = turnOf(k); if (b) { say(`Дар определился. Был: ${GIFT[k.g].n}. Стал: ${GIFT[b].n}.`, 'good', k.x, k.y); k.g = b; rec(6, `Песни рощи сменили дар. ${k.n}: ${GIFT[b].n.toLowerCase()}.`); mem(k, `Дар сменился: ${GIFT[b].n}.`); } else say(`${k.n}: дар определился, это ${GIFT[k.g].n}.`, 'good', k.x, k.y);
       if (G.taint >= MARK && !k.mk) { k.mk = 1; say(`${k.n}: появилась метка скверны.`, 'warn', k.x, k.y); mem(k, 'Появилась метка скверны.'); } for (const b1 of G.blds) if (b1.k === 'room' && b1.it && b1.it.some(q => q.k === 'cradle')) { b1.it = b1.it.filter(q => q.k !== 'cradle'); MODS.room.api.calc(b1); }
       if (!k.m) say(`${k.n} уже отрок. Выберите наставника в карточке ребёнка.`, 'warn', k.x, k.y);
     }
@@ -118,7 +118,7 @@
   /* ---------- Судьба: один раз ---------- */
   const treeNo = i => { const t = i != null && G.tree[i]; return !t || t.o ? 'Коснитесь дерева' : t.g < 1 ? 'Дерево ещё молодое' : t.g >= 2 ? 'Это дерево уже вековое' : ''; };
   function fate(e, v) {
-    if (!e || !e.fate || !GIFT[e.gift]) return 'Судьба уже потрачена'; const g = e.gift;
+    if (!e || !e.fate || !GIFT[e.gift]) return 'Судьба уже сбылась'; const g = e.gift;
     if (g === 'grow') { const no = treeNo(v); if (no) return no; G.tree[v].g = 2.4; FX.push({ k: 'bloom', x: X(v), y: Y(v), r: 3 }); count(); }
     if (g === 'beast') { const k = v === 'deer' ? 'deer' : 'wolf'; mkAnimal(k, e.x + 1, flatY(e.y), 1); }
     if (g === 'thorn') { const c = ctr(G.blds[0]); G.ents.push({ id: G.nid++, x: c.x, y: c.y + 2, sp: 1.25, hp: 320, s: 'oak', life: DAY * 2, cd: 0 }); }
@@ -222,12 +222,12 @@
     step(dt) { for (const k of K()) if (!k.aw) move(k, dt); },
     slow(dt) {
       const d = D(); if (!G.elves.length && !G.gone.length && !G.over) { G.over = 1; FX.push({ k: 'over', t: 'В роще не осталось ни одного эльфа.' + MODS.kids.last() }); return; }
-      if (G.wait) { const w = G.wait; if (!w.nt && w.t - G.t < DAY * 3) { w.nt = 1; say(`Скоро дар решится. Сейчас: ${GIFT[lead(w)].n}.`, 'warn'); } if (G.t >= w.t) born(); }
+      if (G.wait) { const w = G.wait; if (!w.nt && w.t - G.t < DAY * 3) { w.nt = 1; say(`Скоро дар определится. Сейчас: ${GIFT[lead(w)].n}.`, 'warn'); } if (G.t >= w.t) born(); }
       const hung = G.elves.some(e => e.mal >= 60);
       for (const k of K().slice()) {
         if (k.aw) { k.b += dt; k.nl += dt; k.mt += dt; if (!hung && foodMonths() >= 3) { k.aw = 0; const h = HC(); k.x = h.x; k.y = h.y + 1.8; k.path = []; k.pd = -1; k.ox = null; say(`${k.n} снова дома. Еды хватает.`, 'good', k.x, k.y); mem(k, 'Снова дома.'); } continue; }
         const n = rate(k) * dt / DAY; k.fw += n; k.fg += feed(n); if (hung) { k.aw = 1; k.ev = null; k.zz = 0; say(`Голод. ${k.n}: ребёнка увезли к родне. ${gv(k, 'Вернётся', 'Вернётся')}, когда еды будет на 3 месяца.`, 'bad', k.x, k.y); mem(k, 'Жизнь у родни: в роще был голод.'); continue; }
-        const a = age(k); if (k.st < 5 && a >= 5) step1(k, 5); else if (k.st < 12 && a >= 12) step1(k, 12); if (!k.nt && a > 4.75 && a < 5) { k.nt = 1; say(`Скоро дар решится. Сейчас: ${GIFT[now1(k)].n}.`, 'warn', k.x, k.y); } if (a >= GROWN) { eighteen(k); continue; }
+        const a = age(k); if (k.st < 5 && a >= 5) step1(k, 5); else if (k.st < 12 && a >= 12) step1(k, 12); if (!k.nt && a > 4.75 && a < 5) { k.nt = 1; say(`Скоро дар определится. Сейчас: ${GIFT[now1(k)].n}.`, 'warn', k.x, k.y); } if (a >= GROWN) { eighteen(k); continue; }
         const m = mentor(k); if (m) { const w = craftOf(m), v = k.ls[w] || 2; if (v < m.sk[w] - 1) k.ls[w] = Math.min(m.sk[w] - 1, v + .8 * (k.g === 'quiet' ? 1.075 : 1) * dt / YEAR); } if (G.t > k.nl) small(k);
       }
       aura(dt); sense(); for (const e of G.elves) { if (e.mk && !(e.job && e.job.k === 'sleep')) e.rest = Math.max(0, e.rest - dt * 75 * .25 * tf(e, 'rest') / DAY); if (e.hm && e.hx < e.hm && e.hp >= 99 && !e.down) e.hx = Math.min(e.hm, e.hx + dt * 40 / DAY); } doors();
@@ -257,7 +257,7 @@
   /* сколько магии набрано и к чему идёт */
   function trail(T) {
     const s = sum(T.tk), a = isK(T) ? age(T) : -1; if (a >= 12) return ''; const g = now1(T), h = a < 0 ? `Магии набрано: ${n1(s)}, нужно ${NEED}.` : a < 5 ? `Магии набрано: ${n1(s)}.` : `Магии набрано: ${n1(s)}, нужно ${NEED}.`;
-    const till = a < 0 ? T.t - G.t : ((a < 5 ? 5 : 12) - a) * YEAR; return `<div class="card flat"><h3>${a < 5 ? 'Магия рощи' : 'Вторая черта'}</h3><small>${h}\n${tkL(T)}${a >= 0 && a < 5 ? `\nДар сменится, если другая ветвь наберёт ${TURN} и больше половины.` : ''}</small><b class="fx">${a < 5 ? `Решится: через ${left(till)}.` : `Черта решится: через ${left(till)}. Ведёт: ${lead(T) === 'quiet' ? 'тишина' : BR[lead(T)]}.`}</b>${a < 5 ? `<small>Скверна: ${Math.round(G.taint)}. Метка появится от ${MARK}.</small>` : ''}<details><summary>Откуда берётся след</summary><small>${WAYS}</small></details></div>`;
+    const till = a < 0 ? T.t - G.t : ((a < 5 ? 5 : 12) - a) * YEAR; return `<div class="card flat"><h3>${a < 5 ? 'Магия рощи' : 'Вторая черта'}</h3><small>${h}\n${tkL(T)}${a >= 0 && a < 5 ? `\nДар сменится, если другая ветвь наберёт ${TURN} и больше половины.` : ''}</small><b class="fx">${a < 5 ? `Дар определится через ${left(till)}.` : `Черта определится через ${left(till)}. Впереди: ${lead(T) === 'quiet' ? 'тишина' : BR[lead(T)]}.`}</b>${a < 5 ? `<small>Скверна: ${Math.round(G.taint)}. Метка появится от ${MARK}.</small>` : ''}<details><summary>Откуда берётся след</summary><small>${WAYS}</small></details></div>`;
   }
   const giftB = (g, h) => `<button class="card flat" style="background:var(--p3)" data-m="kids" data-a="gift" data-v="${g}"><h3>${h}: ${GIFT[g].n}</h3><small>${GIFT[g].d} Коснитесь, чтобы прочесть.</small></button>`;
   const MK = `<div class="card flat"><h3>Метка скверны</h3><small>Он чувствует беду раньше других.</small><b class="fx pl">Точный месяц и сторона набега: известны за 2 месяца.</b><b class="fx mi">Устаёт: на 25% быстрее.</b>`;
@@ -265,7 +265,7 @@
   const back = { s: null };
   function kidCard(k) {
     const a = Math.floor(age(k)), c = care(k), v = Math.round(avg(k)), R = raisers(k), m = mentor(k), P = k.pn.map((n, i) => byId(G.elves, k.pa[i]) ? `<button data-e="${k.pa[i]}">${n}</button>` : '').join('');
-    let h = `<p><b>${bud(k) ? 'Росток' : 'Отрок'}. ${k.aw ? 'Сейчас у родни, пока в роще голод.' : `Сейчас ${k.act === 'lost' && k.f ? 'потерялась в саду' : ACT[k.act] || 'играет'}.`}</b></p>${k.aw ? '<p>Вернётся, когда еды будет на 3 месяца. Рост и след стоят.</p>' : ''}`;
+    let h = `<p><b>${bud(k) ? 'Росток' : 'Отрок'}. ${k.aw ? 'Сейчас у родни, пока в роще голод.' : `Сейчас ${k.act === 'lost' && k.f ? 'потерялась в саду' : ACT[k.act] || 'играет'}.`}</b></p>${k.aw ? '<p>Вернётся, когда еды будет на 3 месяца. До тех пор не растёт и не набирает магию.</p>' : ''}`;
     if (k.pt) h += `<h3 class="rh">Черта в ${k.pt.at} лет: выберите</h3>${k.pt.c.map(t => `<button class="card flat" style="background:var(--p3)" data-m="kids" data-a="trait" data-v="${k.id}|${t}"><h3>${TRAITS[t].n}</h3><small>${TERM.traitD(t)}</small></button>`).join('')}`;
     h += giftB(now1(k), age(k) < 5 ? 'Дар сейчас' : 'Дар') + (bud(k) ? '' : '<p>До 18 лет дар действует вполсилы и только рядом с ребёнком.</p>') + trail(k);
     if (k.mk) h += MK + '<small>Снимает: Великое исцеление, пока ребёнку нет 18.</small></div>';
@@ -273,7 +273,7 @@
       const no = k.mt > G.t, ls = Object.keys(k.ls).map(w => `${WORK[w].toLowerCase()} ${n1(k.ls[w])}`).join(', '); h += `<h3 class="rh">Наставник: ${m ? m.n : 'не выбран'}</h3><p>${m ? `Перенимает: ${WORK[craftOf(m)].toLowerCase()}. ${m.n} работает рядом с ребёнком на 10% быстрее.` : 'Пока ходит за родителями и ничему не учится.'}${ls ? `\nУже умеет: ${ls}.` : ''}</p>`;
       h += no ? `<p>Сменить можно через ${left(k.mt - G.t)}.</p>` : `<details${m ? '' : ' open'}><summary>${m ? 'Сменить наставника' : 'Выбрать наставника'}</summary><p>Навык растёт на 0,8 в год, но не выше навыка наставника минус 1. Менять можно раз в год.</p>${G.elves.filter(e => e !== m).sort((p, q) => q.sk[craftOf(q)] - p.sk[craftOf(p)]).map(e => `<button class="rel" data-m="kids" data-a="mentor" data-v="${k.id}|${e.id}"><span>${e.n}<small>${WORK[craftOf(e)]}</small></span><b>${e.sk[craftOf(e)] | 0}</b></button>`).join('')}</details>`;
     }
-    h += `<h3 class="rh">Забота: ${v}%</h3><div class="bar"><span>В среднем</span><div><i style="width:${v}%"></i></div><b>${v}</b></div><details><summary>В этом месяце: ${c.v}%</summary>${c.l.map(q => `<div class="th"><span>${q[0]}</span><b class="${q[1] ? 'pl' : 'mi'}">${q[1] ? `+${q[2]}%` : 'нет'}</b></div>`).join('')}</details><p>От 75%: выбор из 3 черт, в 18 лет +2 к главному навыку.\nОт 40%: выбор из 2 черт.\nНиже: черта сама, в 18 лет уйдёт.</p>`;
+    h += `<h3 class="rh">Забота: ${v}%</h3><div class="bar"><span>В среднем</span><div><i style="width:${v}%"></i></div><b>${v}</b></div><details><summary>В этом месяце: ${c.v}%</summary>${c.l.map(q => `<div class="th"><span>${q[0]}</span><b class="${q[1] ? 'pl' : 'mi'}">${q[1] ? `+${q[2]}%` : 'нет'}</b></div>`).join('')}</details><p>От 75%: выбор из 3 черт, в 18 лет +2 к главному навыку.\nОт 40%: выбор из 2 черт.\nНиже: черта выпадет сама, в 18 лет уйдёт из рощи.</p>`;
     if (k.tr.length) h += `<h3 class="rh">Черты</h3>${k.tr.map(TERM.trait).join('')}`; h += `<h3 class="rh">${P ? 'Родители' : 'Растит'}</h3><div class="row wrap">${P || R.map(e => `<button data-e="${e.id}">${e.n}</button>`).join('')}</div>`; if (k.h.length) h += `<h3 class="rh">Что было</h3>${k.h.slice().reverse().map(t => `<p>${t}</p>`).join('')}`; return [`${k.n}, ${a ? yrs(a) : 'меньше года'}`, h];
   }
   const waitCard = () => { const w = G.wait, g = lead(w); return ['Ждут ребёнка', `<p>${w.an} и ${w.bn}. Родится через ${left(w.t - G.t)}.</p>${giftB(g, 'Дар сейчас')}${trail(w)}<p>${cradle() ? 'Колыбель готова: забота +15%.' : 'Колыбель даст заботе +15%. Она в списке «Поставить самому», раздел «Жильё», в карточке комнаты.'}</p>`]; };
@@ -283,7 +283,7 @@
     touch(p) { let r = null, d = .75; const L = typeof ELF !== 'undefined' && ELF.ctx ? ELF.ctx.lv : 0; for (const k of here()) if ((k.y / N | 0) === L) { const l = Math.hypot(k.x - p.x, flatY(k.y) - .35 - p.y); if (l < d) { d = l; r = k; } } return r && !G.elves.some(e => (e.y / N | 0) === L && Math.hypot(e.x - p.x, flatY(e.y) - .5 - p.y) < d) ? { t: 'kid', id: r.id } : null; },
     sel(s) {
       if (s.t === 'kid') { const k = byId(K(), s.id); return k ? kidCard(k) : null; } if (s.t === 'kwait') return G.wait ? waitCard() : null;
-      if (s.t === 'kgift') { const l = s.g === 'all' ? Object.keys(GIFT) : [s.g]; return [s.g === 'all' ? 'Все дары' : GIFT[s.g].n, `${l.map(g => `<div class="card flat">${s.g === 'all' ? `<h3>${GIFT[g].n}</h3>` : ''}${gl(g, 1)}</div>`).join('')}<p>До 18 лет: половина каждого числа, только рядом с ребёнком. Судьба: в 18 лет.</p><div class="row">${s.g === 'all' ? '' : B('gift', 'all', 'Все дары')}${s.b ? B('back', 1, 'Назад') : ''}</div>`]; } return null;
+      if (s.t === 'kgift') { const l = s.g === 'all' ? Object.keys(GIFT) : [s.g]; return [s.g === 'all' ? 'Все дары' : GIFT[s.g].n, `${l.map(g => `<div class="card flat">${s.g === 'all' ? `<h3>${GIFT[g].n}</h3>` : ''}${gl(g, 1)}</div>`).join('')}<p>До 18 лет дар действует вполсилы и только рядом с ребёнком. Судьба сбывается после 18.</p><div class="row">${s.g === 'all' ? '' : B('gift', 'all', 'Все дары')}${s.b ? B('back', 1, 'Назад') : ''}</div>`]; } return null;
     },
     act(a, v, C) {
       if (a === 'open') { const k = byId(K(), +v); if (k) { showS(C, { t: 'kid', id: k.id }); if (!k.aw) { C.setLv(k.y / N | 0); C.lookAt(k.x, flatY(k.y)); } } return; } if (a === 'wait') return void showS(C, { t: 'kwait' });

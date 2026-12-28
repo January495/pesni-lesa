@@ -25,7 +25,7 @@ const mayHit = f => !(G.duel && (G.duel.on || G.duel.f === f.id)) && !(G.mercy &
       const v = G.vz[w]; f.nm = v.n; f.hp = f.mh = Math.round(FOE[f.k].hp * 1.5) + 15 * Math.min(4, v.ti); v.k0 = G.lost.length;
     },
     /* строка к вести о набеге */
-    lead() { const f = boss(); if (!f) return ''; const v = G.vz[f.fac]; return `Ведёт ${TI[f.fac]} ${f.nm}${v && v.ti ? `, он уходил от нас живым: ${v.ti}` : v && v.av ? `, мстит за имя ${v.av}` : ''}. ${v && v.th ? `У него ${thn(v.th)}. ` : v && v.nm && v.nm.length ? `Хвалится, что от его рук погиб эльф: ${v.nm[v.nm.length - 1]}. ` : ''}`; },
+    lead() { const f = boss(); if (!f) return ''; const v = G.vz[f.fac]; return `Ведёт ${TI[f.fac]} ${f.nm}${v && v.ti ? `, уже уходил от нас живым (раз: ${v.ti})` : v && v.av ? `, мстит за имя ${v.av}` : ''}. ${v && v.th ? `У него ${thn(v.th)}. ` : v && v.nm && v.nm.length ? `Хвалится, что от его рук погиб эльф: ${v.nm[v.nm.length - 1]}. ` : ''}`; },
     slain(f) {
       if (!f.nm || !TI[f.fac]) return; const e = byId(G.elves, f.hit), w = f.fac, v = G.vz[w] || {}; delete G.vz[w]; (G.vzd ||= []).push(f.nm); if (G.vzd.length > 6) G.vzd.shift(); (G.vzl ||= {})[w] = f.nm; G.vzq = 1;
       G.rout = (G.raid0 || 0) * .2; G.fame = Math.min(100, G.fame + 3); think('Вожак чужаков повержен', 4, 3); if (e) feel(e, `Победа: ${f.nm}`, 8, 12);
@@ -59,7 +59,7 @@ const mayHit = f => !(G.duel && (G.duel.on || G.duel.f === f.id)) && !(G.mercy &
       mercy: () => !G.st.raids ? '' : `<div class="card flat"><h3>Бегущие враги</h3><div class="row"><button data-m="fate" data-a="mercy" data-v="1" class="${G.mercy ? 'sel' : ''}">Отпускать</button><button data-m="fate" data-a="mercy" data-v="0" class="${G.mercy ? '' : 'sel'}">Добивать</button></div><small>${G.mercy ? 'В бегущих не стреляют, если они не несут еду.\nОтпустили двоих и больше: злость их народа −1 за каждого, до −6.' : 'В бегущих стреляют.\nКаждый убитый в спину: злость +2.'}</small></div>`,
       act(a, v) { if (a === 'mercy') G.mercy = +v; },
       gloom: () => G.taint >= 1 ? `Рост леса от скверны: −${Math.min(100, Math.round(G.taint / .6))}%.` : '',
-      foes() { const l = Object.entries(G.vz); return l.length ? `<div class="card flat"><h3>Кто нас помнит</h3><small>${l.map(([w, v]) => `${v.n}, ${TI[w]}: ушёл живым ${v.ti}${v.k ? `, наших убито ${v.k}${v.nm && v.nm.length ? `: ${v.nm.join(', ')}` : ''}` : ''}${v.th ? `. Унёс ${thn(v.th)}` : ''}`).join('. ')}.</small></div>` : ''; }
+      foes() { const l = Object.entries(G.vz); return l.length ? `<div class="card flat"><h3>Кто нас помнит</h3><small>${l.map(([w, v]) => `${v.n}, ${TI[w]}: уходил живым: ${v.ti}${v.k ? `, убил наших: ${v.k}${v.nm && v.nm.length ? ` (${v.nm.join(', ')})` : ''}` : ''}${v.th ? `. Унёс ${thn(v.th)}` : ''}`).join('. ')}.</small></div>` : ''; }
     }
   };
 }

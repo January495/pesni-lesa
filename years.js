@@ -16,13 +16,13 @@
   const BAN = { build: 'garden', eve: 'quiet', refuse: 'open', hands: 'hands', wine: 'mind', call: 'mind' };
   const on = k => { const v = G.ye && G.ye.v; return !!v && v.y === year() && v.k === k; };
   /* три обета из пяти: каждый год свои, нарушенный не предлагают пять лет */
-  const offer = () => Object.keys(VOW).filter(k => !(S().br[k] > year() - 5) && !(k === 'garden' && G.quest < 12 && /^Спойте|эльфов$/.test((QUESTS[G.quest] || {}).t))).sort((a, b) => hash(year(), a.length * 7 + a.charCodeAt(0)) - hash(year(), b.length * 7 + b.charCodeAt(0))).slice(0, 3);
+  const offer = () => Object.keys(VOW).filter(k => !(S().br[k] > year() - 5) && !(k === 'garden' && G.quest < 12 && /^Спойте|^Вырастите|эльфов$/.test((QUESTS[G.quest] || {}).t))).sort((a, b) => hash(year(), a.length * 7 + a.charCodeAt(0)) - hash(year(), b.length * 7 + b.charCodeAt(0))).slice(0, 3);
   function take(k) {
     S().v = { k, y: year() }; if (k === 'quiet') for (const f of ['lumber', 'goblin']) G.hate[f] = Math.max(0, G.hate[f] - 10); if (k === 'open') G.fame = Math.min(100, G.fame + 5);
     if (k === 'hands') { G.taint = Math.max(0, G.taint - 15); for (const a of G.animals) if (a.want === 2) a.want = 0; } say(`${LV[k]}. До конца года: ${VOW[k].s}.`, 'good');
   }
   function breakV() { const v = S().v; if (!v || v.y !== year()) return; S().br[v.k] = year(); S().v = null; think('Мы нарушили обет', -8, 3); say(`${LV[v.k]} нарушен. Настроение всех: −8 на 3 месяца.`, 'bad'); }
-  ASK.oath = { x: 1, t: 'Обет года', d: () => `Начался год ${year()}. Роща может дать обет до его конца. Нарушить обет можно, но настроение всех упадёт на 8 на 3 месяца.`, get o() { return [['Жить без обета', () => { }], ...offer().map(k => [`${LV[k]}<small>${VOW[k].s}</small>`, () => take(k)])]; } };
+  ASK.oath = { x: 1, t: 'Обет года', d: () => `Начался год ${year()}. Роща может дать обет до его конца. Нарушить его можно, но тогда настроение всех: −8 на 3 месяца.`, get o() { return [['Жить без обета', () => { }], ...offer().map(k => [`${LV[k]}<small>${VOW[k].s}</small>`, () => take(k)])]; } };
 
   /* ---------- Тучный год ---------- */
   const mast = () => { const y = year(), m = S().m; return y === m ? 2.2 : S().l === y ? .4 : 1; };
@@ -48,12 +48,12 @@
 
   /* ---------- Вскрыть лёд ---------- */
   const FORD = 12, ICY = () => iced() ? '' : 'Лёд стоит только в 11-м и 12-м месяцах';
-  SPELL.ice = { b: 'moon', n: 'Вскрыть лёд', mana: 10, no: ICY, d: `Лёд расходится, и вода снова держит.\nМелкая вода: ${FORD} клеток на месяц.\nСкорость в ней: −45%, и врагам, и своим.\nТолько в 11-м и 12-м месяцах.`, aim: 'мелкую воду подо льдом', at: j => G.gr[j.i] === 2 && (j.p || G.t - (j.a ??= G.t) < DAY * .6) ? { x: X(j.i) + .5, y: Y(j.i) + .5 } : null,
+  SPELL.ice = { b: 'moon', n: 'Вскрыть лёд', mana: 10, no: ICY, d: `Лёд расходится, и вода снова замедляет.\nМелкая вода: ${FORD} клеток на месяц.\nСкорость в ней: −45%, и врагам, и своим.\nТолько в 11-м и 12-м месяцах.`, aim: 'мелкую воду подо льдом', at: j => G.gr[j.i] === 2 && (j.p || G.t - (j.a ??= G.t) < DAY * .6) ? { x: X(j.i) + .5, y: Y(j.i) + .5 } : null,
     ok: j => ICY() || (G.gr[j.i] !== 2 ? 'Здесь нет льда' : thaw(j.i) ? 'Лёд здесь уже вскрыт' : ''),
     f: (e, j) => {
       const l = []; G.gr.forEach((g, i) => { if (g === 2 && !thaw(i)) l.push([Math.hypot(X(i) - X(j.i), Y(i) - Y(j.i)), i]); }); l.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       const n = l.slice(0, FORD).filter(q => q[0] < 7); for (const [, i] of n) S().ic[i] = G.t + DAY; for (const u of [...G.elves, ...G.foes, ...G.animals]) u.pd = -1;
-      say(`${e.n} ${gv(e, 'вскрыл', 'вскрыла')} лёд, клеток: ${n.length}. Месяц вода снова задерживает.`, 'good', X(j.i) + .5, Y(j.i) + .5);
+      say(`${e.n} ${gv(e, 'вскрыл', 'вскрыла')} лёд, клеток: ${n.length}. Целый месяц вода снова замедляет всех.`, 'good', X(j.i) + .5, Y(j.i) + .5);
     } };
 
   MODS.years = {

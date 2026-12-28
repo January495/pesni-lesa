@@ -98,7 +98,7 @@
       return ['Торговый навес', `<p>${INFO}</p><div class="card flat"><h3>На прилавке: ${W.length}</h3><small>${W.length ? [...m].map(([n, k]) => `${n}: ${k}.`).join('\n') + (W.length > SHOW ? `\nВидно первые ${SHOW}.` : '') : 'Пусто. Отложите вещь кнопкой «На продажу» в меню «Ремесло».'}</small></div><div class="row">${btn('rm', 'Убрать навес')}</div>`];
     },
     putInfo(p) { const e = no(p.x, p.y, 1); return e ? { bad: e, t: 'Торговый навес', d: `${e}.` } : { bad: '', t: 'Торговый навес', d: `Поставить сюда? Труд: ${labour(LAB, 'craft')}. Стены и двери не нужны.` }; },
-    confirm(p, C) { const e = put1(p.x, p.y); if (e) { C.toast(e, 'bad'); return false; } C.note(294, .4, .06); C.toast(`Навес намечен. Поставит ремесленник.${G.elves.some(q => q.pr.craft > 0) ? '' : ' Сейчас такая работа у всех на нуле.'}`, 'good'); return true; },
+    confirm(p, C) { const e = put1(p.x, p.y); if (e) { C.toast(e, 'bad'); return false; } C.note(294, .4, .06); C.toast(`Навес намечен. Поставит ремесленник.${G.elves.some(q => q.pr.craft > 0) ? '' : ' Сейчас «Ремесло» у всех на нуле.'}`, 'good'); return true; },
     putDraw(c, p, mark) { const e = no(p.x, p.y); for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) if (inb(p.x + x, p.y + y)) mark(p.x + x, p.y + y, e ? 'rgba(255,91,77,.45)' : 'rgba(255,224,138,.4)', e ? '#ff5b4d' : '#ffe08a'); c.save(); c.globalAlpha = .8; all(c, p.x * T, p.y * T, season(), []); c.restore(); }
   };
 }

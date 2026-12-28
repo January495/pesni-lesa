@@ -60,7 +60,7 @@
   const lieNo = z => { const w = folk(z); return z.will > 60 ? `Воля: ${Math.round(z.will)}. Нужно не выше 60, спойте ему` : z.md === 'deal' && z.dl > 0 ? 'С ним договор, лгать поздно' : G.foes.length ? 'Сначала прогоните чужаков' : G.lieT[w] > G.t ? `Этот народ помнит обман. Снова через ${mon(G.lieT[w] - G.t)}` : ''; };
   const letGo = (z, s) => {
     const no = lieNo(z), w = folk(z); if (no) return no; G.capt = G.capt.filter(q => q !== z); for (const e of G.elves) if (e.ord && e.ord.id === z.id && (e.ord.k === 'cwill' || e.ord.k === 'cchase')) e.ord = null;
-    G.lie = { w, s, u: G.t + 24 * DAY }; G.lieT[w] = G.t + 36 * DAY; if (G.kd) G.kd.eg = null; MODS.captive.freed(z); say(`${FOE[z.k].n} ушёл домой с чужой песней в голове. Набег ${PPL(w)} ждите ${FROM[s]}. Слово держится 2 года.`, 'good', z.x, z.y); return '';
+    G.lie = { w, s, u: G.t + 24 * DAY }; G.lieT[w] = G.t + 36 * DAY; if (G.kd) G.kd.eg = null; MODS.captive.freed(z); say(`${FOE[z.k].n} ушёл домой с чужой песней в голове. Набег ${PPL(w)} ждите ${FROM[s]}. Пленнику верят 2 года.`, 'good', z.x, z.y); return '';
   };
 
   /* ---------- Вызов вожаку ---------- */
@@ -77,7 +77,7 @@
     const D = G.duel; if (!D) return; const f = byId(G.foes, D.f), e = byId(G.elves, D.e); D.t += dt; if (!f || !e) return stopDuel();
     if (e.down) { if (!D.on) return stopDuel(`${e.n} не ${gv(e, 'дошёл', 'дошла')} до вожака.`, 'bad'); G.rout = -.2 * (G.raid0 || 0); return stopDuel(`${f.nm} победил в поединке. ${e.n} лежит без сил, враги будут держаться дольше.`, 'alert'); }
     if (!e.ord || e.ord.k !== 'duel') return stopDuel(D.on ? 'Поединок прерван, снова общий бой.' : '', 'warn'); 
-    if (!D.on && flat(e, f) < 6) { D.on = 1; D.t = 0; f.root = 0; say(`${e.n} ${gv(e, 'вызвал', 'вызвала')} вожака. Имя: ${f.nm}. Остальные смотрят.`, 'raid', f.x, f.y); }
+    if (!D.on && flat(e, f) < 6) { D.on = 1; D.t = 0; f.root = 0; say(`${e.n} ${gv(e, 'вызвал', 'вызвала')} вожака на поединок: это ${f.nm}. Остальные смотрят.`, 'raid', f.x, f.y); }
     if (D.t > (D.on ? DT : 45)) stopDuel(D.on ? 'Поединок затянулся, снова общий бой.' : `${e.n} не ${gv(e, 'догнал', 'догнала')} вожака.`, 'warn');
   };
   const meet = (f, dt) => { const e = byId(G.elves, G.duel.e); f.chop = 0; if (f.root > 0) { f.root -= dt; return; } f.slow = MODS.runef.gait(f); if (e && !e.down && flat(e, f) > 5) go(f, e.x, e.y, dt, .6); };
@@ -180,14 +180,14 @@
     },
     tree(i, t) {
       if (t.gd) return `<p>Проснётся сам, когда придёт набег, один раз в год.${G.slp && G.slp.y === year() ? '\nВ этом году уже вставал.' : ''}\nЗдоровье: ${Math.round(G.slp ? G.slp.hp : 0)} из ${EHP}.\nМана: ${FEE} в месяц.\nБьёт: не дальше ${LEASH} клеток отсюда.\nСила набега: +${THREAT}.</p><div class="row">${B('free', i, 'Отпустить стража')}</div>`;
-      if (!know('guard3') || !wood(i)) return ''; const l = ready1(), m = treesAt(i), n = Math.min(l.length, m, LURK - lurkers().length), no = lurkNo() || (!near0(i) ? FARNO : m < 1 ? 'Рядом все деревья заняты' : n < 1 ? 'Некому сидеть: дозор у всех на нуле' : ''), on1 = lurkers().filter(e => Math.hypot(X(e.ord.i) - X(i), Y(e.ord.i) - Y(i)) < 5);
+      if (!know('guard3') || !wood(i)) return ''; const l = ready1(), m = treesAt(i), n = Math.min(l.length, m, LURK - lurkers().length), no = lurkNo() || (!near0(i) ? FARNO : m < 1 ? 'Рядом все деревья заняты' : n < 1 ? 'Некому сидеть: важность «Дозор» у всех 0' : ''), on1 = lurkers().filter(e => Math.hypot(X(e.ord.i) - X(i), Y(e.ord.i) - Y(i)) < 5);
       return `<div class="card flat"><h3>Засада</h3><small>${on1.length ? `Сидят рядом: ${on1.map(e => e.n).join(', ')}.\n` : ''}До первого выстрела чужие их не видят.\nВ засаде эльфы не работают, ждут до 2 месяцев.</small><div class="row">${B('lurk', i, n > 0 ? `В засаду: эльфов ${n}` : 'В засаду', no, 'go')}${on1.length ? B('unlurk', i, 'Снять засаду') : ''}</div>${why(no)}</div>`;
     },
     bld(b) { if (b.k === 'hedge' && b.u) return `<p>Осыплются через ${daysOf(Math.max(0, b.u - G.t))}.</p>`; return b.k === 'room' ? '' : baitHtml(b); }, bait: baitHtml,
     /* судьбы пленника, которых раньше не было */
     capt1(z) {
       if (z.n || z.will == null || z.st === 'run') return ''; let h = ''; const on1 = m => U.z === z.id && U.m === m, L = know('guard5'), K = know('blood5');
-      if (L) { const no = lieNo(z); h += `<div class="row">${B('ask', z.id + ':lie', 'Отпустить с ложью', no, on1('lie') ? 'sel' : '')}</div>${why(no)}`; if (on1('lie') && !no) h += `<small>Следующий набег ${PPL(folk(z))} придёт с этой стороны.\nСлово держится: 2 года.\nПосле обмана злость: +5.</small><div class="row">${SIDE.map((n, s) => B('lie', z.id + ':' + s, n)).join('')}</div>`; }
+      if (L) { const no = lieNo(z); h += `<div class="row">${B('ask', z.id + ':lie', 'Отпустить с ложью', no, on1('lie') ? 'sel' : '')}</div>${why(no)}`; if (on1('lie') && !no) h += `<small>Следующий набег ${PPL(folk(z))} придёт с этой стороны.\nПленнику верят: 2 года.\nПосле обмана злость: +5.</small><div class="row">${SIDE.map((n, s) => B('lie', z.id + ':' + s, n)).join('')}</div>`; }
       if (K && z.bd) { const e = byId(everyone1(), z.bd); h += `<p>Связан кровью: ${e ? e.n : 'никто'}. Умрёт вместо этого эльфа.</p>`; }
       else if (K) { const no = bondNo(z); h += `<div class="row">${B('ask', z.id + ':bond', 'Связать кровью', no, on1('bond') ? 'sel' : '')}</div>${why(no)}`; if (on1('bond') && !no) h += `<small>Пленник умрёт вместо эльфа.\nЗдоровье эльфа: −25.\nЯнтарь: −2, есть ${amber()}.\nСкверна: +3 сейчас и +6 потом.</small><div class="row wrap">${tied().slice(0, 6).map(e => B('bond', z.id + ':' + e.id, `${e.n}<small>дозор ${e.sk.guard | 0}</small>`)).join('')}</div>`; }
       return h;
