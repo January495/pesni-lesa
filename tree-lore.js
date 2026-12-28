@@ -13,7 +13,7 @@
   const rec = (w, s) => MODS.epic.t.rec('lore', w, { s });
 
   /* ---------- lore1: свиток рощи ---------- */
-  const PRICE = 150, LCAP = 6, shelf = () => libs().reduce((a, b) => a + 3 * (b.tier || 1), 0);
+  const PRICE = 150, LCAP = 6, shelf = () => libs().reduce((a, b) => a + 3 * (b.tier || 1), 0) + MODS.books.scrolls();
   const scribe = () => G.elves.filter(e => !deaf(e)).sort((a, b) => b.sk.study - a.sk.study || a.id - b.id)[0];
   const wrNo = () => L().wr ? 'Свиток уже пишут' : L().sc >= shelf() ? `Полка полна: ${L().sc} из ${shelf()}` : G.know < PRICE ? `Нужно знаний: ${PRICE}, в запасе ${G.know | 0}` : !scribe() ? 'Писать сейчас некому' : '';
   const write = () => { const no = wrNo(); if (no) return no; const e = scribe(); G.know -= PRICE; L().wr = { e: e.id, p: 0 }; if (!e.ord && e.job && ['study', 'wander', 'gaze', 'chat'].includes(e.job.k)) e.job = null; say(`${e.n} пишет свиток. Срок: 1 месяц.`, '', e.x, e.y); return ''; };

@@ -497,7 +497,7 @@ function snap(e) {
     if (k === 'wood') { G.elves = G.elves.filter(q => q !== e); e.job = null; G.gone.push({ e, u: G.t + DAY }); return tell(`${e.n} ${gv(e, 'ушёл', 'ушла')} в чащу. Вернётся через месяц, если захочет.`, 'bad', x, y); }
     if (k === 'burn') { G.know -= 20; return tell(`${e.n} ${gv(e, 'сжёг', 'сожгла')} свои труды. Знаний −20.`, 'bad', x, y); }
     if (k === 'duel') return duel(e, foe);
-    if (k === 'kill') { G.capt = G.capt.filter(q => q !== z); FX.push({ k: 'blood', x: z.x, y: z.y }); return tell(`${e.n} ${gv(e, 'сорвался', 'сорвалась')} и ${gv(e, 'убил', 'убила')} пленника. Удобрения хватит до осени.`, 'bad', x, y); }
+    if (k === 'kill') { G.capt = G.capt.filter(q => q !== z); if (MODS.meat) MODS.meat.body(z); FX.push({ k: 'blood', x: z.x, y: z.y }); return tell(`${e.n} ${gv(e, 'сорвался', 'сорвалась')} и ${gv(e, 'убил', 'убила')} пленника. Тело разделают на мясо.`, 'bad', x, y); }
   }
   const k = ri(3); if (k < 2 || s < 2) { e.mute = G.t + 3 * D; if (k) { e.idle = e.mute; drop(); return jot(`${e.n} три дня просидит у цветов. С ними есть о чём помолчать.`, 'warn', x, y); } if (e.job && e.job.k === 'sing') e.job = null; return tell(`${e.n} ${gv(e, 'обиделся', 'обиделась')} и три дня не будет петь.`, 'warn', x, y); }
   const l = G.elves.filter(q => q !== e).sort((a, b) => hyp(a, e) - hyp(b, e)).slice(0, 3); for (const q of l) insult(e, q); tell(`${e.n} язвит всем подряд. ${l.length > 1 ? 'Обиделись' : 'Обиду запомнит'}: ${l.map(q => q.n).join(', ')}.`, 'warn', x, y);
@@ -705,6 +705,8 @@ function choose0(e) {
     const on = G.elves.filter(q => q.job && q.job.k === 'sing' && q.job.id === s.id).length;
     if (on < s.need && (first || on > 0 || (ps > 1 && !(e.pr.garden > ps))) && G.elves.filter(q => fit(q) && q.pr.sing > 0 && !busyWar(q)).length >= s.need) return { k: 'sing', id: s.id };
   }
+  // своя книга или чтение: недолго, поэтому раньше обычной работы
+  { const j = MODS.books.urge(e); if (j) return j; }
   // назначенный к Древу знаний: добирает начатый хор, остальное время изучает
   { const j = !G.foes.length && MODS.craft && MODS.craft.smith(e); if (j) return j; }
   { const j = !G.foes.length && MODS.study && MODS.study.job(e); if (j) { if (ps > 0) for (const s of songs) { const on = G.elves.filter(q => q.job && q.job.k === 'sing' && q.job.id === s.id).length; if (on > 0 && on < s.need) return { k: 'sing', id: s.id }; } return j; } }
@@ -831,7 +833,7 @@ function run(e, j, dt) {
     case 'hunt': { const a = byId(G.animals, j.id); if (!a || a.want !== 2) return fin(); if (hyp(e, a) > 5) go(e, a.x, a.y, dt); else { e.mv = 0; if (e.cd <= 0) { e.cd = 1.5; FX.push({ k: 'arrow', x: e.x, y: e.y - .5, X: a.x, Y: a.y - .3 }); a.hp -= 8 + e.sk.guard; if (a.hp <= 0) { G.animals = G.animals.filter(q => q !== a); G.st.hunted++; think('Кровь зверя на наших руках', a.tame ? -16 : -10, 3, 2); say(`Зверь убит. Настроение всех падает на 3 месяца.`, 'bad', a.x, a.y); fin(); } } } break; }
     default: fin();
   }
-  if (j.k !== 'sleep' || e.mv) e.zz = 0; if (j.k !== 'study' || e.mv) e.read = 0;
+  if (j.k !== 'sleep' || e.mv) e.zz = 0; if (j.k !== 'study' && j.k !== 'book' || e.mv) e.read = 0;
 }
 /* сильнейшие голоса до минимума звучат полностью, остальные до предела на 60%. Меньше минимума, но не меньше половины: хор держит ноту. */
 const errChance = l => Math.max(.005, Math.min(.25, .02 + .02 * feuds(l) + l.reduce((a, e) => a + (e.sk.sing < 3 ? .015 : 0) + (e.mood < 35 ? .03 : 0), 0) - Math.max(0, ...l.map(e => e.sk.sing - 10)) * .002));
@@ -915,7 +917,7 @@ const eatBan = z => MODS.years.no('hands') ? MODS.years.no('hands') : despair(z.
 function eatCapt(id, own) { const z = byId(G.capt, id); if (!z || !own && eatBan(z)) return; G.capt = G.capt.filter(q => q !== z); addFood('flesh', z.k === 'goblin' || z.k === 'bow' || z.k === 'torch' ? 15 : 30); if (z.n) think('Мы съели своего', -25, 12); else think('Запретная трапеза', -8, 3, 1); G.taint = Math.min(100, G.taint + (z.n ? 10 : 2)); for (const e of G.elves) e.mal = Math.max(0, e.mal - 15); say(z.n ? `${z.n}: роща съела своего. Об этом не будут говорить.` : 'Запретная трапеза. Гоблин или человек, какая разница: лишь бы не олень.', 'bad'); }
 function freeCapt(id) { const z = byId(G.capt, id); if (!z || z.n) return; G.capt = G.capt.filter(q => q !== z); const f = z.k === 'lumber' || z.k === 'xbow' ? 'lumber' : 'goblin'; G.hate[f] = Math.max(0, G.hate[f] - 10); G.fame += 2; each('freed', z); say('Пленник отпущен. Злость его народа −10, слава +2.', ''); }
 function offer(e) { if (G.elves.length < 2 || MODS.years.no('hands')) return; each('dead', e); mourn(e, 1); G.elves = G.elves.filter(q => q !== e); G.lost.push(grave(e, 'offer')); G.capt.unshift({ id: G.nid++, k: 'elf', n: e.n, look: e.look, hair: e.hair, f: e.f, x: N / 2 - 2.2, y: N / 2 + 2 }); think('Своего отдали в жертву', -14, 5); say(`${e.n}: роща отдала своего в жертву. Настроение всех −14 на 5 месяцев.`, 'bad'); }
-function hurtFoe(f, d, noCap) { if (MODS.war.hush(f)) return; G.bled = 1; f.hp -= d; FX.push({ k: 'hit', x: f.x, y: f.y }); if (f.hp <= 0 && !f.dead) { f.dead = 1; G.foes = G.foes.filter(q => q !== f); each('slain', f); if (!noCap && !MODS.years.no('hands') && !f.nm && HUM.includes(f.k) && G.capt.length < (MODS.captive ? MODS.captive.max() : 4) && rnd() < (MODS.captive ? MODS.captive.chance() : .16)) { G.capt.push({ id: G.nid++, k: f.k, x: N / 2 - 2.6 + G.capt.length * 1.5, y: N / 2 + 2.6 }); jot(`${FOE[f.k].n} взят в плен. Он сидит у Сердца рощи.`); } else FX.push({ k: 'puff', x: f.x, y: f.y }); G.st.killed++; G.rk = (G.rk || 0) + 1; if (f.loot) { addFood('wild', f.loot); G.stolen -= f.loot; FX.push({ k: 'txt', x: f.x, y: f.y - .8, t: 'Еда отбита', c: '#cdf0a0' }); } if (f.flee && G.hate[f.fac] != null) G.hate[f.fac] = Math.min(100, G.hate[f.fac] + 2); if (!G.foes.length) endRaid(); } }
+function hurtFoe(f, d, noCap) { if (MODS.war.hush(f)) return; G.bled = 1; f.hp -= d; FX.push({ k: 'hit', x: f.x, y: f.y }); if (f.hp <= 0 && !f.dead) { f.dead = 1; G.foes = G.foes.filter(q => q !== f); each('slain', f); if (!noCap && !MODS.years.no('hands') && !f.nm && HUM.includes(f.k) && G.capt.length < (MODS.captive ? MODS.captive.max() : 4) && rnd() < (MODS.captive ? MODS.captive.chance() : .16)) { G.capt.push({ id: G.nid++, k: f.k, x: N / 2 - 2.6 + G.capt.length * 1.5, y: N / 2 + 2.6 }); jot(`${FOE[f.k].n} взят в плен. Он сидит у Сердца рощи.`); } else { FX.push({ k: 'puff', x: f.x, y: f.y }); if (MODS.meat) MODS.meat.fall(f, d); } G.st.killed++; G.rk = (G.rk || 0) + 1; if (f.loot) { addFood('wild', f.loot); G.stolen -= f.loot; FX.push({ k: 'txt', x: f.x, y: f.y - .8, t: 'Еда отбита', c: '#cdf0a0' }); } if (f.flee && G.hate[f.fac] != null) G.hate[f.fac] = Math.min(100, G.hate[f.fac] + 2); if (!G.foes.length) endRaid(); } }
 function endRaid() {
   G.thr = 0; if (G.rit && WARR.includes(G.rit.k)) { stopRitual(); say('Враги ушли раньше, чем допели ритуал. Маны вернулось: 70%.', ''); }
   if (!G.raid0) { G.alarm = 0; return; } // демон или зверь, а не набег
@@ -1101,7 +1103,7 @@ function newMonth(m) {
   if (m === 8) { let n = 0; for (const t of G.tree) if (t && t.s === 'apple' && t.g >= 1) n++; if (n) { const f = Math.min(n * 12, G.elves.length * 60) * MODS.years.mast(); addFood('fruit', f); say(`Яблони отдали урожай: ${Math.round(f)} еды.`, 'good'); } }
   if (m === 10 && !EV()) { let n = 0; for (const [i, c] of G.crop.entries()) if (c && c.g >= 0 && CROPS[c.k].cold && !MODS.garden.warm(i)) { if (c.g >= .9) n++; c.g = -1; c.e = 0; } if (n) say(`Мороз погубил неубранное, клеток: ${n}.`, 'bad'); }
   // пленники едят, без еды слабеют
-  for (const z of G.capt.slice()) if (!z.n) { const got = takeFood(5); z.hg = got < 4.5 ? (z.hg || 0) + 1 : 0; if (z.hg > 2) { G.capt = G.capt.filter(q => q !== z); say(`${FOE[z.k].n} умер в плену от голода. Скверна +1.`, 'bad', z.x, z.y); G.taint = Math.min(100, G.taint + 1); } }
+  for (const z of G.capt.slice()) if (!z.n) { const got = takeFood(5); z.hg = got < 4.5 ? (z.hg || 0) + 1 : 0; if (z.hg > 2) { G.capt = G.capt.filter(q => q !== z); if (MODS.meat) MODS.meat.body(z); say(`${FOE[z.k].n} умер в плену от голода. Скверна +1.`, 'bad', z.x, z.y); G.taint = Math.min(100, G.taint + 1); } }
   // зима без крыши
   if (cold()) for (const e of G.elves) if (!e.home && !e.down) { e.hp = Math.max(12, e.hp - 14); feel(e, 'Замерзаю без крыши', -6, 1.5); if (m === 11) say(`${e.n} зимует без крыши. Здоровье −14 каждый месяц. Нужен дом.`, 'warn', e.x, e.y); }
   if (m === 2 && !G.crop.some(c => c)) say('Пора сеять, а грядок нет. Посадите колос, иначе зимой будет голод.', 'alert');

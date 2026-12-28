@@ -162,7 +162,7 @@
     month() { const s = G.slp; if (!s || s.id) return; if (G.mana < FEE) { const t = G.tree[bed()]; if (t) delete t.gd; G.slp = null; say('Маны на стража не хватило. Он стал обычным деревом.', 'bad'); return; } G.mana -= FEE; s.hp = Math.min(EHP, s.hp + 30); },
     mood(e, add) { if (G.pact && hasT(e, 'pure')) add('Демон живёт в роще', -4); },
     /* узы: смертельный удар уходит в пленника. Зовётся раньше певчего камня */
-    save(e) { const z = e.bd && G.capt.find(q => q.id === e.bd && q.bd === e.id); if (!z) return false; G.capt = G.capt.filter(q => q !== z); delete e.bd; e.hp = 25; G.taint = Math.min(100, G.taint + 6); MODS.kids.trace('blood'); FX.push({ k: 'blood', x: z.x, y: z.y }); say(`${FOE[z.k].n} умер в плену вместо эльфа. ${e.n} на ногах. Скверна: +6.`, 'warn', e.x, e.y); return true; }
+    save(e) { const z = e.bd && G.capt.find(q => q.id === e.bd && q.bd === e.id); if (!z) return false; G.capt = G.capt.filter(q => q !== z); delete e.bd; e.hp = 25; G.taint = Math.min(100, G.taint + 6); MODS.kids.trace('blood'); if (MODS.meat) MODS.meat.body(z); FX.push({ k: 'blood', x: z.x, y: z.y }); say(`${FOE[z.k].n} умер в плену вместо эльфа. ${e.n} на ногах. Скверна: +6.`, 'warn', e.x, e.y); return true; }
   };
 
   /* ---------- Экран ---------- */
