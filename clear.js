@@ -83,7 +83,8 @@
     { const q = G.blds.find(z => z.k === 'room' && !z.lv && z.st === 'done' && z.nd); if (q) a(48, `${q.nd > 1 ? 'Нет выхода' : 'Нет двери'}: ${MODS.room.api.name(q)}`, 'door:' + q.id, 'warn'); }
     { const z = !G.foes.length && !G.capt.some(q => q.nw) && (G.capt || []).find(z => z.will != null && !z.md && z.st !== 'run'); if (z) a(53, `Пленник ждёт решения: ${MODS.captive.who(z).split(',')[0]}`, 'capt', 'warn'); }
     if (beds() < E.length) a(45, `Спать негде: ${E.length - beds()}`, 'build', 'warn');
-    if (done('lib').length && MODS.study.idle()) a(40, 'Исследование не выбрано', 'tree', '');
+    if (MODS.study.labs().length && MODS.study.idle()) a(40, 'Исследование не выбрано', 'tree', '');
+    if (!MODS.study.labs().length && !G.blds.some(b => b.k === 'desk' || b.k === 'lib') && G.t > DAY * 1.5 && beds() >= E.length) a(35, 'Учиться можно уже сейчас: Стол знаний', 'tree', '');
     { const t = !G.foes.length && MODS.wear && MODS.wear.ui.plaque(); if (t) a(42, t, 'loot', 'good'); }
     { const t = !G.foes.length && MODS.order.plaque(); if (t) a(63, t, 'order', 'good'); else { const c = !G.foes.length && G.tr && G.tr.car; if (c && c.st === 'stay') a(52, `Купцы у рощи, уйдут через ${daysOf(Math.max(1, c.u - G.t))}`, 'order', 'good'); } }
     if (G.ann && G.ann.length && !G.ann[G.ann.length - 1].seen && G.t % YEAR < DAY * 2) { const q = G.ann[G.ann.length - 1]; a(30, `Год ${q.y} прожит: ${q.n}`, 'year', 'good'); }

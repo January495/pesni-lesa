@@ -39,6 +39,10 @@
   { const stop = {}; for (const q of TREE_NEW) { const b = q.b; if (!q.on) stop[b] = 1; if (stop[b]) continue; X[q.id] = q;
     if (BRANCH[b]) { NODE[b].push(q.n); SONG[b].push(q.t); BRANCH[b].lv.push(q.t); SC[q.id] = q.c; } else { PAT[b] ||= { n: TREE_HEAD[b][0], d: TREE_HEAD[b][1], w: TREE_HEAD[b][2], l: [] }; PAT[b].l.push([q.n, q.c, q.t]); } } }
   for (const b in PAT) NODE[b] = PAT[b].l.map(q => q[0]);
+  /* Стол знаний (BUILD.desk): одно место, только узлы не дороже SIMPLE, медленнее в DESK. Учит первый такой узел очереди, даже если впереди стоит дорогой */
+  const SIMPLE = 100, DESK = .7, labs = () => [...done('lib'), ...done('desk')], simple = (b, l) => costAt(b, l) <= SIMPLE && !rest(b, l);
+  const ready = (b, l) => lvOf(b) + 1 === l && !closed(b, l) && (X[b + l] && X[b + l].req || []).every(r => !NODE[split(r)[0]] || lvOf(split(r)[0]) >= split(r)[1]);
+  const nowAt = b => b && b.k === 'desk' ? clean().find(q => simple(...q) && ready(...q)) || null : now();
   const lv = lvOf, name = b => (PAT[b] || BRANCH[b]).n, title = (b, l) => NODE[b][l - 1], what = (b, l) => PAT[b] ? PAT[b].l[l - 1][2] : SONG[b][l - 1];
   const ALL = () => [...Object.keys(PAT), ...Object.keys(BRANCH).filter(b => b !== 'blood' || dark())];
   /* новым узлам нужно: req узлы других ветвей, lock вещь в роще, alt не взята другая сторона развилки.
@@ -59,17 +63,19 @@
   const inQ = (b, l) => R().q.findIndex(q => q[0] === b && q[1] === l);
   const add = (b, l, first) => { if (!NODE[b] || l > NODE[b].length) return 'Такого узора нет'; const no = barred(b, l); if (no) return no; const c = chain(b, l), rest = clean().filter(q => !c.some(z => z[0] === q[0] && z[1] === q[1])); R().q = first ? [...c, ...rest] : [...R().q, ...c.filter(z => inQ(z[0], z[1]) < 0)]; };
   const drop = (b, l) => { const n = clean().filter(q => !(q[0] === b && q[1] >= l)); R().q = n.filter(q => !chain(...q).some(z => z[0] === b && z[1] >= l)); };
-  const seats = b => 1 + 3 * (b.tier || 1) - MODS.lore.seat(b), labOf = e => done('lib').find(b => b.who && b.who.includes(e.id));
+  const seats = b => b.k === 'desk' ? 1 : 1 + 3 * (b.tier || 1) - MODS.lore.seat(b), labOf = e => labs().find(b => b.who && b.who.includes(e.id));
   const whoOf = b => (b.who || []).map(id => byId(G.elves, id)).filter(Boolean);
   const reading = b => G.elves.filter(e => e.job && e.job.k === 'study' && e.job.id === b.id);
-  const assign = (b, e) => { b.who ||= []; if (b.who.includes(e.id)) { b.who = b.who.filter(i => i !== e.id); if (e.job && e.job.k === 'study') e.job = null; return ''; } if (whoOf(b).length >= seats(b)) return 'Все места заняты. Новый ярус даёт ещё 3 места.'; for (const q of G.blds) if (q.who) q.who = q.who.filter(i => i !== e.id); b.who.push(e.id); if (!e.ord && e.job && !['sleep', 'eat', 'fight', 'rescue', 'flee'].includes(e.job.k)) e.job = null; return ''; };
+  const assign = (b, e) => { b.who ||= []; if (b.who.includes(e.id)) { b.who = b.who.filter(i => i !== e.id); if (e.job && e.job.k === 'study') e.job = null; return ''; } if (whoOf(b).length >= seats(b)) return b.k === 'desk' ? 'За столом одно место. Сначала снимите того, кто учится' : 'Все места заняты. Новый ярус даёт ещё 3 места.'; for (const q of G.blds) if (q.who) q.who = q.who.filter(i => i !== e.id); b.who.push(e.id); if (!e.ord && e.job && !['sleep', 'eat', 'fight', 'rescue', 'flee'].includes(e.job.k)) e.job = null; return ''; };
   const dark = () => G.lv.blood > 0 || R().dark;
 
   MODS.study = {
     /* изучен ли узел: MODS.study.know('sad3') */
     know: id => !!X[id] && lvOf(X[id].b) >= split(id)[1],
-    got, title, lvOf,
-    idle: e => !e && !now() && ALL().some(b => b !== 'blood' && lv(b) < NODE[b].length),
+    got, title, lvOf, labs, nowAt,
+    /* есть ли там что изучать: у Древа знаний всегда (без выбора копят запас), у стола только простой узел очереди */
+    canAt: b => b.k !== 'desk' || !!nowAt(b),
+    idle: e => !e && !labs().some(nowAt) && (done('lib').length || cans().length > 0) && ALL().some(b => b !== 'blood' && lv(b) < NODE[b].length),
     init(G) {
       G.res ??= { q: [], p: {} }; if (G.res.lv) return;
       // партии до появления узоров уже умеют всё, что раньше было открыто сразу
@@ -80,30 +86,32 @@
     start(l) {
       const m = Object.keys(OLD).filter(b => b !== 'metal').map(b => [b, Math.max(...l.map(e => e.sk[PAT[b].w]))]).sort((x, y) => y[1] - x[1]), o = m.filter((q, i) => !i || q[1] >= 6).map(q => q[0]);
       if (Math.max(...l.map(e => e.sk.craft)) >= 9) o.push('metal'); for (const b of o) R().lv[b] = Math.max(R().lv[b], 1);
-      say(`Основатели помнят узоры: ${o.map(b => title(b, 1)).join(', ')}. Остальное изучают в Древе знаний.`);
+      say(`Основатели помнят узоры: ${o.map(b => title(b, 1)).join(', ')}. Остальное изучают за Столом знаний и в Древе знаний.`);
     },
     dead(e) { for (const b of G.blds) if (b.who) b.who = b.who.filter(i => i !== e.id); },
     slow(dt) {
+      /* выросло Древо знаний: тот, кто учился за столом, сам переходит туда, один раз */
+      { const L = done('lib')[0], d = L && !R().mv && done('desk').find(b => whoOf(b).length); if (L && !R().mv) { R().mv = 1; if (d && !whoOf(L).length) { const e = whoOf(d)[0]; assign(L, e); if (e.job && e.job.k === 'study') e.job = null; say(`Теперь учится в Древе знаний: ${e.n}. Там можно изучать любые узлы.`, 'good', ctr(L).x, ctr(L).y); } } }
       const n = now(); if (n && rest(...n) && G.t - (R().s ?? -1e9) < DAY / 2) { R().m ??= {}; const k = key(...n); R().m[k] = (R().m[k] || 0) + dt; }
       if (!R().dark && done('lib').length && (G.capt.length || G.taint >= 5 || G.elves.some(e => e.kn && e.kn.blood))) { R().dark = 1; if (!G.lv.blood) say('В Древе знаний открылась запретная ветвь: Песнь крови. Теперь её можно изучать.', 'warn'); }
     },
     month() {
       for (const id in X) { const q = X[id]; if (q.exp && lv(q.b) < split(id)[1] && !lived(...split(id)) && q.exp[1]()) { R().x ??= {}; R().x[id] = 1; say(`${q.exp[0]}. Узел «${q.n}» теперь изучат на четверть быстрее.`, 'good'); } }
-      if (now() || !done('lib').some(b => whoOf(b).length) || ALL().every(b => lv(b) >= NODE[b].length || b === 'blood')) return;
-      const c = ctr(done('lib')[0]); say('Исследование не выбрано, назначенные эльфы ждут. Откройте меню «Древо».', 'warn', c.x, c.y);
+      const D = labs().find(b => whoOf(b).length); if (!D || labs().some(b => whoOf(b).length && nowAt(b)) || ALL().every(b => lv(b) >= NODE[b].length || b === 'blood')) return;
+      const c = ctr(D); say(now() ? 'Простые узлы кончились, за столом ждут. Для остальных нужно Древо знаний.' : 'Исследование не выбрано, назначенные эльфы ждут. Откройте меню «Древо».', 'warn', c.x, c.y);
     },
     /* работа назначенного: важнее прочих дел, но не голода, сна, боя и спасения урожая */
-    job(e) { const z = MODS.lore.job(e); if (z) return z; if (!now()) return null; const b = labOf(e); return b ? { k: 'study', id: b.id } : null; },
-    room(b, e) { return whoOf(b).includes(e) || new Set([...reading(b).filter(q => q !== e), ...(now() ? whoOf(b) : [])]).size < seats(b); },
+    job(e) { const z = MODS.lore.job(e); if (z) return z; const b = labOf(e); return b && nowAt(b) ? { k: 'study', id: b.id } : null; },
+    room(b, e) { if (b.k === 'desk' && !nowAt(b)) return false; return whoOf(b).includes(e) || new Set([...reading(b).filter(q => q !== e), ...(nowAt(b) ? whoOf(b) : [])]).size < seats(b); },
     /* v знаний принёс эльф за шаг учёбы */
-    gain(v) {
-      const q = now(); if (!q) { G.know += v; return; }
-      const [b, l] = q, k = key(b, l), need = costAt(b, l) - got(b, l); R().s = G.t;
+    gain(v, at) {
+      const q = nowAt(at); if (at && at.k === 'desk') v *= DESK; if (!q) { G.know += v; return; }
+      const [b, l] = q, k = key(b, l), need = costAt(b, l) - got(b, l), top = R().q[0] === q; if (top) R().s = G.t;
       /* знаний хватает, но узел ещё не созрел: труд учёных идёт в следующий по очереди, а без очереди в запас */
       if (need <= 0 && aged(b, l) < rest(b, l)) { const z = R().q[1], y = z && costAt(...z) - got(...z); if (z && y > 0) R().p[key(...z)] = got(...z) + v; else G.know += v; return; }
       const x = need > 0 ? Math.min(G.know, v * BOOST) : 0; G.know -= x; R().p[k] = got(b, l) + v + x;
-      if (R().p[k] < costAt(b, l) || aged(b, l) < rest(b, l)) return; delete R().p[k]; if (R().m) delete R().m[k]; R().q.shift(); if (PAT[b]) { R().lv[b] = l; G.st.learn = (G.st.learn || 0) + 1; say(`Узор разгадан: ${title(b, l)}. ${what(b, l).split('\n').join(' ')}`, 'good'); } else levelUp(b); FX.push({ k: 'chord' });
-      const n = now(), c = ctr(done('lib')[0] || G.blds[0]); if (n) say(`Дальше изучают: ${title(...n)}.`, ''); else say('Очередь исследований пуста. Откройте меню «Древо» и выберите новое.', 'warn', c.x, c.y);
+      if (R().p[k] < costAt(b, l) || aged(b, l) < rest(b, l)) return; delete R().p[k]; if (R().m) delete R().m[k]; R().q = R().q.filter(z => z !== q); if (PAT[b]) { R().lv[b] = l; G.st.learn = (G.st.learn || 0) + 1; say(`Узор разгадан: ${title(b, l)}. ${what(b, l).split('\n').join(' ')}`, 'good'); } else levelUp(b); FX.push({ k: 'chord' });
+      const n = nowAt(at), c = ctr(at || done('lib')[0] || G.blds[0]); if (n) say(`Дальше изучают: ${title(...n)}.`, ''); else if (now()) say(`Дальше «${title(...now())}», для него нужно Древо знаний. Или выберите узел до ${SIMPLE} знаний.`, 'warn', c.x, c.y); else say('Очередь исследований пуста. Откройте меню «Древо» и выберите новое.', 'warn', c.x, c.y);
     },
     test: { X, OLD, rest, aged, barred, lived, title, add, drop, now, assign, costAt, NODE, PAT, full: () => { for (const b in PAT) G.res.lv[b] = PAT[b].l.length; } }
   };
@@ -133,9 +141,10 @@
   const bar = (...a) => window.ELF.ctx.bar(...a), ordTxt = e => window.ELF.ctx.ordTxt(e); // помощники экрана живут внутри ui.js
   const doing = e => e.down ? 'лежит без сил' : ordTxt(e);
   const mon = m => m < 1 ? 'меньше месяца' : `около ${Math.ceil(m)} мес`;
-  const speed = b => [...new Set([...whoOf(b), ...reading(b)])].reduce((a, e) => a + RATE * spd(e, 'study'), 0) * 62 * PACE;
+  const speed = b => [...new Set([...whoOf(b), ...reading(b)])].reduce((a, e) => a + RATE * spd(e, 'study'), 0) * 62 * PACE * (b.k === 'desk' ? DESK : 1);
   /* темп: как учат сейчас, а если никто не назначен, как учил бы лучший */
-  const pace = () => { const v = done('lib').reduce((a, b) => a + speed(b), 0); return v || Math.max(...G.elves.map(e => RATE * spd(e, 'study')), .1) * 62 * PACE; };
+  const same = (p, q) => !!p && !!q && p[0] === q[0] && p[1] === q[1], onIt = n => labs().filter(b => same(nowAt(b), n)), noLib = (b, l) => !done('lib').length && !simple(b, l);
+  const pace = () => { const v = labs().reduce((a, b) => a + speed(b), 0); return v || Math.max(...G.elves.map(e => RATE * spd(e, 'study')), .1) * 62 * PACE; };
   /* сколько ещё учить: запас знаний покрывает до двух третей остатка */
   const left = (b, l, v) => { const n = costAt(b, l) - got(b, l), s = Math.min(G.know, n * BOOST / (BOOST + 1)); return Math.max(n > 0 ? (n - s) / v : 0, rest(b, l) - aged(b, l)); };
   const opens = (b, l) => {
@@ -147,14 +156,14 @@
   const plur = (...a) => window.ELF.ctx.plural(...a), folk = n => { const m = n - G.elves.length; return m > 0 ? `ещё ${m} ${plur(m, 'эльф', 'эльфа', 'эльфов')} в хор` : ''; };
   const row = (ok, t, more, go) => { const h = `<span>${ok ? '<s class="ck y"></s>' : '<s class="ck n"></s>'} ${t}</span><b class="${ok ? 'pl' : 'mi'}">${more}</b>`; return go ? `<button class="rel" data-m="study" ${go}>${h}</button>` : `<div class="th req">${h}</div>`; };
   const toLearn = (b, l) => {
-    const o = [], L = done('lib'), n = costAt(b, l), x = Math.min(n, got(b, l)) | 0;
+    const o = [], L = simple(b, l) ? labs() : done('lib'), n = costAt(b, l), x = Math.min(n, got(b, l)) | 0;
     for (let i = 1; i < l; i++) { if (lv(b) < i) o.push(row(0, `Узел «${title(b, i)}»`, 'сначала он', `data-a="node" data-v="${key(b, i)}"`)); }
     const q = X[key(b, l)] || {};
     for (const r of q.req || []) { const z = split(r); if (!NODE[z[0]]) continue; const ok = lv(z[0]) >= z[1]; o.push(row(ok, `Узел «${title(...z)}»`, ok ? 'изучен' : 'сначала он', ok ? '' : `data-a="node" data-v="${r}"`)); }
     if (q.lock) { const ok = q.lock[1](); o.push(row(ok, q.lock[0], ok ? 'есть' : q.lock[2])); }
     if (q.alt && NODE[split(q.alt)[0]] && lv(split(q.alt)[0]) >= split(q.alt)[1]) o.push(row(0, `Не выбран узел «${title(...split(q.alt))}»`, 'уже выбран, это навсегда'));
     if (q.exp) { const ok = lived(b, l); o.push(`<div class="th req"><span>${ok ? '<s class="ck y"></s>' : '<s class="ck o"></s>'} ${q.exp[0]}</span><b class="${ok ? 'pl' : ''}">${ok ? 'цена и срок меньше на четверть' : 'если случится, будет на четверть быстрее'}</b></div>`); }
-    if (!L.length) o.push(row(0, 'Здание «Древо знаний»', folk(BUILD.lib.choir) || 'постройте его', 'data-a="go" data-v="build"'));
+    if (!L.length) o.push(row(0, simple(b, l) ? 'Здание «Стол знаний»' : 'Здание «Древо знаний»', !simple(b, l) && folk(BUILD.lib.choir) || 'постройте его', 'data-a="go" data-v="build"'));
     const w = L.some(q => whoOf(q).length || reading(q).length); if (!w) o.push(row(0, 'Эльф, который изучает', L.length ? 'назначьте вверху экрана' : 'после здания'));
     o.push(`<div class="th req"><span>Уже изучено</span><b>${x} из ${n}</b></div>`, `<div class="th req"><span>${w ? 'Осталось' : 'Займёт у лучшего знатока'}</span><b>${mon(left(b, l, pace()))}</b></div>`); if (G.know >= 1) o.push(`<div class="th req"><span>Знаний в запасе, с ними быстрее</span><b>${G.know | 0}</b></div>`); if (rest(b, l)) o.push(`<div class="th req"><span>Созревает, месяцев учёбы</span><b>${Math.min(rest(b, l), aged(b, l)).toFixed(1).replace('.', ',')} из ${String(rest(b, l)).replace('.', ',')}</b></div>`); return o.join('');
   };
@@ -180,9 +189,9 @@
   /* чего ждёт узел: [класс, строка]. can: можно начать прямо сейчас */
   const LOCKT = t => t.replace(/^(Есть|Готов) /, '').replace(/^Разбужен хоть один древень/, 'разбуженный древень');
   const state = (b, l) => {
-    const q = inQ(b, l), x = X[key(b, l)] || {}, m = left(b, l, pace()), t = `${Math.ceil(costAt(b, l) - got(b, l))} знаний, ${m < 1 ? 'меньше месяца' : Math.ceil(m) + ' мес'}`; if (lv(b) >= l) return ['have', 'изучено']; if (!q) return ['cur', `изучают: ещё ${m < 1 ? 'меньше месяца' : Math.ceil(m) + ' мес'}`]; if (q > 0) return ['que', `${q + 1}-е в очереди`];
+    const q = inQ(b, l), x = X[key(b, l)] || {}, m = left(b, l, pace()), t = `${Math.ceil(costAt(b, l) - got(b, l))} знаний, ${m < 1 ? 'меньше месяца' : Math.ceil(m) + ' мес'}`; if (lv(b) >= l) return ['have', 'изучено']; if (q >= 0 && !(q === 0 && !noLib(b, l)) && labs().some(d => d.k === 'desk' && whoOf(d).length && same(nowAt(d), [b, l]))) return ['cur', `изучают: ещё ${m < 1 ? 'меньше месяца' : Math.ceil(m) + ' мес'}`]; if (!q && noLib(b, l)) return ['que', 'выбрано, ждёт Древа знаний']; if (!q) return ['cur', `изучают: ещё ${m < 1 ? 'меньше месяца' : Math.ceil(m) + ' мес'}`]; if (q > 0) return ['que', `${q + 1}-е в очереди`];
     if (x.alt && lvOf(split(x.alt)[0]) >= split(x.alt)[1]) return ['far', 'закрыто навсегда']; const o = []; if (lv(b) + 1 < l) o.push(`«${title(b, l - 1)}»`); for (const r of x.req || []) { const z = split(r); if (NODE[z[0]] && lv(z[0]) < z[1]) o.push(`«${title(...z)}»`); }
-    if (x.lock && !x.lock[1]()) o.push(LOCKT(x.lock[0])); return o.length ? ['far', `Сначала: ${o.join(', ')}`] : barred(b, l) ? ['far', 'занято соседним выбором'] : ['can', t];
+    if (x.lock && !x.lock[1]()) o.push(LOCKT(x.lock[0])); return o.length ? ['far', `Сначала: ${o.join(', ')}`] : barred(b, l) ? ['far', 'занято соседним выбором'] : noLib(b, l) ? ['far', 'Нужно Древо знаний'] : ['can', t];
   };
   const tile = (b, l, full) => { const [c, t] = state(b, l), id = key(b, l), pr = c === 'have' ? 0 : Math.min(1, got(b, l) / costAt(b, l)) * 100, on = U.n === id; return `<button class="${c}${on ? ' on' : ''}" data-m="study" data-a="node" data-v="${id}">${full ? `<em>${name(b)}</em>` : ''}${title(b, l)}<u>${gives(b, l)}</u><i>${t}</i>${pr ? `<s style="width:${pr}%"></s>` : ''}</button>${on ? nodeHtml(b, l) : ''}`; };
   /* изученное свёрнуто. Из следующих узлов новичку видны три, остальные, когда изучены два или игрок раскрыл ветвь */
@@ -192,14 +201,16 @@
   const cans = () => ALL().flatMap(b => NODE[b].map((n, i) => [b, i + 1])).filter(q => state(...q)[0] === 'can').sort((p, q) => costAt(...p) - got(...p) - costAt(...q) + got(...q));
   /* что изучают сейчас: одинаково на экране древа и в карточке Древа знаний */
   const cur = who => {
-    const n = now(), v = done('lib').reduce((a, b) => a + speed(b), 0); if (!n) return '';
-    return card(`Изучают: ${title(...n)}`, `${bar('Готово', got(...n), costAt(...n), '#ffe08a')}<small>${v ? `Осталось ${mon(left(n[0], n[1], v))}, если не отвлекать.` : done('lib').length ? 'Никто не изучает, назначьте эльфа.' : 'Начнут, когда построят Древо знаний.'}${R().q.length > 1 ? ` Потом: ${R().q.slice(1).map(q => title(...q)).join(', ')}.` : ''}</small>${who ? `<div class="wh" style="margin-bottom:0"><small>${who.length > 1 ? 'Изучают' : 'Изучает'}: ${who.map(e => e.n).join(', ')}.</small>${B('lib', done('lib')[0].id, 'Кто изучает')}</div>` : ''}`);
+    const n = now(); if (!n) return ''; const l = labs(), T = []; for (const b of l) { const q = nowAt(b); if (q && !T.some(z => same(z, q)) && (b.k !== 'desk' || whoOf(b).length || reading(b).length || !done('lib').length)) T.push(q); } if (!T.length) T.push(n);
+    const say1 = (q, v) => v ? `Осталось ${mon(left(q[0], q[1], v))}, если не отвлекать.` : !l.length ? 'Начнут, когда будет где учиться.' : !onIt(q).length ? 'Ждёт Древа знаний: за столом изучают узлы до ' + SIMPLE + ' знаний.' : 'Никто не изучает, назначьте эльфа.';
+    const wait = R().q.filter(q => !T.some(z => same(z, q)));
+    return T.map((q, i) => card(`${onIt(q).length || !l.length ? 'Изучают' : 'Выбрано'}: ${title(...q)}`, `${bar('Готово', got(...q), costAt(...q), '#ffe08a')}<small>${say1(q, onIt(q).reduce((a, b) => a + speed(b), 0))}${i === T.length - 1 && wait.length ? ` Потом: ${wait.map(z => title(...z)).join(', ')}.` : ''}</small>${who && i === T.length - 1 ? `<div class="wh" style="margin-bottom:0"><small>Учит: ${who.map(e => e.n).join(', ')}.</small>${B('lib', l.find(b => whoOf(b).length).id, 'Кто изучает')}</div>` : ''}`)).join('');
   };
   const elfRow = (b, e) => { const on = whoOf(b).includes(e); return `<button class="rel${on ? ' sel' : ''}" data-m="study" data-a="who" data-v="${b.id}:${e.id}"><span>${e.n}<small>${doing(e)}</small></span><b>учёба ${e.sk.study | 0}${on ? ', снять' : ''}</b></button>`; };
   const lab = b => {
     const w = whoOf(b), all = G.elves.slice().sort((x, y) => y.sk.study - x.sk.study);
-    let h = `<p>Назначенные эльфы изучают здесь то, что выбрано в древе исследований.</p>` + (cur() || card('Исследование не выбрано', '<small>Откройте древо и выберите, что изучать.</small>')) + `<div class="row">${B('go', 'tree', 'Открыть древо исследований', 'go')}</div>`;
-    h += card(`Изучают эльфы: ${w.length} из ${seats(b)}`, `${w.map(e => elfRow(b, e)).join('')}${U.who || !w.length ? all.filter(e => !w.includes(e)).slice(0, U.who ? 99 : 3).map(e => elfRow(b, e)).join('') : ''}<div class="row">${B('list', 1, U.who ? 'Свернуть' : w.length ? 'Назначить ещё' : 'Показать всех')}</div><small>${w.length ? 'Назначенный изучает постоянно. Отвлекут его еда, сон, бой, гибнущий урожай и хор, где не хватает голоса.' : 'Коснитесь имени, чтобы назначить. Чем выше учёба, тем быстрее.'}</small>`);
+    let h = (b.k === 'desk' ? `<p>Узлы: до ${SIMPLE} знаний.\nСкорость учёбы: −30%.\nОстальное изучают в Древе знаний.</p>` : `<p>Назначенные эльфы изучают здесь то, что выбрано в древе исследований.</p>`) + (cur() || card('Исследование не выбрано', '<small>Откройте древо и выберите, что изучать.</small>')) + `<div class="row">${B('go', 'tree', 'Открыть древо исследований', 'go')}</div>`;
+    h += card(`Изучают эльфы: ${w.length} из ${seats(b)}`, `${w.map(e => elfRow(b, e)).join('')}${!w.length || U.who && b.k !== 'desk' ? all.filter(e => !w.includes(e)).slice(0, U.who ? 99 : 3).map(e => elfRow(b, e)).join('') : ''}${b.k === 'desk' && w.length ? '' : `<div class="row">${B('list', 1, U.who ? 'Свернуть' : w.length ? 'Назначить ещё' : 'Показать всех')}</div>`}<small>${b.k === 'desk' && w.length ? 'Место одно: чтобы сменить эльфа, снимите этого. ' : ''}${w.length ? 'Назначенный изучает постоянно. Отвлекут его еда, сон, бой, гибнущий урожай и хор, где не хватает голоса.' : 'Коснитесь имени, чтобы назначить. Чем выше учёба, тем быстрее.'}</small>`);
     if (G.know >= 1) h += `<p>Запас знаний: ${G.know | 0}. Пока он есть, исследование идёт втрое быстрее.</p>`;
     return h;
   };
@@ -212,7 +223,7 @@
   const food = b => { const p = Object.keys(G.pan).filter(k => G.pan[k] >= 1).sort((x, y) => G.pan[y] - G.pan[x]); return card(`Еда: ${G.food | 0} из ${foodCap()}`, `<small>Хватит на ${foodMonths().toFixed(1).replace('.', ',')} мес. ${p.length ? p.map(k => `${FOODN[k] || k} ${Math.round(G.pan[k])}`).join(', ') + '.' : 'Пусто.'}</small><small>${b.k === 'cellar' ? 'Прохладный погреб под корнями.\nЗапас еды: +100.\nПорча еды: −30%.' : `Дупло, где еда лежит в прохладе.\nЗапас еды: +${200 * (b.tier || 1)}.\nСверх запаса еда портится быстрее.`}</small><div class="row">${B('go', 'plant', 'Порции и сад')}</div>`); };
   const HOME = b => MODS.bed.card(b) + `<small>${bedsOf(b) > G.elves.filter(e => e.home === b.id).length ? 'На свободные места могут прийти новые эльфы.' : 'Чтобы пришли новые эльфы, нужен ещё дом или ярус.'}</small>`;
   const CARD = {
-    lib: lab, forge: b => MODS.craft.ui.forge(b), cellar: food, store: food, bud: HOME, leaf: HOME, clan: HOME,
+    lib: lab, desk: lab, forge: b => MODS.craft.ui.forge(b), cellar: food, store: food, bud: HOME, leaf: HOME, clan: HOME,
     heart: () => rites(), ring: () => `<p>Мана ${G.mana | 0} из ${manaCap() | 0}.</p>` + rites(),
     hall: () => rites() + `<div class="row"><button data-m="calling" data-a="" data-pg="1">Глава, наряды и призвания</button></div>`,
     tower: b => `<p>Само стреляет по врагам.\nДальность: ${6 + 2 * (b.tier || 1)} клеток.\nУрон: ${Math.round((5 + 4 * (b.tier || 1)) * (G.lv.thorn > 1 ? 1.15 : 1))}.\nВыстрел: раз в ${G.lv.thorn > 3 ? '0,8' : '1,6'} секунды.</p>`,
@@ -220,7 +231,7 @@
     bath: () => { const l = G.elves.filter(e => e.hp < 95 || e.wnd); return card(l.length ? `Лечатся: ${l.length}` : 'Все здоровы', `${l.length ? `<div class="row wrap">${l.map(e => `<button data-e="${e.id}">${e.n}<small>${e.wnd ? 'рана' : 'здоровье ' + (e.hp | 0)}</small></button>`).join('')}</div>` : ''}<small>Вода с росой лечит раны.\nЛечение здесь: в 2 раза быстрее.\nЭльфы со здоровьем ниже 55 приходят сами.</small>`); }
   };
   const FOODN = { berry: 'ягоды', grain: 'колос', shroom: 'грибы', moon: 'корень', wild: 'дикое', fruit: 'яблоки', flesh: 'плоть', milk: 'молоко', ...FOOD2 };
-  const goLib = () => { const b = done('lib')[0], w = done('lib').flatMap(whoOf); if (!b) return `<div class="card flat"><h3>Изучать пока негде</h3><small>Постройте Древо знаний, нужен хор из четырёх эльфов. Потом назначьте в него эльфа. Выбрать исследование можно уже сейчас.</small><div class="row">${B('go', 'build', 'Вырастить здание')}</div></div>`;
+  const goLib = () => { const b = labs()[0], w = labs().flatMap(whoOf); if (!b) return `<div class="card flat"><h3>Изучать пока негде</h3><small>Вырастите Стол знаний, хватит одного эльфа и одного дерева. За ним изучают узлы до ${SIMPLE} знаний.\nДля остальных нужно Древо знаний, хор из четырёх эльфов.</small><div class="row">${G.blds.some(q => q.k === 'desk') ? '' : B('desk', 1, 'Вырастить Стол знаний', 'go')}${B('go', 'build', 'Все здания')}</div></div>`;
     if (w.length) return `<div class="wh"><small>${w.length > 1 ? 'Изучают' : 'Изучает'}: ${w.map(e => e.n).join(', ')}.${now() ? '' : ' Коснитесь золотого узла и выберите дело.'}</small>${B('lib', b.id, 'Кто изучает')}</div>`; const l = G.elves.slice().sort((x, y) => y.sk.study - x.sk.study).slice(0, 3);
     return `<div class="card flat"><h3>Кто будет изучать?</h3><div class="row wrap">${l.map(e => B('who', `${b.id}:${e.id}`, `${e.n}<small>учёба ${e.sk.study | 0}</small>`)).join('')}${B('lib', b.id, 'Другой эльф')}</div></div>`; };
   MODS.study.ui = {
@@ -230,7 +241,7 @@
     treePage() {
       const c = cans(), t = U.tab || 'now', tabs = `<div class="tabs">${[['now', `Можно сейчас: ${c.length}`], ['pat', 'Все узоры'], ['song', 'Все песни']].map(q => B('tab', q[0], q[1], t === q[0] ? 'on' : '')).join('')}</div>`;
       const hid = dark() ? '' : `<div class="card flat"><h3>Скрытая ветвь</h3><small>Откроется, когда есть Древо знаний и пленник, или скверна 5 (сейчас ${G.taint | 0}), или эльф, знающий запретное.</small></div>`;
-      return ['Древо исследований', '<p data-intro="tree">Узел открывает здание, вещь или умение. Светлые можно изучать сейчас, пунктирные пока нет.</p>' + (now() && done('lib').flatMap(whoOf).length ? cur(done('lib').flatMap(whoOf)) : cur() + goLib()) + tabs + (t === 'pat' ? tree(Object.keys(PAT)) : t === 'song' ? tree(ALL().filter(b => !PAT[b])) + hid : c.length ? `<div class="tr">${c.map(q => tile(...q, 1)).join('')}</div>` : '<p>Сейчас начать нечего. Чего не хватает, написано на узлах в разделах «Все узоры» и «Все песни».</p>')];
+      return ['Древо исследований', '<p data-intro="tree">Узел открывает здание, вещь или умение. Светлые можно изучать сейчас, пунктирные пока нет.</p>' + (now() && labs().flatMap(whoOf).length ? cur(labs().flatMap(whoOf)) : cur() + goLib()) + tabs + (t === 'pat' ? tree(Object.keys(PAT)) : t === 'song' ? tree(ALL().filter(b => !PAT[b])) + hid : c.length ? `<div class="tr">${c.map(q => tile(...q, 1)).join('')}</div>` : '<p>Сейчас начать нечего. Чего не хватает, написано на узлах в разделах «Все узоры» и «Все песни».</p>')];
     },
     /* магия: только то, что роща уже умеет */
     magicPage() {
@@ -242,8 +253,9 @@
     act(a, v, C) {
       const [x, y] = String(v || '').split(':'), look = c => C.lookAt(c.x, c.y);
       if (a === 'more') { U['m' + v] = 1; return; } if (a === 'have') { U['h' + v] = !U['h' + v]; return; } if (a === 'tab') { U.tab = v; U.n = ''; C.top(); return; } if (a === 'node') { if (U.n === v) U.n = ''; else if (typeof document !== 'undefined' && document.querySelector(`#sheet .tr [data-v="${v}"]`)) U.n = v; else MODS.study.ui.show(v); if (U.n && typeof document !== 'undefined') setTimeout(() => { const n = document.querySelector('#sheet .tr .on'), sb = document.getElementById('sb'), z = sb && sb.querySelector('.tabs'); if (n && sb) sb.scrollTop += (n.getBoundingClientRect().top - sb.getBoundingClientRect().top - (z ? z.getBoundingClientRect().height : 0)) / (n.getBoundingClientRect().width / n.offsetWidth || 1) - 4; }, 60); return; } if (a === 'list') { U.who = U.who ? 0 : 1; return; }
-      if (a === 'now') { const no = add(x, +y, 1); if (no) return no; const n = now(), w = done('lib').flatMap(whoOf); C.toast(w.length ? `Изучают «${title(...n)}»: ${w.map(e => e.n).join(', ')}` : 'Исследование выбрано. '+(done('lib').length ? 'Теперь назначьте эльфа изучать.' : 'Его начнут, когда построят Древо знаний.'), w.length ? 'good' : 'warn'); if (!w.length) C.top(); return; } if (a === 'add') return add(x, +y); if (a === 'drop') { drop(x, +y); return; }
+      if (a === 'now') { const no = add(x, +y, 1); if (no) return no; const n = now(), w = onIt(n).flatMap(whoOf); C.toast(w.length ? `Изучают «${title(...n)}»: ${w.map(e => e.n).join(', ')}` : 'Исследование выбрано. ' + (onIt(n).length ? 'Теперь назначьте эльфа изучать.' : simple(...n) ? 'Его начнут, когда будет Стол знаний.' : 'Для него нужно Древо знаний.'), w.length ? 'good' : 'warn'); if (!w.length) C.top(); return; } if (a === 'add') return add(x, +y); if (a === 'drop') { drop(x, +y); return; }
       if (a === 'who') { const b = byId(G.blds, +x), e = byId(G.elves, +y); return b && e ? assign(b, e) : ''; }
+      if (a === 'desk') { C.startPut({ m: 'build', k: 'desk' }); return; }
       if (a === 'rit' || a === 'go') { C.open(a === 'rit' ? 'rit' : v); return; }
       if (a === 'lib') { const b = byId(G.blds, +v); if (b) { C.sel = { t: 'bld', id: b.id }; const s = C.sel; C.open('sel'); C.sel = s; look(ctr(b)); } return; }
       if (a === 'see') { const q = byId(G.animals, +v); if (q) { C.sel = { t: 'animal', id: q.id }; C.open('sel'); look(q); } return; }

@@ -47,6 +47,7 @@ const FOOD2 = { dry: 'припас', duskb: 'тенеягода', wgrain: 'зи�
 const UNIT = 4.7;
 const BUILD = {
   bud:    { n: 'Шалаш', mask: ['#'], choir: 1, max: 2, work: 8, hp: 70, beds: 2, d: 'Ветки и листья на одном стволе. На первое время.\nМеста для сна: 2.\nНастроение жильцов: +3.' },
+  desk:   { n: 'Стол знаний', mask: ['#'], choir: 1, max: 2, work: 10, hp: 70, d: 'Простой стол из живых корней. Учиться можно с первых дней.\nУзлы: до 100 знаний.\nМеста для учёбы: 1.\nСкорость учёбы: −30%.' },
   cellar: { n: 'Корневой погреб', mask: ['##'], choir: 2, max: 4, work: 40, hp: 160, d: 'Прохладная яма под корнями.\nЗапас еды: +100.\nПорча еды: −30%.' },
   tower:  { n: 'Дозорное древо', mask: ['#', '#'], choir: 2, max: 4, work: 45, hp: 240, d: 'Ветви сами стреляют по врагам.\nУрон: 9.\nДальность: 8 клеток.' },
   leaf:   { n: 'Дом-лист', mask: ['#.', '##'], choir: 3, max: 6, work: 65, hp: 200, beds: 5, old: 1, d: 'Три ствола под общей крышей.\nМеста для сна: 5.' },
@@ -643,7 +644,7 @@ function command(e, t) {
     const b = byId(G.blds, t.id); if (!b) return 'Здания уже нет'; const id = siteOf(b);
     if (id) { const s = sites().find(q => q.id === id), on = G.elves.filter(q => q !== e && q.job && q.job.k === 'sing' && q.job.id === id).length; return on >= s.max ? 'Хор уже полон' : give(e, { k: 'sing', id }); }
     if (b.st === 'grow') { const cs = cells(b.k, b.x, b.y).map(([x, y]) => ix(x, y)); return plotJob(e, cs) ? give(e, { k: 'field', cs, b: b.id }) : G.seeds < 1 ? 'Нет семян' : 'Деревья здесь растут сами, работы пока нет'; }
-    if (b.k === 'lib') return give(e, { k: 'study', id: b.id }); if (b.k === 'heart' || b.k === 'store' || b.k === 'cellar' || b.as && b.as.food && !b.as.bed) return command(e, { t: 'eat' }); if (bedsOf(b)) return command(e, { t: 'sleep' });
+    if (b.k === 'lib' || b.k === 'desk') return !MODS.study.canAt(b) ? 'Сначала выберите в древе узел до 100 знаний' : give(e, { k: 'study', id: b.id }); if (b.k === 'heart' || b.k === 'store' || b.k === 'cellar' || b.as && b.as.food && !b.as.bed) return command(e, { t: 'eat' }); if (bedsOf(b)) return command(e, { t: 'sleep' });
   }
   if (t.i != null && (G.crop[t.i] || G.tree[t.i] && (G.tree[t.i].o || G.tree[t.i].g < 1))) { const cs = G.crop[t.i] ? fieldOf(t.i) : [t.i]; return plotJob(e, cs) ? give(e, { k: 'field', cs }) : G.crop[t.i] ? 'На этой грядке сейчас нечего делать' : G.seeds < 1 && G.tree[t.i].o ? 'Нет семян' : 'Саженцу уже спели, он растёт'; }
   return pass(t.x | 0, t.y | 0) ? give(e, { k: 'goto', x: t.x, y: t.y }) : 'Туда не пройти';
@@ -724,7 +725,7 @@ function choose0(e) {
     if (w === 'garden') { const b = gardenJob(e, taken); if (b) return b; }
     if (w === 'beast') for (const a of G.animals) if (a.want === 1) { const on = G.elves.filter(q => q.job && q.job.k === 'tame' && q.job.id === a.id).length, nd = ANIMAL[a.k].choir; if (on >= nd + 1) continue; if (on < nd && G.elves.filter(q => fit(q) && q.pr.beast > 0).length < nd) continue; return { k: 'tame', id: a.id }; }
     if (w === 'guard') { const a = near(G.animals, q => q.want === 2 && !G.elves.some(z => z !== e && z.job && z.job.k === 'hunt' && z.job.id === q.id)); if (a) return { k: 'hunt', id: a.id }; }
-    if (w === 'study') { const b = near(done('lib'), q => MODS.study ? MODS.study.room(q, e) : G.elves.filter(z => z.job && z.job.k === 'study' && z.job.id === q.id).length < 1 + 3 * (q.tier || 1)); if (b) return { k: 'study', id: b.id }; }
+    if (w === 'study') { const b = near(MODS.study ? MODS.study.labs() : done('lib'), q => MODS.study ? MODS.study.room(q, e) : G.elves.filter(z => z.job && z.job.k === 'study' && z.job.id === q.id).length < 1 + 3 * (q.tier || 1)); if (b) return { k: 'study', id: b.id }; }
     { const j = hook('work', e, w, taken, lvl); if (j) return j; }
   }
   // досуг: поговорить, посмотреть на цветы, посидеть у древа памяти
@@ -828,7 +829,7 @@ function run(e, j, dt) {
     case 'tend': { const t = G.tree[j.i]; if (!t || t.g >= 1 || t.f) return fin(); if (go(e, px, py, dt, .9)) { e.singing = 1; if (act('garden', 4)) { t.care = G.t + DAY; fin(); } } break; }
     case 'sow': { const c = G.crop[j.i]; if (!c || c.g >= 0) return fin(); const ok = go(e, px, py - .4, dt, .5); if (ok && Math.hypot(e.x - px, e.y - py) > 2) { c.no = G.t + DAY; return fin(); } if (ok && act('garden', CROPS[c.k].w[0])) { c.g = 0; if (!CROPS[c.k].free) { if (G.seeds >= 1 / 9) G.seeds -= 1 / 9; else takeFood(2 / 9); } fin(); } break; }
     case 'reap': { const c = G.crop[j.i]; if (!c || c.g < 1) return fin(); if (go(e, px, py - .4, dt, .5) && act('garden', CROPS[c.k].w[1])) { const B = G.bad && G.bad.on, q = CROPS[c.k], bad = !B ? 1 : B === 'drought' ? MODS.garden.wet(j.i) ? 1 : (G.bad.wet ? 1 - (1 - q.dry) / 3 : MODS.street.wet(j.i) ? 1 - (1 - q.dry) / 2 : q.dry) : q.fr && month() >= 8 && !MODS.garden.warm(j.i) ? q.fr : 1, y = q.y * (G.lv.grow > 2 ? 1.5 : G.lv.grow > 1 ? 1.25 : 1) * (c.e || 1) * bad * MODS.years.crop() * MODS.street.crop(j.i) * (MODS.calling.pth(e) === 'soil' ? 1.1 : 1) * (.9 + rnd() * .2); MODS.haul.reap(j.i, c.k, y); c.g = -1; c.e = 0; c.rt = Math.round(G.t); if (c.nx) { c.k = c.nx; delete c.nx; delete c.was; } FX.push({ k: 'txt', x: px, y: py - .6, t: '+' + y.toFixed(1), c: '#ffe9a8' }); if (rnd() < .06) G.seeds++; fin(); } break; }
-    case 'study': { const b = byId(G.blds, j.id); if (!b) return fin(); const c = ctr(b), a = e.id * 1.7; if (go(e, c.x + Math.cos(a) * 1.4, c.y + .9 + Math.abs(Math.sin(a)) * .5, dt, .4)) { e.read = 1; { const v = dt * .3 * spd(e, 'study'); if (MODS.study) MODS.study.gain(v); else G.know += v; } learnSk(e, 'study', dt); j.p = (j.p || 0) + dt; if (j.p > 14) fin(); } break; }
+    case 'study': { const b = byId(G.blds, j.id); if (!b || !MODS.study.canAt(b)) return fin(); const c = ctr(b), a = e.id * 1.7; if (go(e, c.x + Math.cos(a) * 1.4, c.y + .9 + Math.abs(Math.sin(a)) * .5, dt, .4)) { e.read = 1; { const v = dt * .3 * spd(e, 'study'); if (MODS.study) MODS.study.gain(v, b); else G.know += v; } learnSk(e, 'study', dt); j.p = (j.p || 0) + dt; if (j.p > 14) fin(); } break; }
     case 'tame': {
       const a = byId(G.animals, j.id); if (!a || a.want !== 1) return fin(); const q = ANIMAL[a.k], all = G.elves.filter(z => z.job && z.job.k === 'tame' && z.job.id === a.id), an = all.indexOf(e) * 2.1 + e.id;
       if (hyp(e, a) < 1.9 || go(e, a.x + Math.cos(an) * 1.1, a.y + Math.sin(an) * .9, dt, .4)) { e.mv = 0; j.at = hyp(e, a) < 2.4 ? 1 : 0; a.hold = 1; if (all.filter(z => z.job.at).length >= q.choir) { e.singing = 1; a.p += dt * spd(e, 'beast') / q.work; learnSk(e, 'beast', dt); if (a.p >= 1) { a.tame = 1; each('tamed', a); a.want = 0; a.hp = q.hp; say(`${q.n} теперь друг рощи.`, 'good', a.x, a.y); FX.push({ k: 'heart', x: a.x, y: a.y }); } } else { j.w = (j.w || 0) + dt; if (j.w > 30) fin(); } } break; }

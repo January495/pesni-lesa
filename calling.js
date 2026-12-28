@@ -140,7 +140,7 @@
   /* ---------- чем занят и чужое ли это дело ---------- */
   const JW = { sing: 'sing', plant: 'garden', tend: 'garden', sow: 'garden', reap: 'garden', gather: 'garden', study: 'study', tame: 'beast', fight: 'guard', attack: 'guard', hunt: 'guard' };
   const doing = e => e.lw && G.t - e.lw[1] < 1 && G.t >= e.lw[1] ? e.lw[0] : e.job && (e.job.at || e.job.p > 0) && JW[e.job.k] || '';
-  const own = w => w === 'sing' ? sites().length > 0 : w === 'garden' ? G.crop.some(c => c) && (!cold() || month() === 1) : w === 'beast' ? G.animals.some(a => a.want === 1) : w === 'study' ? done('lib').length > 0 : w === 'guard' ? G.foes.length > 0 : !!MODS[w] && done('lib').length + done('ring').length > 0;
+  const own = w => w === 'sing' ? sites().length > 0 : w === 'garden' ? G.crop.some(c => c) && (!cold() || month() === 1) : w === 'beast' ? G.animals.some(a => a.want === 1) : w === 'study' ? MODS.study.labs().some(MODS.study.canAt) : w === 'guard' ? G.foes.length > 0 : !!MODS[w] && done('lib').length + done('ring').length > 0;
   const grace = () => chief() ? 8 : 4, step2 = d => d >= 15 ? 2 : d >= 5 ? 1 : 0;
   const hurtBy = e => Math.max(e.a0, step2(days(e.ao) + Math.max(0, days(e.ad) - grace())));
   function pride(e) { // все минусы одной строкой, не ниже −10
@@ -160,11 +160,11 @@
   /* ---------- руки ---------- */
   const mainOf = e => Object.keys(WORK).sort((a, b) => e.pr[b] - e.pr[a] || (e.call === b) - (e.call === a) || e.love.includes(b) - e.love.includes(a) || e.sk[b] - e.sk[a])[0];
   function wanted() {
-    const n = G.elves.length, m = EV() ? 8 : WI() ? 11 : month(), s = sites(), lib = done('lib').reduce((a, q) => a + 1 + 3 * (q.tier || 1), 0), want = G.animals.filter(a => a.want === 1).map(a => ANIMAL[a.k].choir), near = G.foes.length || G.notch, o = {};
+    const n = G.elves.length, m = EV() ? 8 : WI() ? 11 : month(), s = sites(), lib = done('lib').reduce((a, q) => a + 1 + 3 * (q.tier || 1), 0) || +MODS.study.labs().some(MODS.study.canAt), want = G.animals.filter(a => a.want === 1).map(a => ANIMAL[a.k].choir), near = G.foes.length || G.notch, o = {};
     o.garden = [Math.min(n, (m < 3 || m === 8 || m === 9 ? Math.ceil(n / 2) : m > 9 ? 0 : Math.ceil(n / 4)) + (foodMonths() < 3 ? 1 : 0)), foodMonths() < 3 ? 'еды мало' : m < 3 ? 'сев' : m === 8 || m === 9 ? 'уборка' : m > 9 ? 'зима, грядки спят' : 'уход и ягоды'];
     o.sing = [s.length ? Math.max(...s.map(q => q.need)) : 0, s.length ? s.length > 1 ? `начато песен: ${s.length}, хор нужен для самой большой` : 'хор для начатой песни' : 'петь пока нечего'];
     o.guard = [near ? Math.min(n, Math.max(1, Math.ceil(power().c / power().k / power().tp * .7))) : n > 3 ? 1 : 0, G.foes.length ? 'враг в роще' : near ? 'скоро набег' : 'пока тихо'];
-    o.beast = [want.length ? Math.max(...want) : 0, want.length ? 'зверь ждёт песни' : 'зверей пока не зовут']; o.study = [lib ? Math.min(lib, Math.max(1, Math.ceil(n / 6))) : 0, lib ? 'есть места у Древа знаний' : 'нет Древа знаний'];
+    o.beast = [want.length ? Math.max(...want) : 0, want.length ? 'зверь ждёт песни' : 'зверей пока не зовут']; o.study = [lib ? Math.min(lib, Math.max(1, Math.ceil(n / 6))) : 0, lib ? done('lib').length ? 'есть места у Древа знаний' : 'есть место за Столом знаний' : 'учиться негде или нечему'];
     o.craft = [MODS.craft && n >= NEED ? 1 : 0, 'вещи из ветвей']; o.art = [MODS.beauty && n >= 9 ? 1 : 0, 'образы и песни, когда есть силы']; { const k = MODS.shop.kit(); o.cook = [k ? 1 : 0, k ? 'обеды сытнее сырой еды' : 'нет очага']; } return o;
   }
   const worth = (e, w) => e.sk[w] + (e.love.includes(w) ? 3 : 0) - (e.cold.includes(w) ? 3 : 0);
