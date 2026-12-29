@@ -306,7 +306,7 @@ function count() { let n = 0, m = 0, a = 0; for (let y = N / 2 - 32; y < N / 2 +
 
 /* ---------- Команды игрока ---------- */
 /* прогноз песни в месяцах: хор из минимума, голоса текущих эльфов */
-function forecast(k, sp, up) { const K = typeof k === 'string' ? BUILD[k] : k, need = up || K.choir, v = G.elves.filter(e => e.pr.sing > 0).map(voice).sort((a, b) => b - a).slice(0, need); if (v.length < need) return 0; return K.work * UNIT / (v.reduce((a, b) => a + b, 0) * (sp === 'birch' ? 1.25 : 1) * (G.lv.grow > 2 ? 1.3 : 1) * (season() === 3 ? .7 : 1)) / (62 * PACE); }
+function forecast(k, sp, up, cs) { const K = typeof k === 'string' ? BUILD[k] : k, need = up || K.choir, v = G.elves.filter(e => e.pr.sing > 0).map(voice).sort((a, b) => b - a).slice(0, need); if (v.length < need) return 0; return K.work * UNIT / (v.reduce((a, b) => a + b, 0) * (sp === 'birch' ? 1.25 : 1) * (G.lv.grow > 2 ? 1.3 : 1) * MODS.tune.air() * MODS.tune.age(cs)) / (62 * PACE); }
 function candidates() { G.elves = []; let q = 0; do { G.elves = []; for (let i = 0; i < 8; i++) mkElf(N / 2, N / 2 + 2, 1); // основатели прожили не меньше семисот лет
  q++; } while (q < 60 && !(G.elves.filter(e => e.sk.sing >= 5.5).length > 1 && G.elves.some(e => e.sk.garden >= 5.5))); const l = G.elves; G.elves = []; if (typeof WORLD !== 'undefined') l.forEach(WORLD.bio); return l; }
 /* кто в связи первый: наставник опытнее в учёбе, спаситель в дозоре */
@@ -848,10 +848,10 @@ function choirs(dt) {
     if (l.length >= s.need) {
       const v = l.map(voice).sort((p, q) => q - p).reduce((a, x, i) => a + (i < s.need ? x : i < s.max ? x * .6 : 0), 0) * (night() && G.lv.moon > 2 ? 1.6 : 1) * (quirk('echo') ? 1.05 : 1) * duet(l);
       for (const e of l) e.singing = 1; if (b) { b.hush = 0; b.hold = 0; }
-      addSong(s.id, v * dt * (b && season() === 3 ? .7 : 1));
+      addSong(s.id, v * dt * (b ? MODS.tune.song(b) : 1));
       if (b && b.st === 'sing' && b.k !== 'hedge') { b.sh = (b.sh || 0) + dt; if (b.sh > UNIT) { b.sh = 0; if (rnd() < errChance(l)) slip(b, l); } }
     } else if (b && b.p > 0 && b.st === 'sing') {
-      if (l.length >= s.need / 2 && l.length) { for (const e of l) e.singing = 1; b.hold = 1; b.hush = 0; addSong(s.id, l.map(voice).reduce((a, x) => a + x, 0) * (l.length / s.need) ** 2 * dt * (season() === 3 ? .7 : 1)); } // неполный хор слабеет по доле в квадрате: половина голосов ещё вчетверо тише
+      if (l.length >= s.need / 2 && l.length) { for (const e of l) e.singing = 1; b.hold = 1; b.hush = 0; addSong(s.id, l.map(voice).reduce((a, x) => a + x, 0) * (l.length / s.need) ** 2 * dt * (b ? MODS.tune.song(b) : season() === 3 ? .7 : 1)); } // неполный хор слабеет по доле в квадрате: половина голосов ещё вчетверо тише
       else if (!night() && !(l.length && G.elves.some(e => e.ord && e.ord.k === 'sing' && e.ord.id === b.id))) { b.hold = 0; b.hush = (b.hush || 0) + dt; const d = DAY / MONTH_DAYS, g = stageOf(b.p), lo = g ? STAGES[g - 1][0] : 0; if (b.hush > 3 * d) b.p = Math.max(lo + 1e-4, b.p - dt / d * (g === 2 ? .04 : .02) * (STAGES[g][0] - lo)); if (g === 2 && b.hush > 14 * d && !b.q) { b.q = pick(Object.keys(QUIRK)); say(`${bInfo(b).n}: песню бросили на срастании. У здания будет причуда.`, 'bad', s.c.x, s.c.y); } }
     }
   }

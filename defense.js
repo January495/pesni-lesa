@@ -135,7 +135,7 @@
     if (!go(e, p.x, p.y, dt, .5)) return true; e.mv = 0;
     if (Math.hypot(e.x - p.x, e.y - p.y) > 2.2) { g.s.no = G.t + DAY; if (e.ord && e.ord.k === 'dwall') e.ord = null; fin(); return true; }
     e.singing = 1; e.fl = X(i) + .5 < e.x ? 1 : 0; learnSk(e, 'sing', dt);
-    const v = voice(e) * dt * (season() === 3 ? .7 : 1) * (G.lv.grow > 2 ? 1.3 : 1);
+    const v = voice(e) * dt * MODS.tune.air() * MODS.tune.near(e) * (G.lv.grow > 2 ? 1.3 : 1);
     if (ready(i, w)) { w.p = (w.p || 0) + v * (w.sp === 'birch' ? 1.25 : 1) / (need(w) * UNIT); if (w.p >= 1) finish(i, w); }
     else { w.hp = Math.min(w.mh, w.hp + v * 1.7); WH[i] = w.hp; if (w.hp >= w.mh - .5) segs(); }
     return true;
