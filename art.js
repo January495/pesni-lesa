@@ -136,16 +136,66 @@ function buildSpr(k, sp, s) {
 }
 
 /* ---------- Существа ---------- */
-const CLOAK = [['#7a3f8f', '#a765b8'], ['#2f7f86', '#58b0ad'], ['#b34a55', '#df7a72'], ['#3f5fa8', '#6f90d6'], ['#a8752a', '#d9a648'], ['#4b7a3a', '#7fae55']], HAIR = ['#f4e3a3', '#5b3327', '#e9e6ee', '#c4622f', '#2f2a45'];
+/* Плащи: без цветов, которыми занята земля (летняя трава, осенняя охра) */
+const CLOAK = [['#7a3f8f', '#a765b8'], ['#2f7f86', '#58b0ad'], ['#b34a55', '#df7a72'], ['#3f5fa8', '#6f90d6'], ['#b0487e', '#e283ab'], ['#443c72', '#7267a6']], HAIR = ['#f4e3a3', '#5b3327', '#e9e6ee', '#c4622f', '#2f2a45'];
+/* наряд по занятию: призвание, а пока его нет, самый сильный навык. Дети, пленники и гости в простом плаще */
+const garbOf = e => { if (!e.sk || typeof e.sk !== 'object') return ''; const k = e.call || Object.keys(e.sk).reduce((a, b) => e.sk[b] > e.sk[a] ? b : a, 'sing'); return k === 'garden' && e.call && e.pth === 'wine' ? 'wine' : k; };
+/* слой с переходом светлоты: светлые плечи, тёмный подол */
+function shaded(c, w, h, y0, y1, fn) {
+  const o = document.createElement('canvas'); o.width = w * SC; o.height = h * SC; const q = o.getContext('2d'); q.scale(SC, SC); q.lineCap = q.lineJoin = 'round'; fn(q);
+  q.globalCompositeOperation = 'source-atop'; const g = q.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, 'rgba(255,240,205,.34)'); g.addColorStop(.38, 'rgba(255,240,205,0)'); g.addColorStop(.45, 'rgba(34,20,62,0)'); g.addColorStop(1, 'rgba(34,20,62,.6)'); q.fillStyle = g; q.fillRect(0, 0, w, h); c.drawImage(o, 0, 0, w, h);
+}
 function elfSpr(e, fr) {
-  return spr(`e${e.look}${e.hair}${e.f}${fr}`, 30, 40, c => {
-    const [d, l] = CLOAK[e.look], h = HAIR[e.hair], x = 15, y = 37, s = fr === 1 ? 2.4 : fr === 2 ? -2.4 : 0; shade(c, x, y, 7.5, 2.8);
-    pth(c, `M${x - 2.2} ${y - 8}L${x - 2.5 + s} ${y - 1}M${x + 2.2} ${y - 8}L${x + 2.5 - s} ${y - 1}`, 0, '#4a3040', 3);
-    pth(c, `M${x} ${y - 23}Q${x - 8} ${y - 16} ${x - 7.5} ${y - 4}Q${x} ${y - 1} ${x + 7.5} ${y - 4}Q${x + 8} ${y - 16} ${x} ${y - 23}Z`, d); pth(c, `M${x} ${y - 23}Q${x - 8} ${y - 16} ${x - 7.5} ${y - 4}Q${x - 4} ${y - 2.6} ${x - 1} ${y - 3}Z`, l); el(c, x + 2, y - 18, 1.5, 1.5, '#ffe28a');
-    if (e.f) pth(c, `M${x - 6} ${y - 28}Q${x - 9} ${y - 18} ${x - 5} ${y - 13}L${x + 3} ${y - 16}Z`, h);
-    pth(c, `M${x - 5} ${y - 27}L${x - 12} ${y - 31.5}L${x - 4} ${y - 24}ZM${x + 5} ${y - 27}L${x + 12} ${y - 31.5}L${x + 4} ${y - 24}Z`, '#e9b48f'); el(c, x, y - 27, 5.8, 6, '#ffd9b8');
-    pth(c, `M${x - 6.3} ${y - 26}Q${x - 7} ${y - 35} ${x} ${y - 34.5}Q${x + 7} ${y - 35} ${x + 6.2} ${y - 27}Q${x + 3} ${y - 31} ${x - 2} ${y - 30.5}Q${x - 5} ${y - 30} ${x - 6.3} ${y - 26}Z`, h); el(c, x + .2, y - 26.3, .9, 1.3, '#38253f'); el(c, x + 3.6, y - 26.3, .9, 1.3, '#38253f');
+  const g = garbOf(e);
+  return spr(`e${e.look}${e.hair}${e.f}${g}${fr}`, 30, 40, c => {
+    const [d, l] = CLOAK[e.look], h = HAIR[e.hair], x = 15, y = 37, s = fr === 1 ? 2.4 : fr === 2 ? -2.4 : 0, SKIN = '#ffd9b8', SK2 = '#e9b48f', GOLD = '#ffe28a', WD = '#7a4a2c'; shade(c, x, y, 7.5, 2.8);
+    const short = g === 'guard' || g === 'craft' || g === 'beast', hem = short ? y - 8 : y - 4;
+    shaded(c, 30, 40, y - 23, y, c => {
+      if (g === 'guard') { pth(c, `M${x - 5} ${y - 21}L${x - 11} ${y - 7}L${x - 5} ${y - 6}Z`, d); pth(c, `M${x - 9} ${y - 25}L${x - 4} ${y - 12}`, 0, WD, 4); pth(c, `M${x - 10.5} ${y - 25}l-1.500 -4M${x - 8.500} ${y - 26}l-.5 -4`, 0, '#fbf1e4', 1.5); }
+      if (g === 'study') pth(c, `M${x - 3} ${y - 22}Q${x - 12} ${y - 14} ${x - 10} ${y - 3}L${x} ${y - 4}Z`, d);
+      const lw = short ? 3.6 : 3; pth(c, `M${x - 2.4} ${y - 10}L${x - 2.700 + s} ${y - 1}M${x + 2.4} ${y - 10}L${x + 2.700 - s} ${y - 1}`, 0, '#4a3040', lw); if (short) pth(c, `M${x - 2.6 + s * .7} ${y - 4}L${x - 2.700 + s} ${y - 1}M${x + 2.6 - s * .7} ${y - 4}L${x + 2.700 - s} ${y - 1}`, 0, '#6b4636', 4);
+      if (short) {
+        pth(c, `M${x} ${y - 23}Q${x - 7} ${y - 19} ${x - 6} ${y - 13}L${x - 7.500} ${hem + 1}Q${x} ${hem + 3} ${x + 7.500} ${hem + 1}L${x + 6} ${y - 13}Q${x + 7} ${y - 19} ${x} ${y - 23}Z`, d); pth(c, `M${x} ${y - 23}Q${x - 7} ${y - 19} ${x - 6} ${y - 13}L${x - 7.500} ${hem + 1}Q${x - 4} ${hem + 2.4} ${x - .5} ${hem + 2.2}L${x} ${y - 14}Z`, l); pth(c, `M${x - 5.8} ${y - 13}h11.600`, 0, '#5f3a30', 2);
+      } else {
+        const w = g === 'sing' ? 10 : 7.5; pth(c, `M${x} ${y - 23}Q${x - 8} ${y - 16} ${x - w} ${hem}Q${x} ${y - 1} ${x + w} ${hem}Q${x + 8} ${y - 16} ${x} ${y - 23}Z`, d); pth(c, `M${x} ${y - 23}Q${x - 8} ${y - 16} ${x - w} ${hem}Q${x - 4} ${y - 2.6} ${x - 1} ${y - 3}Z`, l);
+        if (g === 'sing' || g === 'study') pth(c, `M${x - w + .6} ${hem - .8}Q${x} ${y - 2.200} ${x + w - .6} ${hem - .8}`, 0, GOLD, 1.3);
+      }
+      if (g === 'sing') { pth(c, `M${x + 3} ${y - 19}Q${x + 9} ${y - 17} ${x + 12} ${y - 10}L${x + 7} ${y - 11}Z`, d); pth(c, `M${x - 3} ${y - 19}Q${x - 9} ${y - 17} ${x - 12} ${y - 10}L${x - 7} ${y - 11}Z`, l); }
+      if (g === 'cook' || g === 'craft') { const A = g === 'cook' ? ['#f7efe2', '#d8cbbd'] : ['#b98454', '#8f5f3e']; pth(c, `M${x - 3.6} ${y - 19}h7.600l1.400 7l.6 ${hem - y + 11}q-5 1.600 -10.600 0l.4 ${y - 11 - hem}z`, A[0]); pth(c, `M${x + 1.500} ${y - 19}h2.500l1.400 7l.6 ${hem - y + 11}q-2 .8 -4.500 .9z`, A[1]); pth(c, `M${x - 5} ${y - 12.500}h10.500`, 0, A[1], 1.2); }
+    });
+    if (short || g === 'cook') { pth(c, `M${x - 5.500} ${y - 18.500}L${x - 8.500} ${y - 13}M${x + 5.500} ${y - 18.500}L${x + 9} ${y - 13.500}`, 0, l, 3.4); el(c, x - 8.800, y - 12, 1.7, 1.7, SKIN); el(c, x + 9.400, y - 12.600, 1.7, 1.7, SKIN); }
+    if (g === 'sing') { el(c, x - 10.300, y - 10, 1.6, 1.6, SKIN); el(c, x + 10.300, y - 10, 1.6, 1.6, SKIN); }
+    if (g === 'craft') { pth(c, `M${x + 9.400} ${y - 9}V${y - 18}`, 0, WD, 1.8); pth(c, `M${x + 6.400} ${y - 19.500}h6.400`, 0, '#c9b8a6', 3.6); }
+    if (g === 'beast') { pth(c, `M${x + 9.600} ${y - 1}Q${x + 11} ${y - 16} ${x + 9.500} ${y - 25}q-.4 -4.500 3 -3.500q2 1.600 -.6 3`, 0, WD, 1.9); for (let i = 0; i < 6; i++) el(c, x - 6.600 + i * 2.600, y - 20.500 + Math.sin(i / 5 * 3.14) * 2.2, 2.5, 2.2, i % 2 ? '#cdb79c' : '#efe2cc'); }
+    if (g === 'guard') for (const q of [-1, 1]) { el(c, x + q * 6.600, y - 19.500, 4.1, 3.1, '#5b6b78', q * .4); el(c, x + q * 6.900 - .5, y - 20.500, 2.9, 1.7, '#a9bfc6', q * .4); }
+    if (g === 'study') { pth(c, `M${x + 3} ${y - 15}l6.500 -1.500v7l-6.500 1.500z`, '#5b3040'); pth(c, `M${x + 4.200} ${y - 14}l4.300 -1v5l-4.300 1z`, '#f7e9c8'); el(c, x + 6, y - 7.600, 1.6, 1.4, SKIN); }
+    if (g === 'art') { pth(c, `M${x - 5} ${y - 20.500}Q${x} ${y - 17.500} ${x + 5} ${y - 20.500}`, 0, GOLD, 3.2); pth(c, `M${x - 4} ${y - 20}Q${x - 9} ${y - 18} ${x - 11.500 - Math.abs(s) * .4} ${y - 12}`, 0, GOLD, 2.8); }
+    if (!g || g === 'study' || g === 'wine') el(c, x + 1.500, y - 18, 1.5, 1.5, GOLD);
+    /* голова */
+    const hood = g === 'study';
+    if (e.f && !hood) { pth(c, `M${x - 5.500} ${y - 29}Q${x - 10.500} ${y - 20} ${x - 7} ${y - 12.500}Q${x - 4} ${y - 14} ${x - 2.800} ${y - 21.500}Z`, h); pth(c, `M${x - 6} ${y - 25}Q${x - 7.500} ${y - 19} ${x - 6.200} ${y - 14.500}`, 0, 'rgba(40,20,50,.22)', 1); }
+    if (!hood) pth(c, `M${x - 5} ${y - 27}L${x - 12} ${y - 31.5}L${x - 4} ${y - 24}ZM${x + 5} ${y - 27}L${x + 12} ${y - 31.5}L${x + 4} ${y - 24}Z`, SK2);
+    el(c, x, y - 27, 5.8, 6, SKIN); pth(c, `M${x - 5.200} ${y - 24.500}Q${x - 2} ${y - 20.600} ${x + 3} ${y - 22}Q${x - 2} ${y - 22.200} ${x - 5.200} ${y - 24.500}Z`, SK2);
+    pth(c, `M${x - 6.3} ${y - 26}Q${x - 7} ${y - 35} ${x} ${y - 34.5}Q${x + 7} ${y - 35} ${x + 6.2} ${y - 27}Q${x + 3} ${y - 31} ${x - 2} ${y - 30.5}Q${x - 5} ${y - 30} ${x - 6.3} ${y - 26}Z`, h); pth(c, `M${x - 3.500} ${y - 32.400}Q${x} ${y - 34} ${x + 3} ${y - 32.600}`, 0, 'rgba(255,255,255,.4)', 1.2);
+    el(c, x + .2, y - 26.3, .9, 1.3, '#38253f'); el(c, x + 3.6, y - 26.3, .9, 1.3, '#38253f'); el(c, x + 4.800, y - 24.300, 1, .6, 'rgba(226,110,100,.5)'); el(c, x - 1.300, y - 24.300, 1, .6, 'rgba(226,110,100,.5)');
+    /* головной убор: по нему занятие видно издалека */
+    if (g === 'garden' || g === 'wine') { el(c, x, y - 30.500, 11.500, 3, '#b98a3e'); el(c, x - .4, y - 31.200, 11, 2.400, '#efd68c'); pth(c, `M${x - 5.600} ${y - 31}Q${x - 5} ${y - 36} ${x} ${y - 35.800}Q${x + 5} ${y - 36} ${x + 5.600} ${y - 31}Q${x} ${y - 29.400} ${x - 5.600} ${y - 31}Z`, '#f6e3a6'); pth(c, `M${x - 5.500} ${y - 31.800}Q${x} ${y - 30} ${x + 5.500} ${y - 31.800}`, 0, g === 'wine' ? '#7b3a93' : '#c2504a', 1.8); if (g === 'wine') for (const [a, b] of [[-7, -32], [-5, -33], [-6, -30]]) el(c, x + a, y + b, 1.6, 1.6, '#7b3a93'); }
+    if (g === 'sing') { for (let i = 0; i < 7; i++) { const a = -2.900 + i * .44, X = x + Math.cos(a) * 6.4, Y = y - 29.500 + Math.sin(a) * 3.8; c.save(); c.translate(X, Y); c.rotate(a); el(c, 1.6, 0, 2.700, 1.3, i % 2 ? '#8fd06a' : '#5aa552'); c.restore(); } el(c, x + 2, y - 33.800, 1.7, 1.7, '#ffb3c8'); el(c, x - 3, y - 33.800, 1.4, 1.4, '#fff6e0'); }
+    if (g === 'beast') { pth(c, `M${x - 3.500} ${y - 33}q-1 -2 -6 -2.800M${x - 6} ${y - 34.800}l-3.500 2M${x + 3.500} ${y - 33}q1 -2 6 -2.800M${x + 6} ${y - 34.800}l3.500 2`, 0, '#e9d3ae', 1.7); pth(c, `M${x - 6} ${y - 31}Q${x} ${y - 33.500} ${x + 6} ${y - 31}`, 0, WD, 1.5); }
+    if (hood) { pth(c, `M${x + 6.200} ${y - 27}Q${x + 6} ${y - 36.500} ${x - 2} ${y - 36}L${x - 13} ${y - 33.500}Q${x - 9} ${y - 31} ${x - 8} ${y - 25}Q${x - 7} ${y - 20.500} ${x} ${y - 20.300}Q${x - 5} ${y - 23} ${x - 4.800} ${y - 27.500}Q${x - 4} ${y - 32.500} ${x + 1} ${y - 32.500}Q${x + 5} ${y - 32} ${x + 6.200} ${y - 27}Z`, l); pth(c, `M${x - 13} ${y - 33.500}Q${x - 9} ${y - 31} ${x - 8} ${y - 25}Q${x - 7} ${y - 20.500} ${x} ${y - 20.300}Q${x - 6.500} ${y - 23} ${x - 6.600} ${y - 28}Q${x - 7} ${y - 32} ${x - 13} ${y - 33.500}Z`, d); pth(c, `M${x + 6} ${y - 27.500}Q${x + 5} ${y - 32.200} ${x + 1} ${y - 32.500}Q${x - 4} ${y - 32.500} ${x - 4.800} ${y - 27.500}`, 0, GOLD, 1); }
+    if (g === 'guard') { pth(c, `M${x - 6.300} ${y - 29.500}Q${x} ${y - 32.800} ${x + 6.300} ${y - 29.500}`, 0, '#a9bfc6', 2); pth(c, `M${x - 5} ${y - 31}Q${x - 10} ${y - 34} ${x - 11} ${y - 36}Q${x - 5} ${y - 36} ${x - 3} ${y - 32}Z`, '#fbf1e4'); }
+    if (g === 'craft') { pth(c, `M${x - 6.200} ${y - 30}Q${x} ${y - 33} ${x + 6.200} ${y - 30}`, 0, '#c2504a', 2.4); pth(c, `M${x - 6} ${y - 30}l-4.500 1.500M${x - 6} ${y - 30}l-3.500 3.500`, 0, '#c2504a', 1.6); }
+    if (g === 'art') { el(c, x - 1.500, y - 32.500, 8.500, 3.2, d, -.14); el(c, x - 2.500, y - 33.400, 6.500, 1.8, l, -.14); pth(c, `M${x + 3} ${y - 34}Q${x + 7} ${y - 36.500} ${x + 10} ${y - 35}Q${x + 7} ${y - 33} ${x + 3} ${y - 33}Z`, '#fbf1e4'); }
+    if (g === 'cook') { el(c, x - 3.500, y - 33.400, 4, 2.600, '#f7efe2'); el(c, x + 3.500, y - 33.400, 4, 2.600, '#e3d7c8'); el(c, x, y - 34, 4.500, 2, '#fffaf0'); pth(c, `M${x - 5.500} ${y - 31.500}Q${x} ${y - 33.200} ${x + 5.500} ${y - 31.500}`, 0, '#d8cbbd', 2); }
   });
+}
+/* светлый контур фигурки, проступает только ночью */
+const rims = new WeakMap();
+function rimOf(p) {
+  let o = rims.get(p); if (o) return o; o = document.createElement('canvas'); const b = 3; o.width = p.width + b * 2; o.height = p.height + b * 2; const q = o.getContext('2d'), n = (p.h - 4) * SC; // без тени под ногами
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; q.drawImage(p, 0, 0, p.width, n, b + Math.cos(a) * 2.4, b + Math.sin(a) * 2.4, p.width, n); }
+  q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, o.width, o.height); o.b = b / SC; rims.set(p, o); return o;
 }
 function foeSpr(k, fr) {
   if (FOE[k].spr) return FOE[k].spr(fr);
