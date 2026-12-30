@@ -145,7 +145,7 @@
   /* ---------- Метка: набег виден за 2 месяца ---------- */
   const marked = () => K().find(k => k.mk && !k.aw) || G.elves.find(e => e.mk);
   const sideN = p => p.y < 3 ? 'с севера' : p.y > N - 3 ? 'с юга' : p.x < N / 2 ? 'с запада' : 'с востока';
-  const sees = () => { const d = D(), t = G.raidT; return d && d.eg && t < 1e11 && t > G.t && marked() ? { m: dateOf(t).m, side: sideN(d.eg) } : null; };
+  const sees = () => { const d = D(), t = G.raidT; return d && d.eg && t < 1e11 && t > G.t && marked() ? { m: monN(t), side: sideN(d.eg) } : null; };
   function sense() { const d = D(), t = G.raidT, k = marked(); if (!k || t > 1e11 || G.foes.length) { if (!k) d.eg = null; return; } if (t - G.t > DAY * 2 || t <= G.t) return; if (d.eg && Math.abs(d.rt - t) < DAY * .2) return; d.eg ??= MODS.war && MODS.war.peek() || edge(); d.rt = t; say(`${k.n} чует беду. Набег: месяц ${dateOf(t).m}, ${sideN(d.eg)}.`, 'warn', k.x, k.y); }
 
   /* ---------- Еда: своя, без мяса пленных ---------- */

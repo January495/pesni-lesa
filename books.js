@@ -5,7 +5,7 @@
    У эльфа: bkr когда снова читать, bkn когда снова искать дорогу, bkw когда снова писать, bkd номера прочитанных книг о событиях. Общую случайность модуль не трогает. */
 {
   const X = i => i % N, Y = i => i / N | 0, IT = MODS.room.IT, B0 = () => G.lib, elf = id => byId(G.elves, id), n1 = v => String(Math.floor(v * 10) / 10).replace('.', ','), low = t => t[0].toLowerCase() + t.slice(1);
-  const HOLD = 4, MAST = 10, TOP = 10, LESS = 3, WRITE = 90, READ = 12, GAIN = .35, REST = DAY * 3, PAUSE = YEAR, GAP = DAY * 4, CROWD = 2, PCT = 3, CAP = 15, SCR = 3;
+  const HOLD = 4, MAST = 10, TOP = 10, LESS = 3, WRITE = 90, READ = 12, GAIN = .35, REST = DAY * 3, PAUSE = YEAR, GAP = DAY * 4, CROWD = 2, PCT = 4, CAP = 25, SCR = 3;
   IT.book = { n: 'Книжная полка', w: 1, l: 10, g: 'work', as: 'books', min: 9, flat: 1, d: `Делает комнату библиотекой.\nПола нужно: от 9 клеток.\nМесто для книг: ${HOLD}.\nКниги эльфы пишут и читают сами.\nИсследования: +${PCT}% за книгу, до +${CAP}%.` };
   MODS.room.ROLE.books = ['Библиотека', 9, 'Что внутри']; MODS.room.LAY.books = b => [...Array(b.fl.length > 14 ? 4 : 2).fill('book'), 'table', 'stool', 'stool', 'mush'];
   for (const k of ['ROLES', 'ROLES2']) { const l = MODS.crown[k]; l.splice(l.indexOf('temple') + 1, 0, 'books'); }

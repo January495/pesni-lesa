@@ -180,3 +180,8 @@ body.put #feed .tx,body.put #feed .cl{pointer-events:none}
 .tab:not(.nar):not(.tall) #sheet.sec:has(#sb table),.tab.nar:not(.tall) #sheet.sec:has(#sb table){width:min(650px,calc(100% - 28px))}
 .tab:not(.nar):not(.tall):not(.open):not(.put) #feed{bottom:92px}.tab:not(.nar):not(.tall):not(.open):not(.put) #feed>div:nth-last-child(n+3):not(.raid):not(.alert){display:none}
 .tab #qa:has(.tub) #soon{display:none}.tub{margin-right:-30px}.ph .tub{margin-right:0}
+
+/* узкий ПК: дата не заходит под меню */
+@media (max-width:1720px){.pc #nav button{padding:0 9px;gap:6px}.pc #time{gap:8px;padding-left:10px}.pc #date{font-size:15px}}
+#war .bt{display:grid;grid-template-columns:1fr 1fr}#war .bt button{width:100%;text-align:center}#war .bt button:last-child:nth-child(odd){grid-column:1/-1;min-height:32px}#war .bt button:last-child small{display:inline;margin-left:6px}
+.tab.war #lvl{right:auto;left:var(--e);bottom:82px}

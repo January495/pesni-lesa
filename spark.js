@@ -190,7 +190,7 @@
     const t = byId(G.animals, P.tg) || byId(G.elves, P.tg), c = HC(); if (!t) { const a = G.t * .12; line(c.x + Math.cos(a) * 11, c.y + Math.sin(a) * 11); return; }
     L.forEach((a, i) => { if (hyp(a, t) > 1.15) go(a, t.x + (i ? Math.cos(i * 2) * .8 : 0), t.y + (i ? Math.sin(i * 2) * .7 : 0), dt, .5); else if (a.cd <= 0) { a.cd = 1.8; if (t.sk) { bite(t, 6 + rnd() * 3, 'wolf'); P.bit++; } else { t.hp -= 7; FX.push({ k: 'hit', x: t.x, y: t.y }); } } });
     if (t.sk) { if (!t.down && P.bit && !(t.job && (t.job.k === 'flee' || t.job.k === 'sp_wolf'))) { t.ord = moodE() === t ? t.ord : null; t.job = { k: 'flee', t: 8 }; } if (t.down || P.bit > 5) packOut(`Стая ранила эльфа по имени ${t.n} и ушла.`, 'bad'); }
-    else if (t.hp <= 0) { G.animals = G.animals.filter(q => q !== t); FX.push({ k: 'blood', x: t.x, y: t.y }); think('Гибель ручного зверя', -6, 3, 2); packOut(`Волки задрали ручного зверя: ${low(aName(t))}${t.nm ? ` по имени ${t.nm}` : ''}. Настроение −6 на 3 месяца.`, 'bad'); }
+    else if (t.hp <= 0) { G.animals = G.animals.filter(q => q !== t); FX.push({ k: 'blood', x: t.x, y: t.y }); MODS.trail.petDead(t, 3); packOut(`Волки задрали ручного зверя: ${low(aName(t))}${t.nm ? ` по имени ${t.nm}` : ''}. Настроение −6 на 3 месяца.`, 'bad'); }
   }
   const bite = (e, d, src) => { mark[e.id] = [e.hp, src, '']; hurtElf(e, d); };
   const wolfGo = (l, way) => { const P = SP().pack; if (!P) return; P.st = 'prowl'; P.way = way; P.u = G.t + DAY * .55; for (const e of l) give(e, { k: 'sp_wolf', way }); };
@@ -359,7 +359,7 @@
     ui: {
       elf: elfHtml, page,
       elves: () => { const S = SP(), n = G.elves.filter(e => e.wnd).length; return `${S.mood ? moodHtml(S.mood) : ''}<button class="card flat" data-m="spark" data-a="open" data-pg="1"><h3>Диковины и раны</h3><small>Именные вещи, раны и шрамы.</small><span class="m">Вещей с именем ${S.list.length}, раненых ${n}</span></button>`; },
-      animal: a => a.nm ? `<p>Имя: ${a.nm}.</p>` : a.pack ? '<p>Голодный волк из стаи.</p>' : a.meet && a.k === 'bear' ? '<p>С ней двое медвежат.</p>' : '',
+      animal: a => a.pack ? '<p>Голодный волк из стаи.</p>' : a.meet && a.k === 'bear' ? '<p>С ней двое медвежат.</p>' : '',
       act(a, v) {
         if (a === 'need') return offerNeed(v); const e = byId(G.elves, +v); if (!e) return; if (a === 'salve') { const no = salveNo(e); if (no) return no; give(healers(e)[0], { k: 'sp_salve', id: e.id }); return; }
         if (a === 'bed') { const no = refuse(e); if (no) return no; if (SP().mood && SP().mood.e === e.id) return 'Не слышит'; give(e, { k: 'sp_bed' }); return; } if (a === 'up' && is(e, 'sp_bed')) { e.ord = null; e.job = null; }

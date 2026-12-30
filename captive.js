@@ -128,11 +128,11 @@
     G.st.esc = (G.st.esc || 0) + 1;
   };
   const spotted = z => { // хватились не сразу
-    say(`${nm(z)} сбежал! ${guards() ? 'Дозорные идут следом.' : 'Дозора нет, догнать некому.'}`, 'alert', z.x, z.y);
+    say(`${nm(z)} ${nameC(z)} сбежал! ${guards() ? 'Дозорные идут следом.' : 'Дозора нет, догнать некому.'}`, 'alert', z.x, z.y);
     G.elves.filter(e => fit(e) && e.pr.guard > 0 && !e.ord && !e.zz).sort((a, b) => hyp(a, z) - hyp(b, z)).slice(0, 2).forEach(e => { e.job = { k: 'cchase', id: z.id }; e.pd = -1; });
   };
   const runaway = (z, dt) => {
-    const was = z.rt; z.rt += dt; if (was <= 0 && z.rt > 0) spotted(z); if (walk(z, z.ex, z.ey, dt, 1.3) || z.rt > 80) { drop(z); hate(folk(z), 5); say(`${nm(z)} добрался до дома. ${folk(z) === 'lumber' ? 'Злость людей' : 'Злость гоблинов'}: +5.`, 'bad', z.x, z.y); }
+    const was = z.rt; z.rt += dt; if (was <= 0 && z.rt > 0) spotted(z); if (walk(z, z.ex, z.ey, dt, 1.3) || z.rt > 80) { drop(z); hate(folk(z), 5); say(`${nm(z)} ${nameC(z)} добрался до дома. ${folk(z) === 'lumber' ? 'Злость людей' : 'Злость гоблинов'}: +5.`, 'bad', z.x, z.y); }
   };
   const caught = (z, e) => { Object.assign(z, { st: '', pd: -1, path: [], sp: FOE[z.k].spd * .8 }); z.will = Math.min(100, z.will + 5); z.calm = G.t + 4 * DAY; for (const q of G.elves) if (q.job && q.job.k === 'cchase' && q.job.id === z.id) q.job = null; if (e.ord && e.ord.k === 'cchase') e.ord = null; say(`${e.n} ${gv(e, 'догнал', 'догнала')} беглеца. ${nm(z)} снова в плену.`, 'good', z.x, z.y); };
   /* бунтовщик становится обычным врагом: бой и уход дальше ведёт сам движок */
@@ -143,7 +143,7 @@
   };
   const freed = z => { for (const e of G.elves) soft(e) ? feel(e, 'Пленника отпустили', 5, 4) : hasT(e, 'cruel') && feel(e, 'Пленника отпустили даром', -3, 2); if (z && slave(z)) G.cons = Math.max(0, G.cons - 12); };
   const broke = (z, e) => {
-    z.bk = 1; say(`${nm(z)} больше не спорит. ${z.md === 'break' ? 'Теперь он будет работать.' : ''}`, 'good', z.x, z.y); if (hasT(e, 'cruel') || soft(e)) feel(e, 'Пришлось ломать чужую волю', soft(e) ? -8 : 2, 3); G.cons = Math.min(100, G.cons + 5);
+    z.bk = 1; say(`${nm(z)} ${nameC(z)} больше не спорит. ${z.md === 'break' ? 'Теперь он будет работать.' : ''}`, 'good', z.x, z.y); if (hasT(e, 'cruel') || soft(e)) feel(e, 'Пришлось ломать чужую волю', soft(e) ? -8 : 2, 3); G.cons = Math.min(100, G.cons + 5);
     for (const q of G.elves) if (q !== e) { if (soft(q)) { feel(q, 'В роще сломали чужую волю', -4, 3); grudge(q, e.id, 6, gv(e, 'сломал чужую волю', 'сломала чужую волю')); } else if (hasT(q, 'cruel')) feel(q, 'Пленника поставили на место', 3, 2); }
   };
   /* кто споёт: лучший голос для этого дела, добрых не посылаем */
@@ -155,7 +155,7 @@
 
   /* ---------- Пленник каждый шаг ---------- */
   const capStep = (z, dt) => {
-    if (z.will == null) { norm(z); settleC(); z.nw = 1; say(`${nm(z)} в плену и ждёт решения: меню «Война», «Пленники».`, 'warn', z.x, z.y); }
+    if (z.will == null) { norm(z); settleC(); z.nw = 1; say(`${nm(z)} ${nameC(z)} в плену и ждёт решения: меню «Война», «Пленники».`, 'warn', z.x, z.y); }
     z.pc -= dt; z.mv = 0; if (z.sw > 0) z.sw -= dt; if (z.st === 'run') return runaway(z, dt); if (z.hold > 0) { z.hold -= dt; return; }
     if (works(z) && !z.lazy && !(z.hurt > G.t) && !night() && !G.foes.length && !(z.hg > 1)) {
       const rate = deal(z) ? .6 : z.will <= 10 ? .7 : .85, mv = (x, y, r) => walk(z, x, y, dt, r);
@@ -204,9 +204,9 @@
       for (const z of l) {
         if (z.st === 'run') continue;
         if (z.md === 'break' && !z.job && !(z.hold > 0) && z.will < 95) z.will = Math.min(95, z.will + dt * 3 / DAY); else if (z.job && !deal(z) && z.will > 12) z.will -= dt * 3 / DAY;
-        if (deal(z) && G.t > z.dl) { drop(z); hate(folk(z), -6); G.fame = Math.min(100, G.fame + 1); const f = takeFood(8); freed(z); say(`Договор выполнен, ${nm(z)} ушёл домой. Еда: −${Math.round(f)}.`, 'good', z.x, z.y); continue; }
+        if (deal(z) && G.t > z.dl) { drop(z); hate(folk(z), -6); G.fame = Math.min(100, G.fame + 1); const f = takeFood(8); freed(z); say(`Договор выполнен, ${nameC(z)} ушёл домой. Еда: −${Math.round(f)}.`, 'good', z.x, z.y); continue; }
         if (z.md === 'ransom' && G.t > z.rt2 && !G.foes.length) {
-          if (rnd() < .8 - G.hate[folk(z)] / 300) { const n = z.k === 'orc' ? 34 : folk(z) === 'lumber' ? 28 : 18; drop(z); addFood('wild', n); hate(folk(z), -4); say(`${nm(z)} ушёл к своим за выкуп. Еда: +${n}.`, 'good', z.x, z.y); for (const e of G.elves) if (soft(e)) feel(e, 'Пленника вернули домой', 2, 2); }
+          if (rnd() < .8 - G.hate[folk(z)] / 300) { const n = z.k === 'orc' ? 34 : folk(z) === 'lumber' ? 28 : 18; drop(z); addFood('wild', n); hate(folk(z), -4); say(`${nm(z)} ${nameC(z)} ушёл к своим за выкуп. Еда: +${n}.`, 'good', z.x, z.y); for (const e of G.elves) if (soft(e)) feel(e, 'Пленника вернули домой', 2, 2); }
           else { z.md = ''; say(`${nm(z)}: выкуп не принесли. Решите заново, что с ним делать.`, 'warn', z.x, z.y); }
         }
       }
@@ -276,8 +276,8 @@
         const z = byId(G.capt, j.id), w = j.w || willW(e); if (!z || z.st === 'run' || G.foes.length || j.T > 40 || !(z.md === 'break' || z.md === 'deal' && !z.dl)) { a.fin(); return true; }
         z.hold = Math.max(z.hold || 0, .3); if (hyp(e, z) > 1.9 && !mv(z.x + (e.id % 2 ? 1.1 : -1.1), z.y + .5, .5)) return true; if (hyp(e, z) > 3.5) { a.fin(); return true; }
         z.hold = .6; e.mv = 0; e.singing = 1; e.fl = z.x < e.x ? 1 : 0; learnSk(e, w, dt); G.mana = Math.max(0, G.mana - dt * .04); j.s = (j.s || 0) + dt; const v = dt * spd(e, w) * (cage(z) ? 1 : .6);
-        if (z.md === 'deal') { z.dp = (z.dp || 0) + v * .03; if (z.dp >= 1) { z.dl = G.t + 8 * DAY; settleC(); say(`${nm(z)} согласился отработать 8 месяцев и уйти свободным.`, 'good', z.x, z.y); if (hasT(e, 'cruel')) feel(e, 'Пришлось торговаться с пленником', -2, 2); a.fin(); } return true; }
-        z.will = Math.max(floor(z), z.will - v * .6); if (!z.bk && z.will <= OK) broke(z, e); if (z.will <= 10 && !z.em) { z.em = 1; say(`${nm(z)} сломлен до конца и не сбежит. Скверна от него растёт каждый месяц.`, 'warn', z.x, z.y); for (const q of G.elves) if (soft(q)) feel(q, 'Пленника сломили до пустоты', -3, 4); }
+        if (z.md === 'deal') { z.dp = (z.dp || 0) + v * .03; if (z.dp >= 1) { z.dl = G.t + 8 * DAY; settleC(); say(`${nm(z)} ${nameC(z)} согласился отработать 8 месяцев и уйти свободным.`, 'good', z.x, z.y); if (hasT(e, 'cruel')) feel(e, 'Пришлось торговаться с пленником', -2, 2); a.fin(); } return true; }
+        z.will = Math.max(floor(z), z.will - v * .6); if (!z.bk && z.will <= OK) broke(z, e); if (z.will <= 10 && !z.em) { z.em = 1; say(`${nm(z)} ${nameC(z)} сломлен до конца и не сбежит. Скверна от него растёт каждый месяц.`, 'warn', z.x, z.y); for (const q of G.elves) if (soft(q)) feel(q, 'Пленника сломили до пустоты', -3, 4); }
         if (z.will <= floor(z) + .5 || j.s > 18) { if (!(e.wlT > G.t)) { e.wlT = G.t + DAY; if (soft(e)) feel(e, 'Пришлось петь пленнику', -5, 1); } a.fin(); } return true;
       }
       if (j.k === 'cchase') { const z = byId(G.capt, j.id); if (!z || z.st !== 'run' || j.T > 60) { a.fin(); return true; } if (hyp(e, z) < 1.2) { caught(z, e); a.fin(); return true; } j.r = (j.r || 0) - dt; if (j.r <= 0) { j.r = .5; e.pd = -1; } mv(z.x, z.y, .8); return true; }
@@ -336,7 +336,7 @@
     build() { return !G.st.raids && !G.capt.length && !G.cages.length ? '' : `<button class="card" data-m="captive" data-a="put"><img src="${cagePic()}" alt=""><h3>Корневая клетка</h3><small>Живые корни держат пленных.\nМеста для пленных: +2.\nПобег: в 2 раза реже, чем без клетки.</small><span class="m">Пустая земля 2 на 2, хватит одного певца</span></button>`; },
     elf(e) { const c = coatOf(e); let h = ''; if (c) h += `<div class="th"><span>${QN[c.q]} шерстяной плащ${c.rn ? `, ${MODS.rune.R[c.rn].n.toLowerCase()}` : ''}<small>Прочность: ${Math.max(1, Math.round(c.s))}. Мастер: ${c.by}.</small></span><b class="pl">настроение зимой +${MODS.wear.warm(c)}</b></div>`; else if (G.coats.length || G.wool >= 1) h += `<small>Плаща нет. Цена плаща: шерсть ${COAT}, есть ${G.wool | 0}.</small>`; return h; },
     capt: z => z.n ? '' : capHtml(z, 1),
-    animal(a) { if (!YIELD[a.k]) return ''; const [w, m] = yld(a), no = YIELD[a.k][1] && !m ? '\nМолока нет: его дают только самки.' : ''; if (!a.tame) return `<p>Если приручить, раз в сезон, кроме зимы.\nШерсть: +${w}.${m ? `\nМолоко: около +${m}.` : no}</p>`; const e = ripe(a) && G.elves.filter(q => !deaf(q)).sort((p, q) => q.sk.beast - p.sk.beast)[0]; return `<p>Шерсть: +${w} за сезон.${m ? `\nМолоко: около +${m} за сезон.` : no}\nСейчас: ${share(a)}.\nУхаживают эльфы с важностью «Звери» выше нуля.</p>${e ? `<div class="row">${B('care', a.id, `Пойдёт ${e.n}`, 'go')}</div>` : ''}`; },
+    animal(a) { if (!YIELD[a.k]) return ''; const [w, m] = yld(a), no = YIELD[a.k][1] && !m ? '\nМолока нет: его дают только самки.' : ''; if (!a.tame) return `<p>Если приручить, раз в сезон, кроме зимы.\nШерсть: +${w}.${m ? `\nМолоко: около +${m}.` : no}</p>`; const e = ripe(a) && G.elves.filter(q => !deaf(q)).sort((p, q) => q.sk.beast - p.sk.beast)[0]; return `<p>Шерсть: +${w} за сезон.${m ? `\nМолоко: около +${m} за сезон.` : no}\nСейчас: ${share(a)}.\nУхаживают эльфы с важностью «Звери» выше нуля.</p>${e ? `<div class="row">${B('care', a.id, `Взять ${m ? 'шерсть и молоко' : 'шерсть'}: пойдёт ${e.n}`, 'go')}</div>` : ''}`; },
     bld(b) { if (b.st !== 'done' || b.k === 'hedge') return ''; return b.sn ? '<p>Укреплено камнем.\nПрочность: +50%.</p>' : fortBtn('bld', b.id, costB(b)); },
     more(s) { const w = s.t === 'wall' && G.wall[s.i]; if (!w || w.br || !segW(w.s).length) return ''; const n = segW(w.s).filter(q => !q[1].sn).length; return n ? `<div class="card flat" style="margin-top:8px">${fortBtn('wall', w.s, n * 3)}</div><small>Камень укрепляет стволы.\nПрочность ствола: +75 сразу.\nЕщё +75: через 2 года.</small>` : '<p>Отрезок обложен камнем.</p>'; },
     hit(p) {

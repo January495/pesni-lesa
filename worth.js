@@ -40,6 +40,7 @@ const foodAhead = () => {
   return { food, wait, months: food * .92 * MODS.shop.sated() / Math.max(1, G.elves.length * 10 * G.rat + MODS.kids.eats()), m: Math.floor(G.t / DAY + wait) % 12 + 1 };
 };
 MODS.worth = {
+  threat: () => .5 * Math.max(0, done('tower').length - 4),
   spd: e => e.wk > G.t ? .7 : 1, // месяц после тяжёлой раны работают слабее
   month() { const w = worth(); if (w.l > (G.wl || 0)) { G.wl = w.l; say(`Цена рощи ${w.all}: ${WLV[w.l].n}. Набеги теперь чаще, примерно раз в ${Math.round(raidGap())} мес.`, 'warn'); } },
   slow() { const b = book(); if (b.y !== year()) { G.fp = { ...b, end: G.nt }; G.fy = null; book(); } },

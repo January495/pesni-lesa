@@ -16,7 +16,7 @@
   const BAN = { build: 'garden', eve: 'quiet', refuse: 'open', hands: 'hands', wine: 'mind', call: 'mind' };
   const on = k => { const v = G.ye && G.ye.v; return !!v && v.y === year() && v.k === k; };
   /* три обета из пяти: каждый год свои, нарушенный не предлагают пять лет */
-  const offer = () => Object.keys(VOW).filter(k => !(S().br[k] > year() - 5) && !(k === 'garden' && G.quest < 12 && /^Спойте|^Вырастите|эльфов$/.test((QUESTS[G.quest] || {}).t))).sort((a, b) => hash(year(), a.length * 7 + a.charCodeAt(0)) - hash(year(), b.length * 7 + b.charCodeAt(0))).slice(0, 3);
+  const offer = () => Object.keys(VOW).filter(k => !(S().br[k] > year() - 5) && !(k === 'garden' && /^Спойте|^Вырастите|эльфов$/.test((QUESTS[G.quest] || {}).t))).sort((a, b) => hash(year(), a.length * 7 + a.charCodeAt(0)) - hash(year(), b.length * 7 + b.charCodeAt(0))).slice(0, 3);
   function take(k) {
     S().v = { k, y: year() }; if (k === 'quiet') for (const f of ['lumber', 'goblin']) G.hate[f] = Math.max(0, G.hate[f] - 10); if (k === 'open') G.fame = Math.min(100, G.fame + 5);
     if (k === 'hands') { G.taint = Math.max(0, G.taint - 15); for (const a of G.animals) if (a.want === 2) a.want = 0; } say(`${LV[k]}. До конца года: ${VOW[k].s}.`, 'good');

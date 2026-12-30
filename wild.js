@@ -133,7 +133,7 @@
         : `<p>${m >= q.from && m <= q.to ? `Поспеет через ${daysOf((1 - p.g) * q.months * DAY)}.` : 'Сейчас холодно, не растёт.'}\n${q.d}</p><small>Созрело на ${Math.floor(p.g * 100)}%.</small>`];
     },
     act(a, v, C) {
-      if (a === 'fill') { const [n, k] = fill(); if (!n) return k === 'shroom' ? 'Рядом нет тени для грибов. Соберите дикое, а весной посейте колос.' : 'Рядом нет свободной земли'; C.toast(`Размечено грядок: ${n}. Эльфы скоро посеют.`, 'good'); return; }
+      if (a === 'fill') { const [n, k] = fill(); if (!n) return k === 'shroom' ? 'Рядом нет тени для грибов. Соберите дикое, а весной посейте колос.' : 'Рядом нет свободной земли'; C.toast(`Размечено грядок: ${n}. ${G.seeds >= n ? 'Эльфы скоро посеют.' : `Семян нужно: ${n}, есть ${G.seeds | 0}. Семена дают олени, урожай и лес.`}`, G.seeds >= n ? 'good' : 'warn'); return; }
       if (a === 'all') { for (const p of G.wp) p.want = +v && ripe(p) ? 1 : 0; if (+v) C.toast('Эльфы идут за дикой едой', 'good'); return; }
       if (a === 'go') { const r = send(+v); if (typeof r === 'string') return r; C.toast(`${r.n} ${gv(r, 'пошёл', 'пошла')} собирать`, 'good'); return; }
       if (a === 'show') { const p = G.wp.filter(ripe).sort((a, b) => far(a.i) - far(b.i))[0]; if (!p) return; C.sel = { t: 'wild', i: p.i }; C.open('sel'); C.lookAt(X(p.i), Y(p.i)); }

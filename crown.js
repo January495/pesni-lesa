@@ -59,7 +59,7 @@
     const L = live(); for (const j of R) if (L.some(b => b.fl.includes(j + B0) || b.ps.includes(j + B0))) o.jn.push(j);
     if (!o.jn.some(j => open1(comp(j + B0)))) { let bv = 1e9; for (const i of [...R, ...F]) if (canStair(i) && !used(i, p.lv) && !mine.has(i + B0) && !(D && wet(i)) && X(i) >= EDGE && Y(i) >= TOP) { const v = Math.hypot(X(i) + .5 - N / 2, Y(i) + .5 - N / 2) + (F.has(i) ? 3 : 0); if (v < bv && pass(X(i), Y(i))) { bv = v; o.vt = i; } } if (o.vt == null && !o.err) o.err = 'Нужно взрослое дерево под полом или у края: по нему пойдёт виток лестницы'; }
     o.fl = p.fl.filter(i => i !== o.vt); const wall = p.wl === 'b'; if (!D) for (const j of R) if (!o.jn.includes(j) && j !== o.vt) o.ring.push([j, wall ? 'b' : 'r']); if (o.vt != null) o.ring.push([o.vt, 'v']);
-    o.sup = [...S]; o.trunks = S.size; const n = Math.max(1, o.fl.length); o.choir = choirL(p.lv, n); o.work = (D ? 5 * n * Math.sqrt((n <= 9 ? 2 : 1 + Math.floor(n / 4)) / 2) : 2.5 * n * Math.sqrt(o.choir)) + o.ring.reduce((s, q) => s + (q[1] === 'r' ? 1 : q[1] === 'b' ? 2 : VIT), 0); o.lab = 0; return o;
+    o.sup = [...S]; o.trunks = S.size; const n = Math.max(1, o.fl.length); o.choir = choirL(p.lv, n); o.work = (D ? 5 * n * Math.sqrt((n <= 9 ? 2 : 1 + Math.floor(n / 4)) / 2) : 1.5 * n * Math.sqrt(o.choir)) + o.ring.reduce((s, q) => s + (q[1] === 'r' ? 1 : q[1] === 'b' ? 2 : VIT), 0); o.lab = 0; return o;
   }
   function make(p) {
     const o = plan(p); if (o.err || o.bare.length || !o.fl.length) return null; const up = i => i + p.lv * NN, all = o.fl.map(up), ps = o.vt == null ? [] : [up(o.vt)], xs = [...all, ...ps].map(i => i % N), ys = [...all, ...ps].map(i => i / N | 0), x = Math.min(...xs) - 1, y = Math.min(...ys) - 1;

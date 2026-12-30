@@ -145,7 +145,7 @@ function gain(k, n, c) {
   else if (k === 'mana') G.mana = Math.min(Math.max(G.mana, manaCap()), G.mana + n); else if (k === 'seeds') G.seeds = Math.min(Math.max(99, G.seeds), G.seeds + n); else if (k === 'know') G.know += n;
   else if (bk(k) === 'bar') G.bar[k[3]] += n; else if (k === 'sap') { for (let i = 0; i < n; i++) if (!plantSap(c && c.sp || pick(SAPN))) G.seeds += 5; }
   else if (k === 'tgear') { const g = c.tg; let m = g.n; if (G.gear.some(q => q.n === m)) m += ' II'; G.gear.push({ id: G.nid++, k: g.k, q: g.q, n: m, sp: g.sp, by: nameOf('elf'), y: year(), e: 0, m: 0 }); }
-  else if (k === 'rumor') { S().rum = { t: G.raidT, w: G.who, c: power().c, at: G.t }; say(`Слух: ${G.who === 'lumber' ? 'люди с топорами' : 'гоблины'} нападут на рощу в ${dateOf(G.raidT).m}-м месяце. Сила около ${power().c.toFixed(1).replace('.', ',')}.`, 'warn'); }
+  else if (k === 'rumor') { S().rum = { t: G.raidT, w: G.who, c: power().c, at: G.t }; say(`Слух: ${G.who === 'lumber' ? 'люди с топорами' : 'гоблины'} нападут на рощу в ${monN(G.raidT)}-м месяце. Сила около ${power().c.toFixed(1).replace('.', ',')}.`, 'warn'); }
 }
 function loseWine(n) { const w = G.bty.wine; for (const q of w) { const t = Math.min(q.q, n); q.q -= t; n -= t; } G.bty.wine = w.filter(q => q.q > .5 || q.y === year()); }
 function giveArt(id, to) { const b = G.bty, a = b.art.find(q => q.id === id); if (!a) return; b.art = b.art.filter(q => q !== a); if (b.bl && b.bl.a === id) b.bl = null; const e = byId(G.elves, a.by); if (e) e.tr.includes('proud') ? feel(e, `Мой образ отдали за листья`, -3, 3) : feel(e, `Мой образ теперь у ${to}`, 2, 3); jot(`Образ «${a.t}» отдан. Теперь он у ${to}.`); }
@@ -179,7 +179,7 @@ const REW = { dwa: [['bar1', 2], ['bar3', 1], ['know', 25]], man: [['seeds', 15]
 const rwTxt = r => { const [k, n] = r; return k === 'food' ? `${n} еды` : k === 'mana' ? `${n} маны` : k === 'know' ? `${n} знаний` : k === 'seeds' ? `${n} семян` : k === 'sap' ? 'редкий саженец' : k === 'bar1' ? `болотных слитков: ${n}` : `небесных слитков: ${n}`; };
 const folk = w => CAR[w] ? CAR[w].f : w;
 function offer1(k) { const s = S(), l = Object.keys(QS).filter(q => QS[q].w.includes(k) && !s.q.some(z => z.k === q) && (!QS[q].ok || QS[q].ok(k))); if (!l.length) return null; const q = pick(l), d = QS[q]; return { k: q, w: k, n: d.n(), r: pick(REW[k]) }; }
-function takeQ(o) { const s = S(); if (!o) return 'Поручения нет'; if (s.q.length >= 3) return 'Уже три обещания. Больше нельзя'; const d = QS[o.k]; if (d.ok && CAR[o.w] && !d.ok(o.w)) return 'Поручение уже не выполнить'; const q = { id: G.nid++, k: o.k, w: o.w, n: o.n, r: o.r, at: G.t, u: G.t + d.mo * DAY, b: d.b ? d.b() : 0 }; if (o.k === 'hide') { const p = spot(2.6, 4); q.x = p.x; q.y = p.y; q.look = ri(3); } s.q.push(q); say(`Роща дала слово: ${d.t.toLowerCase()}. Срок: до ${dateOf(q.u).m}-го месяца.`, ''); return ''; }
+function takeQ(o) { const s = S(); if (!o) return 'Поручения нет'; if (s.q.length >= 3) return 'Уже три обещания. Больше нельзя'; const d = QS[o.k]; if (d.ok && CAR[o.w] && !d.ok(o.w)) return 'Поручение уже не выполнить'; const q = { id: G.nid++, k: o.k, w: o.w, n: o.n, r: o.r, at: G.t, u: G.t + d.mo * DAY, b: d.b ? d.b() : 0 }; if (o.k === 'hide') { const p = spot(2.6, 4); q.x = p.x; q.y = p.y; q.look = ri(3); } s.q.push(q); say(`Роща дала слово: ${d.t.toLowerCase()}. Срок: до ${monN(q.u)}-го месяца.`, ''); return ''; }
 function endQ(q, ok, why) {
   const s = S(), d = QS[q.k], f = folk(q.w); s.q = s.q.filter(z => z !== q);
   if (ok) { if (q.r) gain(q.r[0], q.r[1], { sp: pick(SAPN), wn: pick(WN2) }); shift(f, q.k === 'dues' ? 8 : 12, 'Мы сдержали слово'); G.fame = Math.min(100, G.fame + 2); think('Слово рощи сдержано', 2, 2); G.st.qok = (G.st.qok || 0) + 1; say(`Обещание выполнено: ${d.t.toLowerCase()}. Отношение +${q.k === 'dues' ? 8 : 12}, слава +2.${q.r ? ` Награда: ${rwTxt(q.r)}.` : ''}`, 'good'); }
@@ -260,7 +260,7 @@ function guests() {
 }
 function near1() {
   names(); const s = S(), lv = r => r <= -60 ? 0 : r <= -20 ? 1 : r < 20 ? 2 : r < 60 ? 3 : 4; let h = '';
-  if (s.rum && s.rum.t > G.t && s.rum.t < 1e11) h += `<div class="card flat"><h3>Последний слух</h3><small>${s.rum.w === 'lumber' ? 'Люди с топорами' : 'Гоблины'} собирались напасть в ${dateOf(s.rum.t).m}-м месяце, сила около ${s.rum.c.toFixed(1).replace('.', ',')}. Слышали ${moN((G.t - s.rum.at) / DAY)} назад.</small></div>`;
+  if (s.rum && s.rum.t > G.t && s.rum.t < 1e11) h += `<div class="card flat"><h3>Последний слух</h3><small>${s.rum.w === 'lumber' ? 'Люди с топорами' : 'Гоблины'} собирались напасть в ${monN(s.rum.t)}-м месяце, сила около ${s.rum.c.toFixed(1).replace('.', ',')}. Слышали ${moN((G.t - s.rum.at) / DAY)} назад.</small></div>`;
   h += `<details><summary>Что даёт отношение</summary><p>Чем оно выше, тем выгоднее обмен.\n+30 и выше: у гномов и эльфов можно просить помощи.\n−15 и ниже: люди и гоблины могут потребовать дань.\n−60 и ниже: обоз не приедет.\nНиже −70: перемирия не дадут.\nДоброе отношение: −10% в год.\nСкверна выше 30: отношение эльфов −2 в месяц.\nСкверна выше 40: обоз эльфов не приедет.</p></details>`;
   for (const f in FOLK) {
     const F = FOLK[f], r = relOf(f), w = s.why[f], g = giftNo(f), al = !hk(f), n = al ? helpNo(f) : truceNo(f);

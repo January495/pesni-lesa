@@ -28,7 +28,7 @@ const mayHit = f => !(G.duel && (G.duel.on || G.duel.f === f.id)) && !(G.mercy &
     lead() { const f = boss(); if (!f) return ''; const v = G.vz[f.fac]; return `Ведёт ${TI[f.fac]} ${f.nm}${v && v.ti ? `, уже уходил от нас живым (раз: ${v.ti})` : v && v.av ? `, мстит за имя ${v.av}` : ''}. ${v && v.th ? `У него ${thn(v.th)}. ` : v && v.nm && v.nm.length ? `Хвалится, что от его рук погиб эльф: ${v.nm[v.nm.length - 1]}. ` : ''}`; },
     slain(f) {
       if (!f.nm || !TI[f.fac]) return; const e = byId(G.elves, f.hit), w = f.fac, v = G.vz[w] || {}; delete G.vz[w]; (G.vzd ||= []).push(f.nm); if (G.vzd.length > 6) G.vzd.shift(); (G.vzl ||= {})[w] = f.nm; G.vzq = 1;
-      G.rout = (G.raid0 || 0) * .2; G.fame = Math.min(100, G.fame + 3); think('Вожак чужаков повержен', 4, 3); if (e) feel(e, `Победа: ${f.nm}`, 8, 12);
+      G.rout = (G.raid0 || 0) * .5; G.st.boss = (G.st.boss || 0) + 1; G.fame = Math.min(100, G.fame + 3); think('Вожак чужаков повержен', 4, 3); if (e) feel(e, `Победа: ${f.nm}`, 8, 12);
       const t = `Повержен ${low(TI[w])} ${f.nm}${e ? `. ${gv(e, 'Сразил', 'Сразила')} ${e.n}` : ''}.`; say(`${t} Многие враги побегут, следующий набег придёт на месяц позже.${v.k ? ` На его счету было наших: ${v.k}.` : ''}`, 'good', f.x, f.y);
       if (v.th) { G.gear.push(v.th.g); v.th.g.fr = 0; for (const q of G.elves) if (opinDead(q, v.th.of)) feel(q, `Вещь друга вернулась: ${v.th.of}`, 6, 12); say(`Вернулась вещь павшего: ${thn(v.th)}. Друзья: настроение +6 на год.`, 'good', f.x, f.y); }
       if (typeof WORLD !== 'undefined') WORLD.note(t, 4);

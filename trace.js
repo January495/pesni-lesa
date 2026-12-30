@@ -40,13 +40,13 @@
   /* что случится скоро: только то, что уже видно по состоянию */
   const soon = () => {
     const l = [], left = m => m < 1.4 ? daysOf(Math.max(1, m * DAY)) : `${Math.round(m)} ${pl2(Math.round(m), 'месяц', 'месяца', 'месяцев')}`;
-    for (const b of G.blds) if (b.st === 'sing' && b.p > 0 && G.elves.some(e => e.job && e.job.k === 'sing' && e.job.id === b.id)) { const m = forecast({ choir: choirOf(b), work: workOf(b) }, b.sp) * (1 - b.p); if (m > 0) l.push([m, `${bInfo(b).n}: вырастет через`]); }
+    for (const b of G.blds) if (b.st === 'sing' && b.p > 0 && G.elves.some(e => e.job && e.job.k === 'sing' && e.job.id === b.id)) { const m = forecast({ choir: choirOf(b), work: workOf(b) }, b.sp) * (1 - b.p), need = choirOf(b), on = G.elves.filter(e => e.job && e.job.k === 'sing' && e.job.id === b.id).length; if (m > 0) l.push(on < need ? [m, `${bInfo(b).n}: ${Math.floor(b.p * 100)}%, поют ${on} из ${need}`, 1] : [m, `${bInfo(b).n}: вырастет не раньше чем через`]); }
     if (G.wait) l.push([(G.wait.t - G.t) / DAY, 'Ребёнок родится через']);
     const a = foodAhead(); if (a.wait > 0 && a.wait < 90 && !G.crop.some(c => c && c.g >= 1)) l.push([Math.max(0, a.wait), 'Урожай созреет через']);
     if (G.epic && G.epic.m && G.epic.m.st === 'warn') l.push([(G.epic.m.at - G.t) / DAY, 'Чудовище придёт через']); if (G.notch && !G.foes.length && G.raidT > G.t) l.push([sight() || MODS.kids.sees() ? (G.raidT - G.t) / DAY : Math.ceil((G.raidT - G.t) / DAY) + 1, sight() || MODS.kids.sees() ? 'Набег через' : 'Набег не позже чем через']);
     for (const b of G.brs || []) { const t = G.tree[b], r = t && t.br; if (r && r.g > 0 && r.st !== 'ripe') l.push([MODS.craft.mk.need(t, r) - r.g, 'Ветвь дозреет через']); }
     if (EV()) l.push([99, 'Вечное лето от кольца']); else if (WI()) l.push([G.wint, 'Конец зимы долга через']); else l.push([3 - G.t / DAY % 3, ['Лето', 'Осень и уборка:', 'Зима', 'Весна'][Math.floor(G.t / DAY / 3) % 4] + ' через']);
-    return l.filter(q => isFinite(q[0]) && q[0] >= 0).sort((p, q) => p[0] - q[0]).slice(0, 3).map(q => q[0] === 99 ? q[1] : `${q[1]} ${left(q[0])}`);
+    return l.filter(q => isFinite(q[0]) && q[0] >= 0).sort((p, q) => p[0] - q[0]).slice(0, 3).map(q => q[0] === 99 || q[2] ? q[1] : `${q[1]} ${left(q[0])}`);
   };
   /* насколько точно известна сила набега: 0 наугад, 1 есть дозорное древо, 2 на дозоре стоит опытный */
   const sight = () => !G.blds.some(b => b.k === 'tower' && b.st === 'done') ? 0 : G.elves.some(e => e.pr.guard > 2 && e.sk.guard >= 6 && !e.down) ? 2 : 1;
@@ -54,7 +54,7 @@
     const c = power().c, s = sight(); if (s === 2) return { s, a: c, b: c, t: c.toFixed(1).replace('.', ',') }; const w = s ? .2 : .4; let h = Math.imul(G.raidN * 97 + 13, 374761393); h = ((h ^ h >>> 15) >>> 0) / 4294967296; const m = c * (1 + (h - .5) * w), a = Math.max(1, Math.floor(m * (1 - w))), b = Math.max(a + 1, Math.ceil(m * (1 + w)));
     return { s, a, b, t: `от ${a} до ${b}` };
   };
-  const whenRaid = () => { const k = MODS.kids.sees(); if (k) return `в ${k.m}-м месяце, ${k.side}`; const s = sight(), d = dateOf(G.raidT), m = (G.raidT - G.t) / DAY; return s ? `к ${d.m}-му месяцу` : `в ближайшие ${m < 1 ? 'дни' : `${Math.ceil(m) + 1} ${pl2(Math.ceil(m) + 1, 'месяц', 'месяца', 'месяцев')}`}`; };
+  const whenRaid = () => { const k = MODS.kids.sees(); if (k) return `в ${k.m}-м месяце, ${k.side}`; const s = sight(), d = dateOf(G.raidT), m = (G.raidT - G.t) / DAY; return s ? `к ${monN(G.raidT)}-му месяцу${(z => z != null ? `, ${SIDEN[z]}` : '')(sideTo())}` : `в ближайшие ${m < 1 ? 'дни' : `${Math.ceil(m) + 1} ${pl2(Math.ceil(m) + 1, 'месяц', 'месяца', 'месяцев')}`}`; };
 
   MODS.trace = {
     NICK, full, soon, guess, whenRaid, sight, test: { award, check, snap, bit, film },

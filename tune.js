@@ -19,7 +19,32 @@
   const shopOf = b => b.st === 'done' && b.as && ['kitchen', 'loom', 'carve', 'amber', 'rune', 'vines'].some(k => b.as[k]) || b.st === 'done' && b.it.some(q => q.p < 1);
   const spot = (x, y) => { let p = null, d = 1e9; for (let a = -2; a < 3; a++) for (let c = -2; c < 3; c++) { const X = Math.floor(x) + a, Y = Math.floor(y) + c, l = Math.hypot(X + .5 - x, Y + .5 - y); if (l > 1 && l < d && Y >= 0 && pass(X, Y)) { d = l; p = { x: X + .5, y: Y + .5 }; } } return p; };
 
+  /* ---------- Песня дозору: по приказу двое певцов встают за стрелками, и те бьют чаще (near). Приказ e.ord {k:'wsong'} ---------- */
+  const bards = () => G.elves.filter(e => e.ord && e.ord.k === 'wsong'), enemies = () => G.foes.filter(f => !f.flee && !f.out);
+  const guards = () => G.elves.filter(e => !e.down && e.job && (e.job.k === 'fight' || e.job.k === 'guard' || e.job.k === 'post') && !(e.ord && e.ord.k === 'wsong'));
+  const front = e => { let r = null, d = 1e9; for (const q of guards()) { if (lvl(q) !== lvl(e)) continue; const v = Math.min(...enemies().map(f => hyp(f, q)), 40) + hyp(e, q) * .3; if (v < d) { d = v; r = q; } } return r; };
+  const war = e => enemies().length && !(e.ord && e.ord.k === 'wsong') && bards().length ? near(e) : 1;
+  /* Дозорное древо слышит песню так же, как стрелки */
+  const tow = c => bards().length ? near({ x: c.x, y: c.y + 1 }) : 1, towers = () => done('tower').map(ctr);
+  const warNo = () => !enemies().length ? 'Враг ещё не пришёл' : G.alarm === 2 ? 'Все укрылись' : bards().length ? '' : G.elves.some(canBard) ? '' : 'Свободных певцов нет: нужны работа «Пение» от 1 и здоровье от 50';
+  const fallen = e => G.elves.find(q => q !== e && q.down && !hot(q) && !G.elves.some(z => z !== e && z.job && z.job.k === 'rescue' && z.job.id === q.id));
+  const canBard = e => e.pr.sing > 0 && e.pr.guard < 3 && e.hp > 50 && !e.ord && !refuse(e);
+  const warOn = () => { const no = warNo(); if (no) return no; if (bards().length) { for (const e of bards()) freeOrd(e); return ''; } const l = G.elves.filter(canBard).sort((p, q) => (p.pr.guard === 3) - (q.pr.guard === 3) || voice(q) - voice(p)).slice(0, G.elves.length > 3 ? 2 : 1); for (const e of l) give(e, { k: 'wsong' }); return ''; };
+
+  /* ---------- Спевшиеся: трижды допели песню вместе. rel(a, b).sg счёт, 3 и больше: вместе песня на 15% сильнее ---------- */
+  const PAIR = 3, sang = (a, b) => (rel(a, b.id).sg || 0) >= PAIR, pals = e => G.elves.filter(q => q !== e && sang(e, q));
+  const duo = l => { for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) if (sang(l[i], l[j])) return 1.15; return 1; };
+  const sung = l => { for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) { const a = l[i], b = l[j], p = rel(a, b.id), q = rel(b, a.id); p.sg = q.sg = (p.sg || 0) + 1; if (p.sg === PAIR) { p.r = Math.min(35, p.r + 5); q.r = Math.min(35, q.r + 5); say(`${a.n} и ${b.n} спелись. Когда они поют вместе, песня сильнее на 15%.`, 'good', a.x, a.y); } } };
+
   MODS.tune = {
+    /* с 4-го года поднятые тревогой, кто не в дозоре 3, бьют на 25% слабее; рядом с певцом в полную силу */
+    green: e => G.alarm === 1 && grim() && G.raid0 && e.pr.guard < 3 && war(e) === 1 ? .75 : 1,
+    war, tow, warOn, warNo, bards, duo, pairs: () => G.elves.reduce((n, a, i) => n + G.elves.slice(0, i).filter(b => sang(a, b)).length, 0), sung, pals, sang,
+    drawOver(c, V) {
+      const S = G.elves.filter(e => e.singing && !e.down && e.job); if (S.length < 2) return; c.save(); c.lineWidth = 2;
+      for (let i = 0; i < S.length; i++) for (let j = 0; j < i; j++) { const a = S[i], b = S[j]; if (a.job.id !== b.job.id || a.job.k !== b.job.k || lvl(a) !== lvl(b) || (V.up || 0) !== lvl(a) || hyp(a, b) > 9 || !sang(a, b)) continue; const y0 = lvl(a) * N, X = (a.x + b.x) / 2 * T, Y = ((a.y + b.y) / 2 - y0 - 1.5) * T; c.strokeStyle = `rgba(255,216,122,${.45 + .25 * Math.sin((V.time || 0) * 3)})`; c.beginPath(); c.moveTo(a.x * T, (a.y - y0 - .9) * T); c.quadraticCurveTo(X, Y, b.x * T, (b.y - y0 - .9) * T); c.stroke(); }
+      c.restore();
+    },
     OLD, air, age, near, text, old: share, cellsAt, song: b => air() * age(cellsAt(b)),
     spd: (e, w) => CRAFT.includes(w) && e.job && AT.includes(e.job.k) && !e.mv ? near(e) : 1,
     /* досуг: подпеть тому, кто рядом мастерит */
@@ -28,10 +53,17 @@
       const q = G.elves.find(q => q !== e && works(q) && lvl(q) === lvl(e) && Math.hypot(q.x - e.x, q.y - e.y) < 22 && near(q) === 1 && !G.elves.some(z => z.job && z.job.k === 'hum' && z.job.to === q.id)); return q ? { k: 'hum', to: q.id, t: LAST } : null;
     },
     obey(e, o) {
+      if (o.k === 'wsong') { if (!enemies().length || G.alarm === 2 || e.hp < 40) { e.ord = null; return null; } const d = fallen(e); return d ? { k: 'rescue', id: d.id, w: 0 } : { k: 'wsong' }; }
       if (o.k !== 'hum') return null; const b = byId(G.blds, o.id), w = b && G.elves.find(q => q !== e && inRoom(b, q)); if (w) o.u = G.t; else if (o.u == null) o.u = G.t;
       if (!b || G.t - o.u > DAY) { e.ord = null; return null; } return { k: 'hum', id: b.id, to: w ? w.id : 0, t: LAST };
     },
     run(e, j, dt, h) {
+      if (j.k === 'wsong') {
+        if (!enemies().length || G.alarm === 2 || e.hp < 40) { e.ord = null; h.fin(); return true; } if (fallen(e)) { h.fin(); return true; }
+        const q = front(e), tw = q ? null : towers().sort((a, b) => Math.min(...enemies().map(f => hyp(f, a))) - Math.min(...enemies().map(f => hyp(f, b))))[0], c = q || tw || (G.rally ? G.rally : { x: N / 2, y: N / 2 + 2 }), f = enemies().sort((a, b) => hyp(a, c) - hyp(b, c))[0], L = Math.max(.1, hyp(f, c)), k = 2.6 + (e.id % 2) * .8, x = c.x - (f.x - c.x) / L * k + (e.id % 3 - 1) * .7, y = c.y - (f.y - c.y) / L * k;
+        const at = pass(x | 0, y | 0) ? { x, y } : c; if (hyp(e, at) > 1.6) { go(e, at.x, at.y, dt, .6); if (!q && !tw || hyp(e, c) > R - .6) return true; }
+        else e.mv = 0; e.singing = 1; learnSk(e, 'sing', dt * .5); return true;
+      }
       if (j.k !== 'hum') return false; if (G.foes.length) { h.fin(); return true; }
       const w = j.to && byId(G.elves, j.to), b = j.id && byId(G.blds, j.id); j.t -= dt; j.T = (j.T || 0) + dt;
       if (j.t < 0 || j.T > 60 || !w && !b || w && !b && (!w.job || !AT.includes(w.job.k))) { h.fin(); return true; }
@@ -40,8 +72,9 @@
       if (!go(e, j.p1.x, j.p1.y, dt, .5) && Math.hypot(e.x - c.x, e.y - c.y) > 2.6) { j.t += dt; return true; }
       e.mv = 0; e.singing = 1; e.fl = c.x < e.x ? 1 : 0; learnSk(e, 'sing', dt * .5); return true;
     },
-    jobn: { hum: 'поёт рядом с мастером' },
+    jobn: { hum: 'поёт рядом с мастером', wsong: 'поёт дозору' },
     ui: {
+      elf(e) { const l = pals(e), h = G.elves.map(q => q === e ? null : [q, rel(e, q.id).sg || 0]).filter(q => q && q[1] > 0 && q[1] < PAIR).sort((a, b) => b[1] - a[1])[0]; return (l.length ? '' : h ? `<p>Поют вместе: ${h[0].n}, ${h[1]} из ${PAIR}.\nПосле ${PAIR} песен вместе: сила песни +15%.</p>` : '') + (l.length ? `<p>Спелись: ${l.map(q => q.n).join(', ')}.\nВместе песня сильнее на 15%.</p>` : ''); },
       /* карточка комнаты: позвать певца к мастерам */
       card(b) {
         if (!shopOf(b)) return ''; const l = hums(b), B = (a, t, k) => `<button ${k ? `class="${k}" ` : ''}data-m="tune" data-a="${a}" data-v="${b.id}">${t}</button>`;

@@ -143,7 +143,7 @@
     const e = (p.ev || []).map(i => w.ev[i]).filter(q => q && (q.k === 'beastSlain' || q.k === 'beastKilled' || q.k === 'mine')).pop();
     return { id: -1, hr: p.id, nm: ['Наследник', 'Наследника', 'Наследнику', 'Наследника', 'Наследником', 'Наследнике'].map(s => `${s} ${p.nm[1]}`), ge: 'm', k: p.k, did: [e ? `Год ${e.y}. ${e.t}` : `Родитель погиб в ${p.dead} году.`, 'Наследник вырос и пришёл по тому же следу.'] };
   };
-  const bg = (m, a, b) => m.ge === 'f' ? b : a, armed = e => (G.gear || []).some(g => g.e === e.id && (g.k === 'bow' || g.k === 'blade')), BARE = .28;
+  const bg = (m, a, b) => m.ge === 'f' ? b : a, armed = e => (G.gear || []).some(g => g.e === e.id && (g.k === 'bow' || g.k === 'blade')), BARE = .5;
   const ready = () => G.elves.filter(e => !e.down && e.hp > 30 && !(e.mal >= 80));
   const beastHp = k => Math.round(KIND[k].hp * (1200 + 140 * Math.max(4, G.elves.length)) * (1 + .12 * Math.min(4, E().n)) * (.8 + .2 * G.diff));
   const place = () => { const b = tree(); return b ? { ...ctr(b), R: 3.6, w: 1 } : { ...ctr(G.blds[0]), R: 2.4, w: 0 }; };
@@ -161,7 +161,7 @@
     const w = ways(m), q = w[k];
     if (k === 'lull') return `Усыпить хором<small>${cost(q.c)}; хор из ${q.need} эльфов у ${q.tree ? 'Мирового древа' : 'Сердца рощи'}; удача ${pct(q.p)}: чудовище уснёт; иначе бой, ${bg(m, 'его', 'её')} прочность −25%</small>`;
     if (k === 'lead') return `Увести приманкой<small>${cost(q.c)}; ${q.e ? `поведёт ${q.e.n}` : 'некому вести'}${q.to ? ` к жителям ${q.to.nm[1]}` : ' за дальний лес'}; удача ${pct(q.p)}: чудовище уйдёт, но сможет вернуться; иначе провожатый ранен, будет бой</small>`;
-    return `Встретить боем<small>удача ${pct(q.p)}; возможны раненые и погибшие; с луком или клинком ${q.arm} из ${q.all}, без оружия урон −72%</small>`;
+    return `Встретить боем<small>удача ${pct(q.p)}; возможны раненые и погибшие; с луком или клинком ${q.arm} из ${q.all}, без оружия урон −50%</small>`;
   };
   const setWay = (m, k) => {
     if (m.paid) { pay(m.paid, -1); m.paid = null; } m.way = k; const c = k === 'war' ? null : ways(m)[k].c; if (c) { pay(c, 1); m.paid = c; }
@@ -219,7 +219,7 @@
     let b = null, bd = 1e9; for (const z of G.blds) if (z.st === 'done' && z.k !== 'hedge' && z.k !== 'world' && !z.lv) { const c = ctr(z), d = Math.hypot(c.x - f.x, c.y - f.y) - (z.k === 'heart' && f.bk !== 'giant' ? 9 : 0); if (d < bd) { bd = d; b = z; } }
     if (b) { const c = ctr(b), s = b.k === 'heart' ? 2 : maskOf(b).length; if (Math.hypot(c.x - f.x, c.y - f.y) < s / 2 + 1.1 || go(f, c.x, c.y, dt, s / 2 + 1)) { f.mv = 0; if (f.cd <= 0) { f.cd = K.cd; f.sw = .3; b.hp -= K.d * (f.bk === 'giant' ? 2 : .7); FX.push({ k: 'hit', x: c.x, y: c.y }); if (b.hp <= 0) raze(b); f.flee = 0; } } }
   };
-  Object.defineProperty(FOE, 'epic', { enumerable: false, value: { get n() { const f = G && G.foes.find(q => q.k === 'epic'); return f ? f.nm : 'Чудовище'; }, get hp() { const f = G && G.foes.find(q => q.k === 'epic'); return f ? f.mh : 1000; }, dmg: 24, spd: 1.5, c: 999, br: 1, h: 106, d: 'Чудовище из истории мира.\nБез лука и клинка урон по нему: −72%.\nПока поют или ведут приманкой, оно не бьёт.', spr: fr => beastSpr((G.foes.find(q => q.k === 'epic') || {}).bk || 'giant', fr) } });
+  Object.defineProperty(FOE, 'epic', { enumerable: false, value: { get n() { const f = G && G.foes.find(q => q.k === 'epic'); return f ? f.nm : 'Чудовище'; }, get hp() { const f = G && G.foes.find(q => q.k === 'epic'); return f ? f.mh : 1000; }, dmg: 24, spd: 1.5, c: 999, br: 1, h: 106, d: 'Чудовище из истории мира.\nБез лука и клинка урон по нему: −50%.\nПока поют или ведут приманкой, оно не бьёт.', spr: fr => beastSpr((G.foes.find(q => q.k === 'epic') || {}).bk || 'giant', fr) } });
 
   /* ---------- Старые корни: память прошлой партии ---------- */
   const rooty = () => { const m = E(); if (m.root || !G.past || G.t < DAY * (12 + (G.seed >>> 0) % 30) || G.t > DAY * 72 || !askFree() || G.foes.length) return; m.root = 1; G.ask = 'eproot'; FX.push({ k: 'ask' }); };

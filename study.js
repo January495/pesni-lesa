@@ -51,7 +51,7 @@
   const rest = (b, l) => { const q = X[b + l]; return !q || q.c < 250 ? 0 : (q.c <= 400 ? 4 : q.c <= 700 ? 6 : 8) * (lived(b, l) ? .75 : 1); };
   const aged = (b, l) => (G.res.m && G.res.m[b + l] || 0) / DAY;
   const closed = (b, l) => { const q = X[b + l]; if (!q || lvOf(b) >= l) return ''; if (q.alt && lvOf(split(q.alt)[0]) >= split(q.alt)[1]) return `Закрыто навсегда: роща выбрала «${title(...split(q.alt))}»`; return q.lock && !q.lock[1]() ? `${q.lock[0]}: пока нет` : ''; };
-  const RATE = .3, BOOST = 2, R = () => G.res, key = (b, l) => b + l;
+  const RATE = .4, BOOST = 2, R = () => G.res, key = (b, l) => b + l;
   const costAt = (b, l) => X[b + l] ? Math.round(X[b + l].c * (lived(b, l) ? .75 : 1)) : PAT[b] ? PAT[b].l[l - 1][1] : COST[l - 1] * (b === 'blood' && G.why === 'blood' && G.st.disc !== 1 && l === G.lv.blood + 1 ? .5 : 1);
   const got = (b, l) => R().p[key(b, l)] || 0;
   const clean = () => { const r = R(); r.q = r.q.filter(([b, l]) => lv(b) < l); return r.q; };
@@ -111,7 +111,7 @@
       if (need <= 0 && aged(b, l) < rest(b, l)) { const z = R().q[1], y = z && costAt(...z) - got(...z); if (z && y > 0) R().p[key(...z)] = got(...z) + v; else G.know += v; return; }
       const x = need > 0 ? Math.min(G.know, v * BOOST) : 0; G.know -= x; R().p[k] = got(b, l) + v + x;
       if (R().p[k] < costAt(b, l) || aged(b, l) < rest(b, l)) return; delete R().p[k]; if (R().m) delete R().m[k]; R().q = R().q.filter(z => z !== q); if (PAT[b]) { R().lv[b] = l; G.st.learn = (G.st.learn || 0) + 1; say(`Узор разгадан: ${title(b, l)}. ${what(b, l).split('\n').join(' ')}`, 'good'); } else levelUp(b); FX.push({ k: 'chord' });
-      const n = nowAt(at), c = ctr(at || done('lib')[0] || G.blds[0]); if (n) say(`Дальше изучают: ${title(...n)}.`, ''); else if (now()) say(`Дальше «${title(...now())}», для него нужно Древо знаний. Или выберите узел до ${SIMPLE} знаний.`, 'warn', c.x, c.y); else say('Очередь исследований пуста. Откройте меню «Древо» и выберите новое.', 'warn', c.x, c.y);
+      const n = nowAt(at), c = ctr(at || done('lib')[0] || G.blds[0]); if (n) say(`Дальше изучают: ${title(...n)}.`, ''); else if (now() && done('lib').length) say(`Дальше в очереди: ${title(...now())}. Изучат у Древа знаний.`, ''); else if (now()) say(`Дальше «${title(...now())}», для него нужно Древо знаний. Или выберите узел до ${SIMPLE} знаний.`, 'warn', c.x, c.y); else say('Очередь исследований пуста. Откройте меню «Древо» и выберите новое.', 'warn', c.x, c.y);
     },
     test: { X, OLD, rest, aged, barred, lived, title, add, drop, now, assign, costAt, NODE, PAT, full: () => { for (const b in PAT) G.res.lv[b] = PAT[b].l.length; } }
   };
@@ -148,7 +148,7 @@
   /* сколько ещё учить: запас знаний покрывает до двух третей остатка */
   const left = (b, l, v) => { const n = costAt(b, l) - got(b, l), s = Math.min(G.know, n * BOOST / (BOOST + 1)); return Math.max(n > 0 ? (n - s) / v : 0, rest(b, l) - aged(b, l)); };
   const opens = (b, l) => {
-    const o = []; for (const k in BUILD) { const q = BUILD[k].need; if (q && q[0] === b && q[1] === l) o.push(`здание «${BUILD[k].n}», хор от ${BUILD[k].choir}`); }
+    const o = []; for (const k in BUILD) { const q = BUILD[k].need; if (q && !BUILD[k].old && q[0] === b && q[1] === l) o.push(`здание «${BUILD[k].n}», хор от ${BUILD[k].choir}`); }
     for (const k in RITUAL) { const q = RITUAL[k], r = q.b === b ? [0, 1, 2].filter(r => rankAt(q, r) === l) : []; if (r.length) o.push(q.one ? q.n : `${q.n}: ${r.map(i => RANKS[i].toLowerCase()).join(', ')}`); }
     if (l === 1 && SPELL[b]) o.push(`чары «${SPELL[b].n}»`); if (l === 1) for (const k in SPELL) if (SPELL[k].b === b && (SPELL[k].lvl || 1) === l) o.push(`чары «${SPELL[k].n}»`); return o;
   };
@@ -210,7 +210,7 @@
   const lab = b => {
     const w = whoOf(b), all = G.elves.slice().sort((x, y) => y.sk.study - x.sk.study);
     let h = (b.k === 'desk' ? `<p>Узлы: до ${SIMPLE} знаний.\nСкорость учёбы: −30%.\nОстальное изучают в Древе знаний.</p>` : `<p>Назначенные эльфы изучают здесь то, что выбрано в древе исследований.</p>`) + (cur() || card('Исследование не выбрано', '<small>Откройте древо и выберите, что изучать.</small>')) + `<div class="row">${B('go', 'tree', 'Открыть древо исследований', 'go')}</div>`;
-    h += card(`Изучают эльфы: ${w.length} из ${seats(b)}`, `${w.map(e => elfRow(b, e)).join('')}${!w.length || U.who && b.k !== 'desk' ? all.filter(e => !w.includes(e)).slice(0, U.who ? 99 : 3).map(e => elfRow(b, e)).join('') : ''}${b.k === 'desk' && w.length ? '' : `<div class="row">${B('list', 1, U.who ? 'Свернуть' : w.length ? 'Назначить ещё' : 'Показать всех')}</div>`}<small>${b.k === 'desk' && w.length ? 'Место одно: чтобы сменить эльфа, снимите этого. ' : ''}${w.length ? 'Назначенный изучает постоянно. Отвлекут его еда, сон, бой, гибнущий урожай и хор, где не хватает голоса.' : 'Коснитесь имени, чтобы назначить. Чем выше учёба, тем быстрее.'}</small>`);
+    h += card(`Назначены: ${w.length} из ${seats(b)}`, `${w.map(e => elfRow(b, e)).join('')}${!w.length || U.who && b.k !== 'desk' ? all.filter(e => !w.includes(e)).slice(0, U.who ? 99 : 3).map(e => elfRow(b, e)).join('') : ''}${b.k === 'desk' && w.length ? '' : `<div class="row">${B('list', 1, U.who ? 'Свернуть' : w.length ? 'Назначить ещё' : 'Показать всех')}</div>`}<small>${b.k === 'desk' && w.length ? 'Место одно: чтобы сменить эльфа, снимите этого. ' : ''}${w.length ? 'Назначенный изучает постоянно. Отвлекут его еда, сон, бой, гибнущий урожай и хор, где не хватает голоса.' : 'Коснитесь имени, чтобы назначить. Чем выше учёба, тем быстрее.'}</small>`);
     if (G.know >= 1) h += `<p>Запас знаний: ${G.know | 0}. Пока он есть, исследование идёт втрое быстрее.</p>`;
     return h;
   };
@@ -220,15 +220,15 @@
   /* ритуалы, для которых всё есть: знания, здания, голоса и жертвы. Мана не в счёт, она копится сама */
   const open1 = () => Object.keys(RITUAL).flatMap(k => [0, 1, 2].filter(r => fitR(k, r) && (G.foes.length || !WARR.includes(k))).map(r => [k, r]));
   const fitR = (k, r) => !rankOk(k, r) && G.elves.length >= RITUAL[k].choir[r] && !(RITUAL[k].vic && G.capt.length < RITUAL[k].vic[r]);
-  const food = b => { const p = Object.keys(G.pan).filter(k => G.pan[k] >= 1).sort((x, y) => G.pan[y] - G.pan[x]); return card(`Еда: ${G.food | 0} из ${foodCap()}`, `<small>Хватит на ${foodMonths().toFixed(1).replace('.', ',')} мес. ${p.length ? p.map(k => `${FOODN[k] || k} ${Math.round(G.pan[k])}`).join(', ') + '.' : 'Пусто.'}</small><small>${b.k === 'cellar' ? 'Прохладный погреб под корнями.\nЗапас еды: +100.\nПорча еды: −30%.' : `Дупло, где еда лежит в прохладе.\nЗапас еды: +${200 * (b.tier || 1)}.\nСверх запаса еда портится быстрее.`}</small><div class="row">${B('go', 'plant:store', 'Порции и запас')}</div>`); };
+  const food = b => { const p = Object.keys(G.pan).filter(k => G.pan[k] >= 1).sort((x, y) => G.pan[y] - G.pan[x]); return card(`Еда: ${G.food | 0} из ${foodCap()}`, `<small>Хватит на ${foodMonths().toFixed(1).replace('.', ',')} мес. ${p.length ? p.map(k => `${FOODN[k] || k} ${Math.round(G.pan[k])}`).join(', ') + '.' : 'Пусто.'}</small><small>${b.k === 'cellar' ? '' : `Дупло, где еда лежит в прохладе.\nЗапас еды: +${200 * (b.tier || 1)}.\nСверх запаса еда портится быстрее.`}</small><div class="row">${B('go', 'plant:store', 'Порции и запас')}</div>`); };
   const HOME = b => MODS.bed.card(b) + `<small>${bedsOf(b) > G.elves.filter(e => e.home === b.id).length ? 'На свободные места могут прийти новые эльфы.' : 'Чтобы пришли новые эльфы, нужен ещё дом или ярус.'}</small>`;
   const CARD = {
     lib: lab, desk: lab, forge: b => MODS.craft.ui.forge(b), cellar: food, store: food, bud: HOME, leaf: HOME, clan: HOME,
     heart: () => rites(), ring: () => `<p>Мана ${G.mana | 0} из ${manaCap() | 0}.</p>` + rites(),
     hall: () => rites() + `<div class="row"><button data-m="calling" data-a="" data-pg="1">Глава, наряды и призвания</button></div>`,
-    tower: b => `<p>Само стреляет по врагам.\nДальность: ${6 + 2 * (b.tier || 1)} клеток.\nУрон: ${Math.round((5 + 4 * (b.tier || 1)) * (G.lv.thorn > 1 ? 1.15 : 1))}.\nВыстрел: раз в ${G.lv.thorn > 3 ? '0,8' : '1,6'} секунды.</p>`,
+    tower: b => `<p>Дальность: ${6 + 2 * (b.tier || 1)} клеток.\nУрон: ${Math.round((5 + 4 * (b.tier || 1)) * (G.lv.thorn > 1 ? 1.15 : 1))}.\nВыстрел: раз в ${G.lv.thorn > 3 ? '0,8' : '1,6'} секунды.</p>`,
     pen: () => { const t = G.animals.filter(a => a.tame), a = anim(); return card(`Звери-друзья: ${t.length} из ${tameCap()}`, `${t.slice(0, 12).map(a => `<button class="rel" data-m="study" data-a="see" data-v="${a.id}"><span>${a.nm || aName(a)}</span><b>показать</b></button>`).join('')}${a ? `<h3 class="rh">Можно приручить</h3>${a}` : '<small>Рядом нет зверей, которых можно приручить.</small>'}`); },
-    bath: () => { const l = G.elves.filter(e => e.hp < 95 || e.wnd); return card(l.length ? `Лечатся: ${l.length}` : 'Все здоровы', `${l.length ? `<div class="row wrap">${l.map(e => `<button data-e="${e.id}">${e.n}<small>${e.wnd ? 'рана' : 'здоровье ' + (e.hp | 0)}</small></button>`).join('')}</div>` : ''}<small>Вода с росой лечит раны.\nЛечение здесь: в 2 раза быстрее.\nЭльфы со здоровьем ниже 55 приходят сами.</small>`); }
+    bath: () => { const l = G.elves.filter(e => e.hp < 95 || e.wnd); return card(l.length ? `Лечатся: ${l.length}` : 'Все здоровы', `${l.length ? `<div class="row wrap">${l.map(e => `<button data-e="${e.id}">${e.n}<small>${e.wnd ? 'рана' : 'здоровье ' + (e.hp | 0)}</small></button>`).join('')}</div>` : ''}<small>Эльфы со здоровьем ниже 55 приходят сами.</small>`); }
   };
   const FOODN = { berry: 'ягоды', grain: 'колос', shroom: 'грибы', moon: 'корень', wild: 'дикое', fruit: 'яблоки', flesh: 'плоть', milk: 'молоко', ...FOOD2 };
   const goLib = () => { const b = labs()[0], w = labs().flatMap(whoOf); if (!b) return `<div class="card flat"><h3>Изучать пока негде</h3><small>Вырастите Стол знаний, хватит одного эльфа и одного дерева. За ним изучают узлы до ${SIMPLE} знаний.\nДля остальных нужно Древо знаний, хор из четырёх эльфов.</small><div class="row">${G.blds.some(q => q.k === 'desk') ? '' : B('desk', 1, 'Вырастить Стол знаний', 'go')}${B('go', 'build:lore', 'Все здания')}</div></div>`;

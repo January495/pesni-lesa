@@ -31,7 +31,7 @@
 
   /* комнаты: сразу ясно, зачем каждая и что в неё поставить */
   const ROOM = {
-    home: ['bed', 'Дом', 'Здесь спят. Внутри нужны ложа.\nКрасивый дом поднимает настроение.'], hall: ['seat', 'Зал собраний', 'Здесь собирается вся роща.\nНастроение всех: до +4.'], store: ['shelf', 'Склад', 'Еда и вещи лежат на полках.\nПолка для еды: запас +60.'],
+    home: ['bed', 'Дом', 'Здесь спят. Внутри нужны ложа.\nКрасивый дом поднимает настроение.'], hall: ['seat', 'Зал собраний', 'Здесь собирается вся роща.\nНастроение всех: до +10.'], store: ['shelf', 'Склад', 'Еда и вещи лежат на полках.\nПолка для еды: запас +60.'],
     temple: ['altar', 'Храм', 'Здесь поют Лесу, Луне и павшим.\nВнутри нужен алтарь.'], books: ['book', 'Библиотека', 'Эльфы пишут и читают книги.\nИсследования идут быстрее.'], none: ['stool', 'Пустая комната', 'Назначение решите потом. Подойдёт любая мебель.']
   };
   const WORK = {
@@ -46,7 +46,7 @@
     return `<div class="card mk"><img src="${icon(q[0])}" alt=""><h3>${q[1]}${on ? ', есть' : ''}</h3><small>${q[2]}\nПол от ${cells(R[1])}.</small><div class="row">${on ? go('make:' + q[3], 'Заказать вещи', 'go') : ''}<button ${on ? '' : 'class="go" '}${lock() ? 'disabled ' : ''}data-m="room" data-a="draw" data-v="${k}">Новая комната</button>${rooms().length ? `<button data-m="make" data-a="item" data-v="${q[0]}">В готовую комнату</button>` : ''}</div></div>`;
   };
   /* дверь в любую стену любой комнаты */
-  const door = () => { const l = rooms().filter(b => !b.lv), bad = l.filter(b => b.nd).length; return `<button class="card" ${l.length ? '' : 'disabled'} data-m="menu" data-a="door"><img src="${MODS.defense.ui.thumb('gate')}" alt=""><h3>Дверь комнаты</h3><small>Коснитесь любой стены комнаты, и в ней появится проход.\nКоснитесь двери, чтобы убрать её.</small><span class="${l.length && !bad ? 'm' : 'lock'}">${!l.length ? 'Сначала нарисуйте комнату' : bad ? `Комнат без двери: ${bad}` : 'Бесплатно, открывается сразу'}</span></button>`; };
+  const door = () => { const l = rooms().filter(b => !b.lv), bad = l.filter(b => b.nd).length; return `<button class="card" ${l.length ? '' : 'disabled'} data-m="menu" data-a="door"><img src="${MODS.defense.ui.thumb('gate')}" alt=""><h3>Дверь комнаты</h3><small>Коснитесь любой стены комнаты, и в ней появится проход.\nКоснитесь двери, чтобы убрать её.</small><span class="${l.length && !bad ? 'm' : 'lock'}">${!l.length ? 'Сначала нарисуйте комнату' : bad ? `Комнат без выхода: ${bad}` : 'Бесплатно, открывается сразу'}</span></button>`; };
 
   const B = {
     home: C => `<p data-intro="build">Выберите комнату и нарисуйте её стены на карте. Крыша появится сама. Дверь и мебель ставят потом, в соседних разделах.</p>${rooms().length ? '' : head('Первый дом') + bld(C, 'bud') + head('Комнаты')}${room('home')}${room('store')}${room('hall')}${room('temple')}${room('books')}${room('none')}${MODS.room.ui.levels()}${head('Из одного дерева')}${rooms().length ? bld(C, 'bud', 'cellar', 'pen') : bld(C, 'cellar', 'pen')}`,
@@ -71,7 +71,7 @@
   };
 
   MODS.menu = {
-    SECT, PAGE, STN: Object.values(WORK).map(q => q[0]),
+    SECT, PAGE, what: k => (ROOM[k] || WORK[k] || [])[2] || '', STN: Object.values(WORK).map(q => q[0]),
     /* 'build:wall' -> панель 'build' с открытым разделом; 'mod' со страницей модуля -> её место в меню */
     route(p, mod) { if (p === 'mod' && PAGE[mod]) p = PAGE[mod]; if (p === 'rit') p = 'magic:rit'; const [a, t] = p.split(':'); if (t && SECT[a] && seen(a).some(q => q[0] === t)) cur[a] = t; return a; },
     list: seen,
