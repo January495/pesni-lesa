@@ -7,22 +7,23 @@
   const hash = (a, b) => { let h = (G.seed | 0) * 69069 ^ a * 374761393 ^ b * 668265263; h = Math.imul(h ^ h >>> 13, 1274126177); return (h ^ h >>> 16) >>> 0; };
   const S = () => G.ye || (G.ye = { m: year() + 2 + hash(year(), 1) % 3, v: null, br: {}, y1: 0, nk: -1, ic: {}, fr: 0, fy: 0, nw: -1 });
   const VOW = {
-    garden: { d: 'Урожай: +20%.\nНельзя начинать новые здания и комнаты.', s: 'урожай +20%; новых зданий не начинать' },
+    garden: { d: 'Урожай: +20%, на 2-й и 3-й год подряд +30%.\nНельзя начинать новые здания и комнаты.', s: 'урожай +20%; новых зданий не начинать' },
     quiet: { d: 'Злость людей и гоблинов: −10 сразу.\nНельзя петь вечера и праздновать.', s: 'злость врагов −10; без праздников и вечеров песни' },
     open: { d: 'Слава: +5.\nСтранники приходят вдвое чаще.\nНельзя отказывать гостю.', s: 'слава +5, странники вдвое чаще; гостям не отказывать' },
     hands: { d: 'Скверна: −15 сразу.\nНастроение всех: +3.\nНельзя брать пленных, убивать зверей и петь на крови.', s: 'скверна −15, настроение +3; без крови, плена и охоты' },
     mind: { d: 'Исследования: +50%.\nНельзя пить вино и давать новые призвания.', s: 'исследования +50%; без вина и новых призваний' }
   };
   const BAN = { build: 'garden', eve: 'quiet', refuse: 'open', hands: 'hands', wine: 'mind', call: 'mind' };
+  const run = () => { const v = G.ye && G.ye.v; return v && v.y === year() && v.n > 1 ? 1.5 : 1; }; /* обет держат второй или третий год подряд */
   const on = k => { const v = G.ye && G.ye.v; return !!v && v.y === year() && v.k === k; };
   /* три обета из пяти: каждый год свои, нарушенный не предлагают пять лет */
   const offer = () => Object.keys(VOW).filter(k => !(S().br[k] > year() - 5) && !(k === 'garden' && /^Спойте|^Вырастите|эльфов$/.test((QUESTS[G.quest] || {}).t))).sort((a, b) => hash(year(), a.length * 7 + a.charCodeAt(0)) - hash(year(), b.length * 7 + b.charCodeAt(0))).slice(0, 3);
-  function take(k) {
-    S().v = { k, y: year() }; if (k === 'quiet') for (const f of ['lumber', 'goblin']) G.hate[f] = Math.max(0, G.hate[f] - 10); if (k === 'open') G.fame = Math.min(100, G.fame + 5);
-    if (k === 'hands') { G.taint = Math.max(0, G.taint - 15); for (const a of G.animals) if (a.want === 2) a.want = 0; } say(`${LV[k]}. До конца года: ${VOW[k].s}.`, 'good');
+  function take(k, n = 1) {
+    S().v = { k, y: year(), n }; S().kp = null; const p = n > 1 ? 1.5 : 1; if (k === 'quiet') for (const f of ['lumber', 'goblin']) G.hate[f] = Math.max(0, G.hate[f] - 10 * p); if (k === 'open') G.fame = Math.min(100, Math.round(G.fame + 5 * p));
+    if (k === 'hands') { G.taint = Math.max(0, G.taint - 15 * p); for (const a of G.animals) if (a.want === 2) a.want = 0; } say(n > 1 ? `${LV[k]}, ${n}-й год подряд. Польза обета в полтора раза больше.` : `${LV[k]}. До конца года: ${VOW[k].s}.`, 'good');
   }
   function breakV() { const v = S().v; if (!v || v.y !== year()) return; S().br[v.k] = year(); S().v = null; think('Мы нарушили обет', -8, 3); say(`${LV[v.k]} нарушен. Настроение всех: −8 на 3 месяца.`, 'bad'); }
-  ASK.oath = { x: 1, t: 'Обет года', d: () => `Начался год ${year()}. Роща может дать обет до его конца. Нарушить его можно, но тогда настроение всех: −8 на 3 месяца.`, get o() { return [['Жить без обета', () => { }], ...offer().map(k => [`${LV[k]}<small>${VOW[k].s}</small>`, () => take(k)])]; } };
+  ASK.oath = { x: 1, t: 'Обет года', d: () => `Начался год ${year()}. Роща может дать обет до его конца. Нарушить его можно, но тогда настроение всех: −8 на 3 месяца.`, get o() { const k0 = S().kp, kp = k0 && k0.k === 'garden' && /^Спойте|^Вырастите|эльфов$/.test((QUESTS[G.quest] || {}).t) ? null : k0; return [['Жить без обета', () => { S().kp = null; }], ...(kp && kp.n < 3 ? [[`Продлить ${LV[kp.k][0].toLowerCase() + LV[kp.k].slice(1)}<small>${kp.n + 1}-й год подряд: слава, злость и прибавки в полтора раза больше</small>`, () => take(kp.k, kp.n + 1)]] : []), ...offer().filter(k => !(kp && kp.n < 3 && kp.k === k)).slice(0, kp && kp.n < 3 ? 2 : 3).map(k => [`${LV[k]}<small>${VOW[k].s}</small>`, () => take(k)])]; } };
 
   /* ---------- Тучный год ---------- */
   const mast = () => { const y = year(), m = S().m; return y === m ? 2.2 : S().l === y ? .4 : 1; };
@@ -62,12 +63,12 @@
     VOW, t: { S, offer, take, breakV, mast, net, on },
     /* запрет обета: пустая строка, если можно */
     no: a => on(BAN[a]) ? `${LV[BAN[a]]}: до конца года нельзя` : '',
-    crop: () => (on('garden') ? 1.2 : 1) * MODS.tbeast.debt(), mast, rot: () => S().l === year() ? 1.5 : 1,
-    spd: (e, w) => w === 'study' && on('mind') ? 1.5 : 1,
-    mood(e, a) { if (on('hands')) a('Обет чистых рук', 3); },
+    crop: () => (on('garden') ? 1 + .2 * run() : 1) * MODS.tbeast.debt(), mast, rot: () => S().l === year() ? 1.5 : 1,
+    spd: (e, w) => w === 'study' && on('mind') ? 1 + .5 * run() : 1,
+    mood(e, a) { if (on('hands')) a('Обет чистых рук', Math.round(3 * run())); },
     month(m) {
       const s = S(), y = year(); if (m === 1 && s.l === y - 1) G.st.lean = (G.st.lean || 0) + 1; if (m === 1 && s.m < y) { s.l = s.m === y - 1 ? y : 0; s.m = y + 1 + hash(y, 1) % 4; if (s.l) say('Лес отдыхает после тучного года. Яблок и дикой еды: −60%.\nМыши в закромах, порча еды: +50%.', 'warn'); }
-      if (m === 1 && s.v && s.v.y < y) { say(`${LV[s.v.k]} сдержан. Слава +2.`, 'good'); G.fame = Math.min(100, G.fame + 2); s.v = null; }
+      if (m === 1) s.kp = null; if (m === 1 && s.v && s.v.y < y) { say(`${LV[s.v.k]} сдержан. Слава +2.`, 'good'); s.kp = s.v.y === y - 1 ? { k: s.v.k, n: s.v.n || 1 } : null; G.fame = Math.min(100, G.fame + 2); s.v = null; }
       if (m === 5 && s.m === y) say('Ветви гнутся: год будет тучный. Яблок и дикой еды: +120%. Готовьте полки, следующий год будет тощим.', 'good');
       if (m === 1) { s.ic = {}; s.fr = 0; } if (m > 1 && m < 10) thieves();
       if (m === 11 && !EV() && G.gr.some(g => g === 2)) (year() < 3 ? say : jot)(`Лёд встал. До весны по мелкой воде идут как посуху, и свои, и чужие.${G.elves.some(e => knows(e, 'ice') > 0) ? ' Чары «Вскрыть лёд» вернут воду на 12 клетках.' : ''}`);

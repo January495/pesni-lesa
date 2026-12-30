@@ -98,7 +98,7 @@
   const alive = b => typeof b === 'number' ? !!get(b) : b[0] === 'b' ? !!seg(+b.slice(1)) : G.blds.some(q => q.id === +b.slice(1));
   const targetAt = (a, i) => { const d = get(a); if (!d) return null; const w = G.wall[i]; if (d.k === 'wheel') { const b = G.blds.find(q => q.k === 'room' && !q.lv && (q.fl.includes(i) || q.ps.includes(i))); return b ? 'r' + b.id : null; } if (w && w.br) return 'b' + w.s; const q = at(i); return q && AIM[q.k] ? q.id : null; };
   const linkNo = (a, b) => { const d = get(a); if (!d || b == null) return d && d.k === 'wheel' ? 'Коснитесь мастерской' : 'Коснитесь моста, двери, затвора, петли или шипов'; if (d.k === 'wheel') { const r = byId(G.blds, +String(b).slice(1)); if (!r || !r.as || !shopOf(r)) return 'Это не мастерская'; } return ''; };
-  const shopOf = b => Object.values(MODS.shop.DO).some(q => b.as && b.as[q.at]);
+  const shopOf = b => !!(b.as && b.as.winery) || Object.values(MODS.shop.DO).some(q => b.as && b.as[q.at]);
   const link = (a, b) => { const o = M().l.find(l => l.a === a && l.b === b); if (o) { unlink(o); return ''; } const e = linkNo(a, b); if (e) return e; if (get(a).k === 'wheel' && linksOf(a).length >= 2) return 'Колесо тянет только две мастерские'; M().l.push({ id: G.nid++, a, b, p: 0 }); return ''; };
 
   /* ---------- Сигналы ---------- */

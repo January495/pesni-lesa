@@ -4,7 +4,7 @@
 {
   const X = i => i % N, Y = i => i / N | 0, S = () => G.sh, IT = MODS.room.IT, A = MODS.room.api, n1 = v => String(Math.round(v * 10) / 10).replace('.', ','), pl = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
   const COLOR = ['#d9546b', '#e8a13c', '#5b9bd0', '#7d5bc0', '#4fa37a', '#e88fb0'], SHIRT = 4, NET = 6;
-  const DED = { wood: { n: 'Лесу', d: 'Мана: +2 в месяц.' }, dead: { n: 'Павшим', d: 'Горе проходит: на четверть быстрее.\nСкульптура павшего здесь ценится на ступень выше.' }, moon: { n: 'Луне', d: 'Раны заживают: на 15% быстрее.' }, blood: { n: 'Крови', d: 'Скверна от кровавых ритуалов: −20%.\nЧистые душой сюда не ходят.', need: () => G.lv.blood > 0 } };
+  const DED = { wood: { n: 'Лесу', d: 'Мана: +2 в месяц.\nУрожай с грядок в 6 клетках: +10%.' }, dead: { n: 'Павшим', d: 'Горе проходит: на четверть быстрее.\nСкульптура павшего здесь ценится на ступень выше.' }, moon: { n: 'Луне', d: 'Раны заживают: на 15% быстрее.' }, blood: { n: 'Крови', d: 'Скверна от кровавых ритуалов: −20%.\nЧистые душой сюда не ходят.', need: () => G.lv.blood > 0 } };
   const pay = (k, n) => t => (S()[k] || 0) >= n && (t || (S()[k] -= n, true));
   Object.assign(IT, {
     hearth: { n: 'Очаг', w: 1, l: 10, g: 'work', as: 'kitchen', min: 9, flat: 1, lit: 1, d: 'Делает комнату общим очагом.\nПола нужно: от 9 клеток.\nЗдесь варят обеды.\nСытость: от +33% до +90%, зависит от повара.\nНастроение: +2 или +3.' },
@@ -108,6 +108,8 @@
     }
   }), 8, 24);
   MODS.shop = {
+    /* храм Лесу помогает грядкам рядом */
+    wood: i => rooms('temple').some(b => ded(b) === 'wood' && Math.hypot(b.cx - (i % N + .5), flatY(b.cy) - ((i / N | 0) + .5)) <= 6) ? 1.1 : 1,
     DO, DED, COLOR, ded, temple, deal, less, enough, cant, goods, sell, spareN, roomN, forSale, t: { hand,  sculpt, settle1, spotOf },
     init(g) { g.sh ??= {}; const s = g.sh; if (s.mq === undefined) s.meal = 0; for (const k of ['meal', 'mk', 'mq', 'cr', 'fib', 'amber', 'logs']) s[k] ??= 0; for (const k of ['am', 'wear', 'jew', 'stat']) s[k] ??= []; s.off ??= {}; s.ord ??= {}; if (!s.nt && g === G) { s.nt = []; for (let i = 0; i < NET; i++) nettle(1); } s.nt ??= []; },
     dead(e) { for (const q of S().jew.slice()) if (q.e === e.id) { if (q.rn) { q.e = 0; continue; } S().jew = S().jew.filter(z => z !== q); if (q.k === 'ring') S().amber++; else S().amber += 3; } },
@@ -159,7 +161,7 @@
     return `<div class="card flat"><h3>Повар${on.length ? '' : ' не назначен'}</h3><small>${on.length ? 'Повар сначала готовит, потом делает обычную работу.' : 'Без повара готовят, только когда нет других дел.'}\nУмение медленно растёт от готовки.</small>${on.map(row).join('')}${(allC || !on.length ? of.slice(0, allC ? 99 : 3) : []).map(row).join('')}${of.length > (on.length ? 0 : 3) || allC ? `<div class="row">${B('cooks', '', allC ? 'Свернуть' : on.length ? 'Назначить другого' : 'Показать всех')}</div>` : ''}</div>`;
   };
   MODS.room.more1 = b => {
-    let h = ''; const s = S(); for (const k in DO) { const d = DO[k]; if (!b.as || !b.as[d.at] || d.hide && d.hide() || d.hid && d.hid()) continue; const no = d.no() || (enough(k) && enough(k) + (d.ask ? '. Меню «Ремесло»' : '. Впрок закажите в меню «Ремесло»')), e = G.elves.find(q => q.job && q.job.k === 'shop' && q.job.id === b.id && q.job.d === k); h += `<div class="card flat"><h3>${d.n}</h3><small>${d.d()}\n${s.off[k] ? e ? 'Доделают начатое. Новых не будет: вы запретили.' : 'Не делают: вы запретили.' : e ? `Делает: ${e.n}, ${Math.min(99, (e.job.p || 0) / d.t * 100) | 0}%.` : no ? no + '.' : 'Можно делать, ждёт свободных рук.'}</small>${d.ask ? '' : `<div class="row">${B('off', k, s.off[k] ? 'Разрешить' : 'Не делать')}</div>`}</div>`; }
+    let h = ''; const s = S(); for (const k in DO) { const d = DO[k]; if (!b.as || !b.as[d.at] || d.hide && d.hide() || d.hid && d.hid()) continue; const no = d.no() || (enough(k) && enough(k) + (d.ask ? '. Меню «Ремесло»' : '. Впрок закажите в меню «Ремесло»')), e = G.elves.find(q => q.job && q.job.k === 'shop' && q.job.id === b.id && q.job.d === k); h += `<div class="card flat"><h3>${d.n}</h3><small>${d.d()}\n${s.off[k] ? e ? 'Доделают начатое. Новых не будет: вы запретили.' : 'Не делают: вы запретили.' : e ? `Делает: ${e.n}, ${Math.min(99, (e.job.p || 0) / d.t * 100) | 0}%.` : no ? no + '.' : d.w !== 'cook' && foodMonths() <= 1.5 ? 'Ждёт: еды меньше чем на 1,5 месяца. По заказу сделают и сейчас.' : d.w && !G.elves.some(q => q.pr[d.w] > 0) ? `Некому: у всех «${WORK[d.w]}» на нуле.` : 'Можно делать, ждёт свободных рук.'}</small>${d.ask ? '' : `<div class="row">${B('off', k, s.off[k] ? 'Разрешить' : 'Не делать')}</div>`}</div>`; }
     if (b.as && b.as.kitchen) h = cooks() + h; if (b.as && b.as.loom) h += MODS.cloth.ui.hue();
     if (b.as && (b.as.loom || b.as.amber || b.as.carve)) h += `<p>${b.as.loom ? `Волокно: ${s.fib}. Шерсть: ${G.wool | 0}.` : b.as.amber ? `Янтарь: ${s.amber}. Его дают вековые деревья в 6-м месяце и деревья рядом с погибшими в набеге.` : `Глыбы: ${G.stone_n | 0}. Упавшие ветви: ${s.logs}.`}</p>`;
     if (b.as && b.as.stall) h += `<p>${b.ps.length < 3 ? 'Гостям не пройти: нужно не меньше трёх дверей.' : 'Гости встают здесь.\nСтоят: в 1,5 раза дольше.\nЦены: на 10% лучше.'}</p>`;

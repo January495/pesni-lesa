@@ -132,7 +132,7 @@
     /* для sim.js: своя комната эльфа, и пускают ли его в чужую */
     mine: e => { const b = room1(e); return b ? b.id : 0; }, shut: (b, e) => !!b.own && !b.own.includes(e.id), slots: (b, n) => b.own ? Math.min(n, b.own.filter(i => byId(G.elves, i)).length) : n,
     lyre: () => !!plays('lyre'),
-    vigil(v, at, z) { const k = v.n, w = VG[k], c = v.b && byId(G.blds, v.b); if (!w || !c) return MODS.homes.vigilOff(); H().vp = null; H().vy = G.t; if (k === 'dead') for (const e of G.elves) e.tt = e.tt.filter(t => !t.loss); else for (const e of G.elves) e.wnd = null; say(`Бдение окончено${z ? `, ${gv(z, 'вёл', 'вела')} его ${z.n}` : ''}. ${k === 'dead' ? 'Горе всех прошло.' : 'Долгие раны затянулись.'}`, 'good', c.cx, c.cy); FX.push({ k: 'bloom', x: c.cx, y: c.cy, r: 4 }); },
+    vigil(v, at, z) { const k = v.n, w = VG[k], c = v.b && byId(G.blds, v.b); if (!w || !c) return MODS.homes.vigilOff(); H().vp = null; H().vy = G.t; if (k === 'dead') for (const e of G.elves) e.tt = e.tt.filter(t => !t.loss); else for (const e of G.elves) e.wnd = null; for (const e of G.elves) feel(e, 'Пели на бдении', 4, 3); say(`Бдение окончено${z ? `, ${gv(z, 'вёл', 'вела')} его ${z.n}` : ''}. ${k === 'dead' ? 'Горе всех прошло.' : 'Долгие раны затянулись.'}`, 'good', c.cx, c.cy); FX.push({ k: 'bloom', x: c.cx, y: c.cy, r: 4 }); },
     vigilOff() { const p = H().vp; if (!p) return; H().vp = null; G.mana += p.m; G.sh.amber += p.a; say('Бдение прервано. Мана и янтарь вернулись.', 'warn'); },
     grown: t => BACK[t.s], regrown: (i, e) => takeOff(i, 1, e),
     star: p => p && !starBad(p) ? p : null,

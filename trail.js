@@ -28,6 +28,13 @@
     add, look, friend, pets, test: { NAMES, CAP },
     init(G) { for (const e of G.elves) e.tl ||= snap(e); },
     slow() { for (const e of G.elves) look(e); },
+    /* навестить раненого: друг или пара на досуге садится рядом. e.vsT: до какого времени больше не навещает */
+    visit(e) {
+      if (e.vsT > G.t || G.foes.length || G.alarm || e.ord || e.wnd || e.hp < 60) return null;
+      const q = G.elves.find(z => z !== e && !z.down && (z.wnd || z.hp < 55) && z.y < N === e.y < N && (e.mate === z.id || opin(e, z) >= 25) && !(z.job && z.job.k === 'fight')); if (!q) return null;
+      e.vsT = G.t + DAY * 1.5; const l = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => [Math.floor(q.x) + d[0], Math.floor(q.y) + d[1]]).find(p => p[1] >= 0 && pass(p[0], p[1])); return l ? { k: 'gaze', x: l[0] + .5, y: l[1] + .5, t: 6, m: 3, id: q.id } : null;
+    },
+    visited(e, q) { if (!q || q.down) return; e.fl = q.x < e.x ? 1 : 0; feel(q, `${gv(e, 'Навестил', 'Навестила')} ${e.n}`, 4, 2); feel(e, `${gv(e, 'Посидел', 'Посидела')} рядом с раненым: ${q.n}`, 2, 2); add(q, `Лечил${q.f ? 'а' : ''} раны, рядом сидел${e.f ? 'а' : ''} ${e.n}.`, 2); FX.push({ k: 'txt', x: q.x, y: q.y, t: '+4', c: '#a9e0a0' }); },
     /* песня допета: кто пел, когда и не в набег ли */
     built(b, cho) {
       b.by = cho.slice().sort((p, q) => voice(q) - voice(p)).slice(0, 5).map(e => e.n); b.bi = cho.map(e => e.id); b.yr = year(); b.bt0 = G.t; if (G.raid0 && G.foes.length) { b.wr = 1; b.hp = b.mh = Math.round(b.mh * 1.2); }
@@ -38,7 +45,7 @@
       a.fr = e.id; a.fy = year(); say(`${e.n} даёт зверю имя: ${a.nm}. ${aName(a)} признаёт ${gv(e, 'его', 'её')} другом.`, 'good', a.x, a.y); add(e, `${gv(e, 'Подружился', 'Подружилась')} со зверем: ${a.nm}, ${aName(a).toLowerCase()}.`, 3);
     },
     /* гибель ручного зверя: другу тяжело, остальным легче */
-    petDead(a, mo = 2) { const e = friend(a); if (!e) return think('Гибель ручного зверя', -6, mo, 2); for (const q of G.elves) if (q !== e) feel(q, 'Гибель ручного зверя', -3 * (hasT(q, 'beast') ? 2 : 1), 2); feel(e, `Погиб друг: ${a.nm}`, -8, 3); add(e, `${gv(e, 'Потерял', 'Потеряла')} друга: ${a.nm}, ${aName(a).toLowerCase()}.`, 4); },
+    petDead(a, mo = 2) { const e = friend(a); if (!e) return think('Гибель ручного зверя', -6, mo, 2); for (const q of G.elves) if (q !== e) feel(q, 'Гибель ручного зверя', -3 * (hasT(q, 'kind') ? 2 : 1), 2); feel(e, `Погиб друг: ${a.nm}`, -8, 3); add(e, `${gv(e, 'Потерял', 'Потеряла')} друга: ${a.nm}, ${aName(a).toLowerCase()}.`, 4); },
     dead(e) { for (const q of G.elves) if (q !== e && (q.mate === e.id || opin(q, e) >= 40)) add(q, `${gv(q, 'Потерял', 'Потеряла')} ${q.mate === e.id ? 'пару' : 'друга'}: ${e.n}.`, 5); for (const a of G.animals) if (a.fr === e.id) a.fr = 0; },
     slain(f) { if (!f.nm || !['lumber', 'goblin'].includes(f.fac)) return; const e = byId(G.elves, f.hit); if (e) add(e, `${gv(e, 'Сразил', 'Сразила')} вожака: ${f.nm}.`, 5); },
     ui: {

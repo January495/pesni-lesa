@@ -74,22 +74,33 @@
 
   /* ---------- указы: раз в год, глава предлагает по своему уклону ---------- */
   const all = (t, v, m) => { const c = chief(); for (const e of G.elves) if (e !== c) feel(e, t, v, m); };
+  /* место для рощицы: на стороне набега (G.rsd: 0 запад, 1 восток, 2 север, 3 юг), в 13–24 клетках от Сердца, хотя бы четыре из пяти клеток свободны, до построек от 3 клеток */
+  let plantLast = null;
+  const plantAt = () => {
+    const c = N / 2, a0 = [Math.PI, 0, -Math.PI / 2, Math.PI / 2][G.rsd != null ? G.rsd : 0]; for (let r = 14; r < 25; r += 2) for (let k = 0; k < 17; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .13, x = Math.round(c + Math.cos(a) * r), y = Math.round(c + Math.sin(a) * r);
+      if (GROVE.filter(([u, v]) => inb(x + u, y + v) && free(ix(x + u, y + v)) && !G.wall[ix(x + u, y + v)]).length >= 4 && !G.blds.some(b => b.x != null && Math.hypot(b.x - x, b.y - y) < 5)) return plantLast = [x, y]; }
+    return null;
+  };
   const DEC = {
     drill:  { b: 'war', t: 'Учения', d: 'Все пойдут на опушку стрелять по шишкам.\nДозор: +0,5 каждому.\nНастроение: −2 на 2 месяца.', f: () => { for (const e of G.elves) if (e.sk.guard < 19) e.sk.guard += .5; all('Учения на рассвете', -2, 2); } },
-    gather: { b: 'miser', t: 'Обойти каждый куст', d: 'Все пойдут собирать то, что растёт само.\nЕда: +20.\nНастроение: −3 на 3 месяца.', f: () => { addFood('wild', 20); all('Послали собирать еду', -3, 3); } },
+    gather: { b: 'miser', t: 'Обойти каждый куст', d: 'Все пойдут собирать то, что растёт само.\nЕда: +6 на каждого эльфа.\nНастроение: −3 на 3 месяца.', f: () => { addFood('wild', Math.max(20, G.elves.length * 6)); all('Послали собирать еду', -3, 3); } },
     feast:  { b: 'giver', t: 'Пир без повода', d: 'Накрыть столы просто так.\nЕда: −20.\nНастроение: +5 на 3 месяца.', no: () => G.food < 20 + G.elves.length * 10 ? 'Еды слишком мало для пира' : '', f: () => { takeFood(20); all('Пир без повода', 5, 3); } },
     vigil:  { b: 'song', t: 'Ночь песен', d: 'Роща поёт до рассвета.\nМана: +15.\nБодрость: −35.', f: () => { G.mana = Math.max(G.mana, Math.min(manaCap(), G.mana + 15)); for (const e of G.elves) e.rest = Math.max(20, e.rest - 35); } },
     census: { b: 'sage', t: 'Перепись обидчиков', d: 'Все записывают, кто и когда был неправ.\nЗнания: +20.\nНастроение: −1 на 2 месяца.', f: () => { G.know += 20; all('Перепись обидчиков', -1, 2); } },
     round:  { b: 'garden', t: 'Обход саженцев', d: 'Каждому саженцу споют отдельно.\nСемена: +4.\nНастроение: −2 на месяц.', f: () => { G.seeds = Math.max(G.seeds, Math.min(99, G.seeds + 4)); for (const t of G.tree) if (t && !t.o && t.g < 1) t.care = Math.max(t.care || 0, G.t + DAY); all('Обход саженцев', -2, 1); } },
+    /* поздние семена копятся без дела: пусть идут в лес на той стороне, откуда придут враги */
+    planting: { b: 'garden', t: 'Большая посадка', d: 'Эльфы посадят лес там, откуда ждут врагов. Дровосеки задержатся у этих деревьев.\nНовых деревьев: до 40, по семени на каждое.\nНастроение: +2 на 3 месяца.', c: () => G.seeds >= 60 && !!plantAt(), f: () => {
+      let n = 0; for (let k = 0; k < 8; k++) { const p = plantAt(); if (!p) break; const was = G.tree.filter(Boolean).length; plantGrove(p[0], p[1], ['oak', 'birch', 'oak', 'apple'][k % 4]); n += G.tree.filter(Boolean).length - was; }
+      all('Посадили новый лес', 2, 3); const q = plantLast; say(`Большая посадка: отмечено деревьев ${n}. Эльфы посадят их сами.`, 'good', q && q[0], q && q[1]); } },
     hush:   { b: '', t: 'Три дня тишины', d: 'Роща просто молчит и отдыхает.\nРабота и песни: стоят 3 дня.\nНастроение: +4 на 3 месяца.', f: () => { for (const e of G.elves) { e.idle = Math.max(e.idle || 0, G.t + 3 * D); if (e.job && !['sleep', 'eat', 'lie', 'rescue'].includes(e.job.k)) e.job = null; } all('Три дня тишины', 4, 3); } },
     court:  { b: '', t: 'Суд о старых обидах', d: 'Глава выслушает каждого по очереди.\nОбиды эльфов друг на друга: −33%.\nНастроение: −2 на месяц.', c: () => G.elves.some(e => e.gr.some(g => !RACE[g.w] && g.n > 6)), f: () => { for (const e of G.elves) for (const g of e.gr) if (!RACE[g.w]) g.n *= .67; all('Суд о старых обидах', -2, 1); } }
   };
   function decree() {
-    const h = G.head, l = Object.keys(DEC).filter(k => k !== G.decL && (!DEC[k].b || DEC[k].b === h.b) && (!DEC[k].c || DEC[k].c())); const own = l.find(k => DEC[k].b); if (!l.length) return;
+    const h = G.head, l = Object.keys(DEC).filter(k => k !== G.decL && !(G.decH || []).includes(k) && (!DEC[k].c || DEC[k].c())); const own = l.find(k => DEC[k].b === h.b); if (!l.length) return;
     G.dec = { k: own && rnd() < .6 ? own : pick(l) }; G.ask = 'decree'; FX.push({ k: 'ask' });
   }
   const signed = yes => {
-    const q = G.dec && DEC[G.dec.k], c = chief(); G.decY = year(); if (!q) return; G.decL = G.dec.k; G.dec = null;
+    const q = G.dec && DEC[G.dec.k], c = chief(); G.decY = year(); if (!q) return; G.decL = G.dec.k; G.decH = [...(G.decH || []), G.dec.k].slice(-4); G.dec = null;
     if (yes) { q.f(); if (c) feel(c, 'Мой указ исполнен', 4, 6); say(`Указ принят: ${low(q.t)}. Настроение главы: +4 на полгода.`, 'good'); }
     else if (c) { feel(c, 'Мой указ отвергли', -6, 6); say(`${c.n} ${gv(c, 'обиделся', 'обиделась')}: указ отвергнут. Настроение главы: −6 на полгода.`, 'warn', c.x, c.y); }
   };

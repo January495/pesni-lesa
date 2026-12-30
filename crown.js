@@ -130,6 +130,8 @@
   /* дозорный занимает помост и стреляет вниз; вниз за врагом не бежит */
   function hold(e, dt) {
     if (!CRN) return false; let b = e.po && byId(G.blds, e.po); if (!b || !b.post || !ok(b)) { e.po = 0; b = null; let bd = 1e9; for (const q of posts()) { if (G.elves.filter(z => z !== e && z.po === q.id && !z.down).length >= capOf(q)) continue; const d = Math.hypot(q.cx - e.x, flatY(q.cy) - flatY(e.y)); if (d < bd) { bd = d; b = q; } } if (!b) return false; e.po = b.id; }
+    /* по «Тревоге» спускаются к дровосекам, если рядом с помостом врага нет: сверху стреляют только на 7 клеток */
+    if (G.alarm === 1 && e.hp > 50 && G.foes.some(q => !q.flee && (q.chop && (q.cht = G.t + 10), q.cht > G.t)) && !G.foes.some(q => !q.flee && Math.hypot(q.x - b.cx, flatY(q.y) - flatY(b.cy)) < 12)) return false;
     const F = G.foes.filter(q => mayHit(q) && q.y < N * 2), up = e.y >= N && b.fl.includes(ix(e.x | 0, e.y | 0)); let f = null, bd = 1e9; for (const q of F) { const d = flatD(e, q); if (d < bd && (d >= SHOT || q.y >= N)) { bd = d; f = q; } }
     if (up && f && fog() && bd > rng(e, f)) for (const q of F.map(q => [flatD(e, q), q]).sort((a, b) => a[0] - b[0])) if ((q[0] >= SHOT || q[1].y >= N) && q[0] <= rng(e, q[1])) { [bd, f] = q; break; } // ближний не виден, а дальний стоит у фонаря
     if (up && f && bd <= rng(e, f)) { e.mv = 0; fire1(e, f); return true; }

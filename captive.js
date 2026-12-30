@@ -77,7 +77,7 @@
   };
   const laid = f => {
     G.forts = G.forts.filter(q => q !== f); G.st.fort = (G.st.fort || 0) + 1; const q = f.t !== 'wall' && target(f);
-    if (f.t === 'bld' && q) { const add = Math.round(bInfo(q).hp * .5); q.sn = G.t; q.mh = (q.mh || bInfo(q).hp) + add; q.hp += add; const c = ctr(q); say(`${bInfo(q).n}: укреплено камнем. Прочность: +50%.`, 'good', c.x, c.y); }
+    if (f.t === 'bld' && q) { const add = Math.round((q.mh || bInfo(q).hp) * .5); q.sn = G.t; q.mh = (q.mh || bInfo(q).hp) + add; q.hp += add; const c = ctr(q); say(`${bInfo(q).n}: укреплено камнем. Прочность: +50%.`, 'good', c.x, c.y); }
     else if (f.t === 'cage' && q) { q.sn = G.t; say('Клетка укреплена камнем. Побег из неё: −60%.', 'good', q.x + 1, q.y + 1); }
     else if (f.t === 'wall') say('Стена обложена камнем. Прочность ствола: +75 сейчас и +75 через 2 года.', 'good');
   };
@@ -336,7 +336,7 @@
     build() { return !G.st.raids && !G.capt.length && !G.cages.length ? '' : `<button class="card" data-m="captive" data-a="put"><img src="${cagePic()}" alt=""><h3>Корневая клетка</h3><small>Живые корни держат пленных.\nМеста для пленных: +2.\nПобег: в 2 раза реже, чем без клетки.</small><span class="m">Пустая земля 2 на 2, хватит одного певца</span></button>`; },
     elf(e) { const c = coatOf(e); let h = ''; if (c) h += `<div class="th"><span>${QN[c.q]} шерстяной плащ${c.rn ? `, ${MODS.rune.R[c.rn].n.toLowerCase()}` : ''}<small>Прочность: ${Math.max(1, Math.round(c.s))}. Мастер: ${c.by}.</small></span><b class="pl">настроение зимой +${MODS.wear.warm(c)}</b></div>`; else if (G.coats.length || G.wool >= 1) h += `<small>Плаща нет. Цена плаща: шерсть ${COAT}, есть ${G.wool | 0}.</small>`; return h; },
     capt: z => z.n ? '' : capHtml(z, 1),
-    animal(a) { if (!YIELD[a.k]) return ''; const [w, m] = yld(a), no = YIELD[a.k][1] && !m ? '\nМолока нет: его дают только самки.' : ''; if (!a.tame) return `<p>Если приручить, раз в сезон, кроме зимы.\nШерсть: +${w}.${m ? `\nМолоко: около +${m}.` : no}</p>`; const e = ripe(a) && G.elves.filter(q => !deaf(q)).sort((p, q) => q.sk.beast - p.sk.beast)[0]; return `<p>Шерсть: +${w} за сезон.${m ? `\nМолоко: около +${m} за сезон.` : no}\nСейчас: ${share(a)}.\nУхаживают эльфы с важностью «Звери» выше нуля.</p>${e ? `<div class="row">${B('care', a.id, `Взять ${m ? 'шерсть и молоко' : 'шерсть'}: пойдёт ${e.n}`, 'go')}</div>` : ''}`; },
+    animal(a) { if (!YIELD[a.k]) return ''; const [w, m] = yld(a), no = YIELD[a.k][1] && !m ? '\nМолока нет: его дают только самки.' : ''; if (!a.tame) return `<p>Ручной зверь даёт раз в сезон, кроме зимы:\nшерсть +${w}${m ? `, молоко около +${m}` : ''}.${no}</p>`; const e = ripe(a) && G.elves.filter(q => !deaf(q)).sort((p, q) => q.sk.beast - p.sk.beast)[0]; return `<p>Шерсть: +${w} за сезон.${m ? `\nМолоко: около +${m} за сезон.` : no}\nСейчас: ${share(a)}.\nУхаживают эльфы с важностью «Звери» выше нуля.</p>${e ? `<div class="row">${B('care', a.id, `Взять ${m ? 'шерсть и молоко' : 'шерсть'}: пойдёт ${e.n}`, 'go')}</div>` : ''}`; },
     bld(b) { if (b.st !== 'done' || b.k === 'hedge') return ''; return b.sn ? '<p>Укреплено камнем.\nПрочность: +50%.</p>' : fortBtn('bld', b.id, costB(b)); },
     more(s) { const w = s.t === 'wall' && G.wall[s.i]; if (!w || w.br || !segW(w.s).length) return ''; const n = segW(w.s).filter(q => !q[1].sn).length; return n ? `<div class="card flat" style="margin-top:8px">${fortBtn('wall', w.s, n * 3)}</div><small>Камень укрепляет стволы.\nПрочность ствола: +75 сразу.\nЕщё +75: через 2 года.</small>` : '<p>Отрезок обложен камнем.</p>'; },
     hit(p) {

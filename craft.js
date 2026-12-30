@@ -112,7 +112,7 @@ function fall() {
   for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) { if (Math.hypot(a, b) > 2.3 || !inb(p.x + a, p.y + b)) continue; const i = ix(p.x + a, p.y + b), t = G.tree[i]; if (t && !t.anc && !t.mem && !t.gd) { G.tree[i] = null; cut++; think('Звезда упала на деревья', -6, 3); } }
   for (const e of G.elves) if (Math.hypot(e.x - s.x, e.y - s.y) < 1.6) e.hp = Math.max(20, e.hp - 30);
   FX.push({ k: 'puff', x: s.x, y: s.y }, { k: 'puff', x: s.x, y: s.y + .4 }, { k: 'bloom', x: s.x, y: s.y, r: 3 });
-  const calm = G.t - G.lostT < DAY * 9 || G.raidT > 1e11;
+  const calm = G.t - G.lostT < DAY * 9 || G.laidT && G.t - G.laidT < DAY * 4 || G.raidT > 1e11;
   if (!calm) { G.raidT = Math.min(G.raidT, G.t + DD * (10 + rnd() * 10)); G.notch = 1; G.warned = 0; s.raid = 1; } else s.pick = G.t + DD * 15;
   say(`С неба упал камень с железом. Слитков в нём: ${s.n}.${cut ? ` Деревьев погибло: ${cut}.` : ''} ${calm ? 'Через 15 дней чужие собиратели унесут до 2 слитков.' : `${G.who === 'lumber' ? 'Дровосеки' : 'Гоблины'} идут за ним, будут через ${daysOf(G.raidT - G.t)}.`}`, 'alert', s.x, s.y);
 }
@@ -218,7 +218,7 @@ MODS.craft = {
     const y = year(); if (m === 1 && y > 1 && (!G.sky || G.sky.st === 'old')) { const due = G.skyY < 2 && y > 3; if (rnd() < .12 || due || y - G.skyY >= 8) G.sky = { st: 'omen', at: G.t + (.5 + rnd() * (due ? 7 : 10)) * DAY }; }
     if (G.sky && G.sky.st === 'down' && G.t - G.sky.at > 3 * YR && !(G.sky.n > 0)) G.sky = null;
     for (const b of G.bog) if (b.st === 3 && G.t > b.u) { b.st = 0; b.w = 0; b.old = 1; }
-    if (m >= 5 && m <= 9 && wounds() > 2) for (const e of G.elves) if (!e.down && rnd() < (wounds() > 4 ? .06 : .04)) { e.hp = Math.min(e.hp, 50); feel(e, 'Болею от болотного тумана', -5, 2); say(`Туман с израненного болота. ${e.n} ${gv(e, 'заболел', 'заболела')}: здоровье упало.`, 'bad', e.x, e.y); }
+    if (m >= 5 && m <= 9 && wounds() > 2) { let first = 1; for (const e of G.elves) if (!e.down && rnd() < (wounds() > 4 ? .06 : .04)) { e.hp = Math.min(e.hp, 50); feel(e, 'Болею от болотного тумана', -5, 2); (first ? say : keep)(`Туман с израненного болота. ${e.n} ${gv(e, 'заболел', 'заболела')}: здоровье упало.`, 'bad', e.x, e.y); first = 0; } }
   },
   slow(dt) {
     for (const i of G.brs.slice()) {
@@ -353,7 +353,8 @@ const skyHtml = () => { const s = G.sky, on = skyOn(null); return s.n > 0 ? `<p>
 /* куда идти, если кузни ещё нет */
 const forgeRow = () => { const f = forges()[0], b = f || G.blds.find(q => q.k === 'forge'); return `<div class="card flat"><h3>Живая кузня</h3><small>${f ? `Слитки: ${barN()}. ${smiths().length ? `Кузнец: ${smiths().map(e => e.n).join(', ')}.` : 'Кузнец не назначен.'}` : b ? 'Кузня ещё растёт.' : has(BUILD.forge.need) ? 'Здесь плавят руду и вплетают металл в вещи. Чтобы её вырастить, нужны хор из трёх эльфов и пять деревьев.' : 'Здесь плавят руду и вплетают металл в вещи. Сначала изучите её узор в древе исследований.'}</small><div class="row">${b ? B('forge', '', f ? 'Открыть кузню' : 'Показать', 'go') : has(BUILD.forge.need) ? B('sing', '', 'Вырастить кузню', 'go') : B('know', '', 'Открыть древо исследований', 'go')}</div></div>`; };
 /* ближайшее к кузне дерево, которое согласится растить вещь; коре лучше дуб */
-const askTree = (k, f) => { let r = -1, bd = 1e9; const c = ctr(f); for (let i = 0; i < N * N; i++) { const t = G.tree[i]; if (!t || t.g < 1 || askNo(i, k)) continue; const d = Math.hypot(i % N - c.x, (i / N | 0) - c.y) + (k === 'mail' ? t.s !== 'oak' ? 12 : 0 : t.s === 'oak' ? 10 : 0) - (G.brs.length ? 0 : 2 * Math.min(7, G.tree.reduce((n, q, j) => n + (j !== i && q && q.g >= 1 && GROW[q.s] && !q.o && !q.anc && !q.mem && dist(i, j) <= 4.01 ? 1 : 0), 0))); if (d < bd) { bd = d; r = i; } } return r; };
+const kin4 = i => { let n = 0; const x = i % N, y = i / N | 0; for (let b = Math.max(0, y - 4); b <= Math.min(N - 1, y + 4); b++) for (let a = Math.max(0, x - 4); a <= Math.min(N - 1, x + 4); a++) { const j = b * N + a, q = G.tree[j]; if (j !== i && q && q.g >= 1 && GROW[q.s] && !q.o && !q.anc && !q.mem && dist(i, j) <= 4.01) n++; } return n; }; // соседи в круге 4 клетки, а не по всей карте
+const askTree = (k, f) => { let r = -1, bd = 1e9; const c = ctr(f); for (let i = 0; i < N * N; i++) { const t = G.tree[i]; if (!t || t.g < 1 || askNo(i, k)) continue; const d = Math.hypot(i % N - c.x, (i / N | 0) - c.y) + (k === 'mail' ? t.s !== 'oak' ? 12 : 0 : t.s === 'oak' ? 10 : 0) - (G.brs.length ? 0 : 2 * Math.min(7, kin4(i))); if (d < bd) { bd = d; r = i; } } return r; };
 let who1 = 0;
 function forgeHtml(f) {
   const w = smiths(f), all = G.elves.slice().sort((a, b) => b.sk.craft - a.sk.craft), at = G.elves.filter(e => e.job && (e.job.k === 'smelt' || e.job.k === 'weave')), row = e => `<button class="rel${w.includes(e) ? ' sel' : ''}" data-m="craft" data-a="smith" data-v="${f.id}:${e.id}"><span>${e.n}<small>${e.down ? 'лежит без сил' : window.ELF.ctx.ordTxt(e)}</small></span><b>ремесло ${e.sk.craft | 0}${w.includes(e) ? ', снять' : ''}</b></button>`;
