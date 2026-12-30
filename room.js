@@ -275,7 +275,7 @@
   }
   /* дерево дошло: ствол встаёт в стену, лишнее пускает корни снаружи */
   const at1 = m => [X(m.i) + (X(m.to) - X(m.i)) * m.p, Y(m.i) + (Y(m.to) - Y(m.i)) * m.p];
-  function arrive(b, m) {
+  function wallCome(b, m) {
     const t = G.tree[m.i], w = G.wall[m.to]; b.tgo = b.tgo.filter(q => q !== m); G.tree[m.i] = null; let j = m.to;
     if (w && w.hs && trunk(w) && (!G.tree[j] || G.tree[j].o)) { G.tree[j] = t; if (t.g < 1) t.pl = 1; w.sp = t.s; w.old = t.g >= 2 ? 1 : 0; }
     else { if (!free(j)) { let bd = 1e9; j = -1; for (let i = 0; i < N * N; i++) { const d = far(i, m.to); if (d < bd && X(i) > 1 && Y(i) > 1 && X(i) < N - 2 && Y(i) < N - 2 && free(i)) { bd = d; j = i; } } } if (j < 0) j = m.i; G.tree[j] = t; MODS.street.wipe(); }
@@ -290,7 +290,7 @@
     const b = byId(G.blds, j.id), t = b && tasks(b).find(q => q.i === j.i); j.t = (j.t || 0) + dt; if (!t || j.t > 60 || G.foes.length) { fin(); return true; } const mz = t.mv && at1(t.mv), p = spot1(mz ? ix(Math.round(mz[0]), Math.round(mz[1])) : j.i, e); /* певец идёт рядом с деревом */ if (!p) { fin(); return true; }
     if (!go(e, p.x, p.y, dt, .45)) return true; e.mv = 0; if (Math.hypot(e.x - p.x, e.y - p.y) > 2.2) { b.no = G.t + DAY; fin(); return true; }
     e.singing = 1; e.fl = (mz ? mz[0] : X(j.i)) + .5 < e.x ? 1 : 0; const v = voice(e) * dt * (G.lv.grow > 2 ? 1.3 : 1) * (t.w || t.mv ? MODS.tune.air() * (t.w && t.w.old ? 1.15 : 1) : 1) * MODS.tune.near(e) / UNIT; learnSk(e, t.q ? 'craft' : 'sing', dt);
-    if (t.mv) { t.mv.p = Math.min(1, t.mv.p + v / t.mv.n); if (t.mv.p >= 1) { arrive(b, t.mv); fin(); } return true; }
+    if (t.mv) { t.mv.p = Math.min(1, t.mv.p + v / t.mv.n); if (t.mv.p >= 1) { wallCome(b, t.mv); fin(); } return true; }
     if (t.v) { if (MODS.crown.sing(b, v)) fin(); return true; } if (t.s) { if (MODS.crown.span(t.s, v)) fin(); return true; } if (t.m) { if (MODS.crown.mend(b, j.i, v)) fin(); return true; } if (t.w) { if (trunk(t.w)) { const q = G.tree[j.i]; if (!q || q.o) { if (G.seeds < 1) { fin(); return true; } G.seeds--; G.tree[j.i] = { s: t.w.sp, g: .03, hp: 1, pl: 1 }; G.st.grown++; FX.push({ k: 'spark', x: X(j.i) + .5, y: Y(j.i) + .5 }); } t.w.p = pOf(j.i, t.w); } t.w.p = (t.w.p || 0) + v * (t.w.sp === 'birch' ? 1.25 : 1) / need(t.w); if (trunk(t.w) && G.tree[j.i]) G.tree[j.i].g = Math.max(G.tree[j.i].g, Math.min(1, t.w.p)); if (t.w.p >= 1) { wallDone(b, j.i, t.w); fin(); } }
     else if (t.q) { if (!t.q.pd) { if (IT[t.q.k].seed) { if (G.seeds < 1) { fin(); return true; } G.seeds--; } if (IT[t.q.k].cost && !IT[t.q.k].cost()) { fin(); return true; } t.q.pd = 1; } t.q.p += v / IT[t.q.k].l; if (t.q.p >= 1) { itemDone(b, t.q, e); fin(); } }
     else { if (b.ff === 'stone' && !b.sp1) { const n = Math.ceil(b.fl.length / 2); if (G.stone_n < n) { fin(); return true; } G.stone_n -= n; b.sp1 = 1; } b.fp = (b.fp || 0) + v / b.fl.length; if (b.fp >= 1) { b.fd = b.ff; b.fp = 0; b.sp1 = 0; calc(b); say(`${name(b)}: пол ${b.fd === 'root' ? 'из корней сплёлся' : 'выложен камнем'}.`, 'good', b.cx, b.cy); fin(); } }
