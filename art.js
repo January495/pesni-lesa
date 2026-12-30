@@ -190,13 +190,6 @@ function elfSpr(e, fr) {
     if (g === 'cook') { el(c, x - 3.500, y - 33.400, 4, 2.600, '#f7efe2'); el(c, x + 3.500, y - 33.400, 4, 2.600, '#e3d7c8'); el(c, x, y - 34, 4.500, 2, '#fffaf0'); pth(c, `M${x - 5.500} ${y - 31.500}Q${x} ${y - 33.200} ${x + 5.500} ${y - 31.500}`, 0, '#d8cbbd', 2); }
   });
 }
-/* светлый контур фигурки, проступает только ночью */
-const rims = new WeakMap();
-function rimOf(p) {
-  let o = rims.get(p); if (o) return o; o = document.createElement('canvas'); const b = 3; o.width = p.width + b * 2; o.height = p.height + b * 2; const q = o.getContext('2d'), n = (p.h - 4) * SC; // без тени под ногами
-  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; q.drawImage(p, 0, 0, p.width, n, b + Math.cos(a) * 2.4, b + Math.sin(a) * 2.4, p.width, n); }
-  q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, o.width, o.height); o.b = b / SC; rims.set(p, o); return o;
-}
 function foeSpr(k, fr) {
   if (FOE[k].spr) return FOE[k].spr(fr);
   const big = k === 'demon' ? 1.7 : k === 'troll' ? 1.75 : k === 'orc' ? 1.3 : 1;
@@ -249,7 +242,8 @@ function entSpr(s, fr) { return spr('ent' + s + fr, 80, 100, c => { const [a, d]
 function cropSpr(k0, g, s) { const q0 = CROPS[k0] || {}, k = q0.im || k0, u = c => q0.hue && q0.hue[c] || c, st = g < 0 ? 0 : g < .35 ? 1 : g < 1 ? 2 : 3; return spr(`c${k0}${st}`, 32, 40, c => { pth(c, 'M2 11Q16 7 30 11V36Q16 39 2 36Z', '#6b4438'); for (let i = 0; i < 3; i++) pth(c, `M4 ${17 + i * 8}q12 -3 24 0`, 0, '#8a5b46', 2.4); if (!st || k === 'vine') return; for (const [x, y] of [[9, 20], [23, 20], [9, 34], [23, 34]]) { if (k === 'shroom') { const z = [0, .4, .75, 1.1][st]; el(c, x, y - 2 * z, 1.8 * z, 4 * z, '#f5e8d6'); el(c, x, y - 6 * z, 6 * z, 4 * z, st > 2 ? u('#c06ad0') : u('#8f6a9c')); el(c, x - 2 * z, y - 7 * z, 1.4 * z, z, '#fff'); } else if (k === 'grain') { const h = [0, 5, 13, 17][st], f = st > 2 ? u('#e9d9a0') : u('#9fc487'); for (const q of [-3, 0, 3]) { pth(c, `M${x + q} ${y}q${q * .3} ${-h * .6} ${q * .6} ${-h}`, 0, st > 2 ? u('#c9ad62') : u('#6fa35c'), 1.4); if (st > 1) el(c, x + q * 1.7, y - h - 1, 1.9, 4, f, q * .1); } } else { const h = [0, 5, 10, 13][st], f = k === 'moon' ? '#7fc7c4' : u('#5f9e46'); pth(c, `M${x} ${y}v${-h}`, 0, f, 1.8); for (const q of [-1, 1]) el(c, x + q * h * .3, y - h * .6, h * .36, h * .2, f, q * -.6); if (st > 2) { if (k === 'moon') { el(c, x, y - h - 1, 4, 4, '#f3fbff'); el(c, x + 1.6, y - h - 2, 3, 3, '#9fd8e6'); } else for (const [a, b] of [[-3, -6], [3, -8], [0, -12]]) el(c, x + a, y + b, 2.5, 2.5, u('#e2405a')); } } } }); }
 
 /* ---------- Земля ---------- */
-const GROUND = [['#7fa350', '#92b45a', '#a9c568'], ['#79994a', '#8dab50', '#a8bf60'], ['#a58a45', '#b89a4e', '#cfae5a'], ['#cdd8e6', '#dbe5f0', '#eef4fa']];
+/* земля это фон: пятна близкие по светлоте и не яркие, чтобы взгляд шёл к эльфам и постройкам */
+const GROUND = [['#86a557', '#92b15f', '#9fbd6a'], ['#809d50', '#8da957', '#9bb462'], ['#a8915a', '#b39b60', '#bfa76b'], ['#d0dae7', '#dae4ef', '#e8eff7']];
 const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
 let ground = null, gKey = '';
 function drawGround(s) {
@@ -266,7 +260,7 @@ function drawGround(s) {
   c.putImageData(im, 0, 0); if (!ground) ground = document.createElement('canvas'); if (ground.width !== N * T) ground.width = ground.height = N * T; const g = ground.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(a, 0, 0, N * T, N * T);
   const R = rng(G.seed + s); g.lineCap = 'round';
   for (let i = 0; i < 5200 * NN / 4096; i++) { const x = R() * N, y = R() * N, k = GN[ix(x | 0, y | 0)], px = x * T, py = y * T; if (k > 1) { if (k < 4 && R() < .35) { g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + 5, py - 3, px + 11, py); g.stroke(); } continue; }
-    if (s === 3) { if (R() < .3) el(g, px, py, 5, 1.8, 'rgba(255,255,255,.7)'); continue; } g.strokeStyle = GROUND[s][R() < .5 ? 0 : 2]; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py); g.lineTo(px - 2, py - 5); g.moveTo(px + 2, py); g.lineTo(px + 3, py - 6); g.moveTo(px + 4, py); g.lineTo(px + 7, py - 4); g.stroke();
-    if (k === 1 && R() < (s === 2 ? .12 : .4)) { const f = ['#fff6e0', '#f7a8c4', '#c9a4ec', '#ffd45c'][R() * 4 | 0]; el(g, px - 2, py - 6, 2, 2, f); el(g, px + 7, py - 5, 1.7, 1.7, f); } }
+    if (s === 3) { if (R() < .3) el(g, px, py, 5, 1.8, 'rgba(255,255,255,.7)'); continue; } g.strokeStyle = GROUND[s][R() < .5 ? 0 : 2]; if (n2(x * Q + 40, y * Q) < .5) { R(); continue; } /* трава кучками, между ними пусто */ g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py); g.lineTo(px - 2, py - 5); g.moveTo(px + 2, py); g.lineTo(px + 3, py - 6); g.moveTo(px + 4, py); g.lineTo(px + 7, py - 4); g.stroke();
+    if (k === 1 && R() < (s === 2 ? .12 : .4)) { const f = ['#f3ecd8', '#dfa9bb', '#bda6d6', '#e5c878'][R() * 4 | 0]; el(g, px - 2, py - 6, 2, 2, f); el(g, px + 7, py - 5, 1.7, 1.7, f); } }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (G.gr[ix(x, y)] === 4) { const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(q => inb(x + q[0], y + q[1]) && G.gr[ix(x + q[0], y + q[1])] === 4).length, r = 11 + R() * 7 + nb * 1.6, X = x * T + 16 + (y % 2 ? 7 : -7) + (R() - .5) * 12, Y = y * T + 18 + (R() - .5) * 12; /* внутри скалы камни крупнее и заходят друг на друга, чтобы не стояли рядами */ el(g, X + 4, Y + 9, r * 1.1, r * .5, 'rgba(24,26,52,.25)'); pth(g, `M${X - r} ${Y + 9}L${X - r * .8} ${Y - r * .5}L${X - r * .1} ${Y - r}L${X + r * .8} ${Y - r * .4}L${X + r} ${Y + 9}Z`, '#8d8199'); pth(g, `M${X - r * .8} ${Y - r * .5}L${X - r * .1} ${Y - r}L${X + r * .8} ${Y - r * .4}L${X} ${Y - 1}Z`, s === 3 ? '#fff' : '#b9aebf'); pth(g, `M${X} ${Y - 1}L${X + r * .8} ${Y - r * .4}L${X + r} ${Y + 9}L${X + 3} ${Y + 9}Z`, '#6d617c'); }
 }
