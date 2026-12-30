@@ -86,7 +86,7 @@
     else if (w === 'art') { const o = G.bty && MODS.beauty && MODS.beauty.test.plan(e, 0), p = o || stand(HC().x, HC().y, 4.5); if (G.bty) { ref = G.nid++; G.bty.art.push({ id: ref, t: n, k: 'quiet', q: 3, by: e.id, bn: e.n, y, t0: G.t, x: p.x, yy: p.y, hero: 0, blame: 0, z: ri(5), d: 'Перед ним все говорят тише.', named: 1 }); } what = 'образ'; rec.k = 'Образ, который не приедается'; }
     else if (w === 'cook') { G.sh.dish = Math.min(.2, (G.sh.dish || 0) + .1); what = 'блюдо рощи'; rec.k = 'Блюдо рощи. Сытость обедов: +10%'; }
     else if (w === 'garden') { what = 'сорт колоса'; rec.k = 'Сорт колоса. Еда: +30 каждую осень'; /* сорт по зову сменяет прежний: еды в год больше не станет */ if (m.call) { const o = SP().list.filter(q => q.w === 'garden' && !q.old).pop(); if (o) { o.old = 1; o.k = `Прежний сорт колоса, его сменил «${n}»`; } } }
-    else if (w === 'beast') { const a = mkAnimal(rnd() < .4 && G.lv.beast > 0 ? 'wolf' : 'deer', m.x + 1.5, m.y + .6, 1); a.nm = n; ref = a.id; what = `зверя из леса: ${low(ANIMAL[a.k].n)}`; rec.k = `${ANIMAL[a.k].n} с именем, друг рощи`; }
+    else if (w === 'beast') { const a = mkAnimal(rnd() < .4 && G.lv.beast > 0 ? 'wolf' : 'deer', m.x + 1.5, m.y + .6, 1); a.nm = n; ref = a.id; what = `зверя из леса: ${low(aName(a))}`; rec.k = `${aName(a)} с именем, друг рощи`; }
     else { const b = ['moon', 'grow', 'beast', 'thorn'].filter(q => G.lv[q] < 4).sort((p, q) => G.lv[p] - G.lv[q])[0]; what = 'забытую песню'; if (b) { G.lv[b]++; rec.k = `${BRANCH[b].n}, ступень ${G.lv[b]}`; } else { G.know += 100; rec.k = 'Знаний +100'; } }
     rec.ref = ref; rec.h = `Срок работы: ${daysOf(G.t - m.t)}. Понадобилось: ${word(m)}. ${pick(TAIL)}`; SP().list.push(rec); SP().mood = null;
     if (is(e, 'sp_muse')) e.ord = null; e.job = null; e.sk[w] = Math.min(20, e.sk[w] + 2); e.wy = Math.max(0, (e.wy || 0) - 12); G.fame = Math.min(100, G.fame + 5);
@@ -184,13 +184,13 @@
     if (P.st === 'out') { line(P.ex, P.ey, 1); if (G.t > P.u || hyp(a0, { x: P.ex, y: P.ey }) < 2.5) { G.animals = G.animals.filter(a => !L.includes(a)); SP().pack = null; } return; }
     if (P.st === 'come') { line(P.wx, P.wy); if ((G.t > P.u || Math.hypot(a0.x - P.wx, a0.y - P.wy) < 3) && !P.ask) { P.ask = 1; askQ('sparkwolf'); } if (P.ask && G.t > P.u + DAY * 2) packOut(); return; }
     if (G.t > P.u) return packOut(P.way === 'none' ? 'Волки повыли и ушли голодными.' : 'Никто не успел, но волки ушли сами.');
-    const big = G.animals.find(a => a.tame && ANIMAL[a.k].dmg && a.k !== 'stag' && L.some(q => hyp(a, q) < 6)); if (big) { P.own = (P.own || 0) + dt; if (P.own > 5) return packOut(`Наш ${low(ANIMAL[big.k].n)} вышел к стае, и она ушла.`, 'good'); }
+    const big = G.animals.find(a => a.tame && ANIMAL[a.k].dmg && a.k !== 'stag' && L.some(q => hyp(a, q) < 6)); if (big) { P.own = (P.own || 0) + dt; if (P.own > 5) return packOut(`Наш ${low(aName(big))} вышел к стае, и она ушла.`, 'good'); }
     if (P.p > 0 && P.near > G.t) { for (const a of L) a.mv = 0; return; } // слушают или пятятся
     P.tt -= dt; if (P.tt <= 0) { P.tt = 2; P.tg = prey(a0); }
     const t = byId(G.animals, P.tg) || byId(G.elves, P.tg), c = HC(); if (!t) { const a = G.t * .12; line(c.x + Math.cos(a) * 11, c.y + Math.sin(a) * 11); return; }
     L.forEach((a, i) => { if (hyp(a, t) > 1.15) go(a, t.x + (i ? Math.cos(i * 2) * .8 : 0), t.y + (i ? Math.sin(i * 2) * .7 : 0), dt, .5); else if (a.cd <= 0) { a.cd = 1.8; if (t.sk) { bite(t, 6 + rnd() * 3, 'wolf'); P.bit++; } else { t.hp -= 7; FX.push({ k: 'hit', x: t.x, y: t.y }); } } });
     if (t.sk) { if (!t.down && P.bit && !(t.job && (t.job.k === 'flee' || t.job.k === 'sp_wolf'))) { t.ord = moodE() === t ? t.ord : null; t.job = { k: 'flee', t: 8 }; } if (t.down || P.bit > 5) packOut(`Стая ранила эльфа по имени ${t.n} и ушла.`, 'bad'); }
-    else if (t.hp <= 0) { G.animals = G.animals.filter(q => q !== t); FX.push({ k: 'blood', x: t.x, y: t.y }); think('Гибель ручного зверя', -6, 3, 2); packOut(`Волки задрали ручного зверя: ${low(ANIMAL[t.k].n)}${t.nm ? ` по имени ${t.nm}` : ''}. Настроение −6 на 3 месяца.`, 'bad'); }
+    else if (t.hp <= 0) { G.animals = G.animals.filter(q => q !== t); FX.push({ k: 'blood', x: t.x, y: t.y }); think('Гибель ручного зверя', -6, 3, 2); packOut(`Волки задрали ручного зверя: ${low(aName(t))}${t.nm ? ` по имени ${t.nm}` : ''}. Настроение −6 на 3 месяца.`, 'bad'); }
   }
   const bite = (e, d, src) => { mark[e.id] = [e.hp, src, '']; hurtElf(e, d); };
   const wolfGo = (l, way) => { const P = SP().pack; if (!P) return; P.st = 'prowl'; P.way = way; P.u = G.t + DAY * .55; for (const e of l) give(e, { k: 'sp_wolf', way }); };

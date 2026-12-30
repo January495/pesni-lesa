@@ -142,7 +142,7 @@
       /* выбор зверя при сборе похода */
       crew(id) {
         if (!know('beast6')) return ''; const l = G.animals.filter(a => a.tame && PET[a.k]), s = petOf(id); if (!l.length) return '<p class="m">Зверя взять нельзя: нет ручного оленя, совы, волка или медведя.</p>';
-        return `<h3 class="rh">Взять зверя</h3><div class="row wrap">${l.map(a => `<button class="${s === a ? 'sel' : ''}" data-m="trek" data-a="pet" data-v="${a.id}">${a.nm || ANIMAL[a.k].n}<small>${PET[a.k]}</small></button>`).join('')}</div>`;
+        return `<h3 class="rh">Взять зверя</h3><div class="row wrap">${l.map(a => `<button class="${s === a ? 'sel' : ''}" data-m="trek" data-a="pet" data-v="${a.id}">${a.nm || aName(a)}<small>${PET[a.k]}</small></button>`).join('')}</div>`;
       },
       /* в «Книге ушедших»: кого ещё можно позвать домой */
       gone() {
@@ -157,12 +157,12 @@
       },
       steps: p => p.what === 'post' ? ['Отмена', 'Поставить'] : ['Отмена', p.src == null ? 'Выбрать дерево' : 'Перевести сюда'],
       putInfo(p) {
-        if (p.what === 'post') { const a = byId(G.animals, p.id), b = a ? postNo(p.x, p.y) : 'Зверя больше нет'; return { bad: b, t: `Пост: ${a ? low(ANIMAL[a.k].n) : ''}`, d: b || 'Зверь будет ждать здесь и первым встретит чужих.' }; }
+        if (p.what === 'post') { const a = byId(G.animals, p.id), b = a ? postNo(p.x, p.y) : 'Зверя больше нет'; return { bad: b, t: `Пост: ${a ? low(aName(a)) : ''}`, d: b || 'Зверь будет ждать здесь и первым встретит чужих.' }; }
         const e = byId(G.elves, p.id), i = ix(p.x, p.y); if (!e) return { bad: 'Певца больше нет', t: 'Шагающий корень', d: 'Певца больше нет' };
         const b = p.src == null ? srcNo(i) : walkNo({ i: p.src, x: p.x, y: p.y }); return { bad: b, t: `Шагающий корень: ${e.n}`, d: b || (p.src == null ? 'Это дерево пойдёт. Теперь выберите его.' : `Дерево станет здесь. Мана: ${WALK}.`), soft: p.src == null };
       },
       confirm(p, C) {
-        if (p.what === 'post') { const a = byId(G.animals, p.id), no = !a ? 'Зверя больше нет' : postNo(p.x, p.y); if (no) { C.toast(no, 'bad'); return false; } a.post = { x: p.x + .5, y: p.y + .5 }; a.w = 0; C.note(294, .4, .06); C.toast(`${ANIMAL[a.k].n} идёт на пост`, 'good'); return true; }
+        if (p.what === 'post') { const a = byId(G.animals, p.id), no = !a ? 'Зверя больше нет' : postNo(p.x, p.y); if (no) { C.toast(no, 'bad'); return false; } a.post = { x: p.x + .5, y: p.y + .5 }; a.w = 0; C.note(294, .4, .06); C.toast(`${aName(a)} идёт на пост`, 'good'); return true; }
         if (p.src == null) { p.src = ix(p.x, p.y); C.note(294, .3, .05); return false; }
         const e = byId(G.elves, p.id), no = e ? cast(e, 'walk', { i: p.src, x: p.x + .5, y: p.y + .5 }) : 'Певца больше нет'; if (no) { C.toast(no, 'bad'); return false; } C.note(523, .6, .05); C.toast(`${e.n} поёт: Шагающий корень`, 'good'); return true;
       },

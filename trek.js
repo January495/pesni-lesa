@@ -332,7 +332,7 @@
     const S = TR(), w = W(); if (!w || !w.me) return ['Походы', `<div class="card flat"><h3>Нет карты мира</h3><p>Чтобы отправить поход, сначала откройте карту мира.</p><div class="row"><button class="go" data-m="trek" data-a="world">Открыть карту мира</button></div></div>`];
     let h = msg ? `<p class="lock">${msg}</p>` : ''; msg = '';
     h += `<p class="m" data-intro="trek">Пока эльфы в походе, они не поют, не сеют и не стоят в дозоре.</p>`;
-    if (S.out.length) h += `<h3 class="rh">В пути</h3>` + S.out.map(p => { const F = facts(p.g), E = members(p); return `<div class="card flat"><h3>${F.n}</h3><small>${list(E.map(e => e.n))}${p.an ? ` и ${ANIMAL[p.an.k].n.toLowerCase()}` : ''}. ${whereT(p)}</small>${p.log.length ? `<p class="m">${p.log[p.log.length - 1]}</p>` : ''}${p.rc ? '' : `<div class="row"><button data-m="trek" data-a="recall" data-v="${p.id}">Отозвать</button></div>`}</div>`; }).join('');
+    if (S.out.length) h += `<h3 class="rh">В пути</h3>` + S.out.map(p => { const F = facts(p.g), E = members(p); return `<div class="card flat"><h3>${F.n}</h3><small>${list(E.map(e => e.n))}${p.an ? ` и ${aName(p.an).toLowerCase()}` : ''}. ${whereT(p)}</small>${p.log.length ? `<p class="m">${p.log[p.log.length - 1]}</p>` : ''}${p.rc ? '' : `<div class="row"><button data-m="trek" data-a="recall" data-v="${p.id}">Отозвать</button></div>`}</div>`; }).join('');
     if (typeof WORLD !== 'undefined' && WORLD.mini) h += WORLD.mini(U.g);
     const L = goals(); h += `<h3 class="rh">Куда идти</h3>`;
     if (!L.length) h += `<p class="m">В этом году идти некуда. Новые цели появятся в новом году.</p>`;

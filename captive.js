@@ -6,9 +6,11 @@
   const ROOM = 2, CW = 12 * UNIT, LOAD = 2, DIG = 7, PER = 4, OK = 30, COAT = 5, X = i => i % N, Y = i => i / N | 0;
   const D4 = dirs(4), D8 = dirs(8);
   const WILL = { goblin: 70, bow: 70, torch: 70, lumber: 85, xbow: 85, orc: 100 };
-  const YIELD = { hare: [1, 0], deer: [2, 5], goat: [3, 6], wolf: [1, 0], bear: [1, 0], stag: [1, 0] };
+  const YIELD = { hare: [1, 0], deer: [2, 8], goat: [3, 9], wolf: [1, 0], bear: [1, 0], stag: [1, 0] };
+  /* молоко дают только самки, у самцов шерсти на 1 больше */
+  const yld = a => YIELD[a.k][1] ? fem(a) ? YIELD[a.k] : [YIELD[a.k][0] + 1, 0] : YIELD[a.k];
   const QN = ['Кривой', 'Простой', 'Ладный', 'Дивный'], QW = [2, 3, 4, 5];
-  ANIMAL.goat = { n: 'Горная коза', hp: 40, spd: 2.1, choir: 1, work: 16, lv: 0, meat: 30, d: 'Живёт у серых скал.\nШерсть: +3 за сезон.\nМолоко: около +6 за сезон.' };
+  ANIMAL.goat = { n: 'Горная коза', hp: 40, spd: 2.1, choir: 1, work: 16, lv: 0, meat: 30, d: 'Живёт у серых скал.\nШерсть: +3 за сезон.\nМолоко: около +9 за сезон.' };
   ROT.milk = .2;
 
   const pl = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
@@ -167,9 +169,9 @@
   const ripe = a => a.tame && YIELD[a.k] && season() < 3 && !(a.cr >= sI());
   const coatOf = e => G.coats.find(c => c.e === e.id);
   const shear = (a, e) => {
-    a.cr = sI(); const [w, m] = YIELD[a.k], k = (.85 + e.sk.beast * .025) * (a.k === 'hare' || m === 0 ? 1 : 1), dry = G.bad && G.bad.on === 'drought' ? .6 : 1, mk = Math.round(m * k * dry), wo = w * k; G.wool += wo; if (mk) addFood('milk', mk);
+    a.cr = sI(); const [w, m] = yld(a), k = (.85 + e.sk.beast * .025) * (a.k === 'hare' || m === 0 ? 1 : 1), dry = G.bad && G.bad.on === 'drought' ? .6 : 1, mk = Math.round(m * k * dry), wo = w * k; G.wool += wo; if (mk) addFood('milk', mk);
     G.st.wool = (G.st.wool || 0) + wo; G.st.milk = (G.st.milk || 0) + mk; FX.push({ k: 'txt', x: a.x, y: a.y - .9, t: mk ? `+${mk} молока, шерсть` : 'Шерсть', c: '#fff6e0' }); FX.push({ k: 'heart', x: a.x, y: a.y }); feel(e, 'Зверь поделился сам', 2, 1);
-    if (!G.st.wo1) { G.st.wo1 = 1; say(`${ANIMAL[a.k].n}: ${mk ? 'первые молоко и шерсть' : 'первая шерсть'} для рощи. Так будет каждый сезон, кроме зимы.`, 'good', a.x, a.y); }
+    if (!G.st.wo1) { G.st.wo1 = 1; say(`${aName(a)}: ${mk ? 'первые молоко и шерсть' : 'первая шерсть'} для рощи. Так будет каждый сезон, кроме зимы.`, 'good', a.x, a.y); }
   };
   const dress = c => MODS.wear.dress(c);
   const bare = () => { const n = G.coats.filter(c => !c.e && !c.sale).length; return G.elves.filter(e => !coatOf(e)).length - n; };
@@ -177,7 +179,7 @@
   const goats = () => {
     const w = G.animals.filter(a => a.k === 'goat' && !a.tame).length, t = G.animals.filter(a => a.k === 'goat' && a.tame).length; if (w > 1 || t + w >= Math.max(1, Math.ceil(G.elves.length / 3))) return;
     const l = []; for (let i = 0; i < N * N; i++) if (G.gr[i] === 4 && beside(i) >= 0) l.push(i); if (!l.length) return;
-    for (let q = 0; q < 8; q++) { const s = beside(pick(l)), p = find(X(s), Y(s), N / 2, N / 2 + 2); if (!p.length || p[p.length - 1] !== ix(N / 2, N / 2 + 2)) continue; mkAnimal('goat', X(s) + .5, Y(s) + .5); if (!G.st.goat) { G.st.goat = 1; say('У скал видели горную козу. Приручённая даст молоко и шерсть.', '', X(s) + .5, Y(s) + .5); } return; }
+    for (let q = 0; q < 8; q++) { const s = beside(pick(l)), p = find(X(s), Y(s), N / 2, N / 2 + 2); if (!p.length || p[p.length - 1] !== ix(N / 2, N / 2 + 2)) continue; const g = mkAnimal('goat', X(s) + .5, Y(s) + .5); if (!G.st.goat) { G.st.goat = 1; say(fem(g) ? 'У скал видели горную козу. Приручённая даст молоко и шерсть.' : 'У скал видели горного козла. Приручённый даст шерсть.', '', X(s) + .5, Y(s) + .5); } return; }
   };
 
   /* ---------- Дела эльфов ---------- */
@@ -334,7 +336,7 @@
     build() { return !G.st.raids && !G.capt.length && !G.cages.length ? '' : `<button class="card" data-m="captive" data-a="put"><img src="${cagePic()}" alt=""><h3>Корневая клетка</h3><small>Живые корни держат пленных.\nМеста для пленных: +2.\nПобег: в 2 раза реже, чем без клетки.</small><span class="m">Пустая земля 2 на 2, хватит одного певца</span></button>`; },
     elf(e) { const c = coatOf(e); let h = ''; if (c) h += `<div class="th"><span>${QN[c.q]} шерстяной плащ${c.rn ? `, ${MODS.rune.R[c.rn].n.toLowerCase()}` : ''}<small>Прочность: ${Math.max(1, Math.round(c.s))}. Мастер: ${c.by}.</small></span><b class="pl">настроение зимой +${MODS.wear.warm(c)}</b></div>`; else if (G.coats.length || G.wool >= 1) h += `<small>Плаща нет. Цена плаща: шерсть ${COAT}, есть ${G.wool | 0}.</small>`; return h; },
     capt: z => z.n ? '' : capHtml(z, 1),
-    animal(a) { if (!YIELD[a.k]) return ''; const [w, m] = YIELD[a.k]; if (!a.tame) return `<p>Приручённый даёт ${m ? 'молоко и шерсть' : 'шерсть'} раз в сезон, кроме зимы.</p>`; const e = ripe(a) && G.elves.filter(q => !deaf(q)).sort((p, q) => q.sk.beast - p.sk.beast)[0]; return `<p>Шерсть: +${w} за сезон.${m ? `\nМолоко: около +${m} за сезон.` : ''}\nСейчас: ${share(a)}.\nУхаживают эльфы с важностью «Звери» выше нуля.</p>${e ? `<div class="row">${B('care', a.id, `Пойдёт ${e.n}`, 'go')}</div>` : ''}`; },
+    animal(a) { if (!YIELD[a.k]) return ''; const [w, m] = yld(a), no = YIELD[a.k][1] && !m ? '\nМолока нет: его дают только самки.' : ''; if (!a.tame) return `<p>Если приручить, раз в сезон, кроме зимы.\nШерсть: +${w}.${m ? `\nМолоко: около +${m}.` : no}</p>`; const e = ripe(a) && G.elves.filter(q => !deaf(q)).sort((p, q) => q.sk.beast - p.sk.beast)[0]; return `<p>Шерсть: +${w} за сезон.${m ? `\nМолоко: около +${m} за сезон.` : no}\nСейчас: ${share(a)}.\nУхаживают эльфы с важностью «Звери» выше нуля.</p>${e ? `<div class="row">${B('care', a.id, `Пойдёт ${e.n}`, 'go')}</div>` : ''}`; },
     bld(b) { if (b.st !== 'done' || b.k === 'hedge') return ''; return b.sn ? '<p>Укреплено камнем.\nПрочность: +50%.</p>' : fortBtn('bld', b.id, costB(b)); },
     more(s) { const w = s.t === 'wall' && G.wall[s.i]; if (!w || w.br || !segW(w.s).length) return ''; const n = segW(w.s).filter(q => !q[1].sn).length; return n ? `<div class="card flat" style="margin-top:8px">${fortBtn('wall', w.s, n * 3)}</div><small>Камень укрепляет стволы.\nПрочность ствола: +75 сразу.\nЕщё +75: через 2 года.</small>` : '<p>Отрезок обложен камнем.</p>'; },
     hit(p) {
@@ -357,7 +359,7 @@
       h += `<div class="card flat"><h3>Клетки: ${doneC().length}${G.cages.length > doneC().length ? `, строится: ${G.cages.length - doneC().length}` : ''}</h3><div class="row">${B('put', '', 'Поставить клетку', 'go')}</div></div>`;
       return h; }
       if (w === 'stone') return `<div class="card flat"><h3>Камень: ${glyb(G.stone_n)}</h3><small>${f.length ? `Укрепляем построек: ${f.length}, нужно ещё ${glyb(demand() - MODS.street.stone())}.` : 'Чтобы укрепить здание, клетку или стену, коснитесь их на карте.'} В скалах осталось: ${rocksLeft()}.</small><div class="row">${B('elst', 1, 'Эльфы помогают', G.elst ? 'sel' : '')}${B('elst', 0, 'Только пленники', G.elst ? '' : 'sel')}</div><small>Эльфы идут за камнем, только когда заказано укрепление. Настроение от этой работы падает.</small>${e ? `<div class="row">${B('rock', '', `Пойдёт ${e.n}, принесёт шесть глыб`)}</div>` : ''}</div>`;
-      h += `<div class="card flat"><h3>Стадо: ${hd.length}</h3><small>${hd.length ? 'Весной, летом и осенью ручные звери дают шерсть, олени и козы ещё и молоко. Нужен эльф с важностью «Звери».' : 'Приручите оленя, зайца или горную козу у скал.'} Молоко портится на 20% в месяц.</small>${hd.map(a => `<div class="th"><span>${ANIMAL[a.k].n}</span><b class="${ripe(a) ? 'pl' : ''}">${share(a)}</b></div>`).join('')}</div>`;
+      h += `<div class="card flat"><h3>Стадо: ${hd.length}</h3><small>${hd.length ? 'Весной, летом и осенью ручные звери дают шерсть, а оленухи и козы ещё и молоко. Нужен эльф с важностью «Звери».' : 'Приручите зайца, оленуху или горную козу у скал. Молоко дают только оленухи и козы.'} Молоко портится на 20% в месяц.</small>${hd.map(a => `<div class="th"><span>${aName(a)}</span><b class="${ripe(a) ? 'pl' : ''}">${share(a)}</b></div>`).join('')}</div>`;
       h += `<div class="card flat"><h3>Шерсть: ${G.wool | 0}</h3><small>Тёплая одежда на зиму.\nЦена: шерсть ${COAT}.\nНастроение зимой: от +2 до +5.\nСрок: от 2 до 6 лет, починка продлевает.\nШьют эльфы с ремеслом. Без плаща: ${un}.</small>${G.coats.map(c => { const o = byId(G.elves, c.e); return `<div class="th"><span>${QN[c.q]}, ${o ? 'носит ' + o.n : 'лежит без хозяина'}</span><b>прочность ${Math.max(1, Math.round(c.s))}</b></div>`; }).join('')}</div>`;
       return h;
     },

@@ -134,7 +134,7 @@ const STORY = (() => {
     beastkill: {
       c: () => G.animals.some(a => a.tame && (a.k === 'bear' || a.k === 'wolf')), t: 'Зверь и бортник',
       mk: () => ({ id: (G.animals.find(a => a.tame && (a.k === 'bear' || a.k === 'wolf')) || {}).id || 0 }),
-      d: x => { const a = byId(G.animals, x.id); return `Ваш ручной ${a ? ANIMAL[a.k].n.toLowerCase() : 'зверь'} задрал у опушки сборщика мёда. Люди требуют выдать зверя.`; },
+      d: x => { const a = byId(G.animals, x.id); return `Ваш ручной ${a ? aName(a).toLowerCase() : 'зверь'} задрал у опушки сборщика мёда. Люди требуют выдать зверя.`; },
       o: [
         ['Выдать зверя<small>зверь потерян, настроение −8 на 3 месяца, злость людей −15</small>', x => { const a = byId(G.animals, x.id); if (a) G.animals = G.animals.filter(q => q !== a); think('Выдали друга людям', -8, 3, 2); hate('lumber', -15); say('Зверя выдали людям. Настроение −8, злость людей −15.', 'bad'); }],
         ['Заплатить едой<small>еда −35, слава −5, злость людей −5, настроение гордецов −4 на 3 месяца</small>', () => { takeFood(35); fame(-5); hate('lumber', -5); moodAll('Мы платим за убитого человека', -4, 3, e => hasT(e, 'proud')); say('За погибшего заплатили едой. Зверь остался в роще.', 'warn'); }, need(35)],

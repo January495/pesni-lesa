@@ -100,7 +100,7 @@
   const plays = k => G.gear.map(g => g.k === k && g.e ? byId(G.elves, g.e) : null).find(e => e && !e.down) || null;
   const flute = () => {
     const e = plays('flute'); if (!e || H().fl > G.t || G.foes.length) return; const l = G.animals.filter(a => !a.tame && !a.want && !tameOk(a)).sort((a, b) => Math.hypot(a.x - N / 2, a.y - N / 2) - Math.hypot(b.x - N / 2, b.y - N / 2) || a.id - b.id), a = l[0]; if (!a) return;
-    const p = spot(5, 9); if (!p) return; a.x = p.x; a.y = p.y; a.path = []; a.p = Math.max(a.p || 0, .8); a.want = 1; H().fl = G.t + YEAR; FX.push({ k: 'chord' }); say(`${e.n} играет на флейте, и ${ANIMAL[a.k].n.toLowerCase()} выходит к роще. Осталось его приручить.`, 'good', a.x, a.y);
+    const p = spot(5, 9); if (!p) return; a.x = p.x; a.y = p.y; a.path = []; a.p = Math.max(a.p || 0, .8); a.want = 1; H().fl = G.t + YEAR; FX.push({ k: 'chord' }); say(`${e.n} играет на флейте, и ${aName(a).toLowerCase()} выходит к роще. Осталось его приручить.`, 'good', a.x, a.y);
   }
 
   /* ---------- Вторая весна ---------- */

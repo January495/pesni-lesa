@@ -43,7 +43,7 @@
     salt: { w: 'man', n: 'Соль', a: () => 'соль', d: () => `Еда портится на 30% медленнее, 1 год.${S().salt > G.t ? `\nСейчас соли хватит ещё на ${Math.ceil((S().salt - G.t) / DAY)} мес.` : ''}`, pay: [[['wine', 15]], [['ring', 3]]], x() { S().salt = Math.max(G.t, S().salt) + Y1; } },
     wool: { w: 'man', n: 'Шерсть, 10', a: () => 'шерсть', d: () => `Для плащей. На плащ идёт ${MODS.captive.api.COAT}.\nЕсть: ${G.wool | 0}.`, pay: [[['wine', 10]], [['ring', 2]]], x() { G.wool += 10; } },
     beast: { w: 'nom', n: 'Ручной зверь', nx: x => ANIMAL[x].n, a: x => BA[x], rare: 1, pick: BEAST, pn: x => ANIMAL[x].n, d: x => ANIMAL[x].d, pay: [[['food', 60], ['coat', 1]], [['ring', 5]]], full: () => tameN() >= tameCap() ? `Нет места для зверя: ${tameN()} из ${tameCap()}. Место даёт Звериная поляна` : '',
-      x(o, c) { const a = mkAnimal(o.x, c.cx + .8, c.cy + .6, 1); own(each, 'tamed', a); } },
+      x(o, c) { const a = mkAnimal(o.x, c.cx + .8, c.cy + .6, 1); if (SEXED[o.x]) a.f = o.x === 'goat' ? 1 : 0; own(each, 'tamed', a); } },
     gear: { w: 'elf', n: 'Вещь с именем', nx: x => `${x === 'mail' ? 'Ладная' : 'Ладный'} ${low(GEAR[x][0])}`, a: x => `${x === 'mail' ? 'ладную' : 'ладный'} ${GEAR[x][1]}`, rare: 1, pick: ['bow', 'blade', 'mail'], pn: x => GEAR[x][0], d: x => T().gearHint({ k: x, q: 2 }), pay: [[['art2', 1]], [['art1', 2]]],
       x(o) { let n = own(pick, T().TN); if (G.gear.some(g => g.n === n)) n += ' II'; G.gear.push({ id: G.nid++, k: o.x, q: 2, n, sp: 'birch', by: T().nameOf('elf'), y: year(), e: 0, m: 0, named: 1 }); return `Имя: «${n}».`; } },
     song: { w: 'elf', n: 'Старая песня', a: () => 'старую песню', d: () => 'Готовая ладная песня для вечера.\nНастроение слушателей: +3 на месяц.', pay: [[['mana', 40]], [['art1', 1]]],

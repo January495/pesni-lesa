@@ -215,7 +215,7 @@
     return h;
   };
   const elfB = e => `<button data-e="${e.id}">${e.n}</button>`;
-  const anim = () => { const l = G.animals.filter(a => !a.tame && !tameOk(a)); return l.slice(0, 8).map(a => `<button class="rel" data-m="study" data-a="tame" data-v="${a.id}"><span>${ANIMAL[a.k].n}<small>хор ${ANIMAL[a.k].choir}</small></span><b>${a.want === 1 ? `поют, ${(a.p || 0) * 100 | 0}%` : 'приручить'}</b></button>`).join(''); };
+  const anim = () => { const l = G.animals.filter(a => !a.tame && !tameOk(a)); return l.slice(0, 8).map(a => `<button class="rel" data-m="study" data-a="tame" data-v="${a.id}"><span>${aName(a)}<small>хор ${ANIMAL[a.k].choir}</small></span><b>${a.want === 1 ? `поют, ${(a.p || 0) * 100 | 0}%` : 'приручить'}</b></button>`).join(''); };
   const rites = () => { const n = open1().length; return `<div class="row">${n || G.rit ? B('rit', 1, G.rit ? 'Идёт ритуал: показать' : `Провести ритуал, доступно ${n}`, 'go') : ''}</div>${n || G.rit ? '' : '<p>Пока ни один ритуал не доступен: не хватает голосов, знаний или жертв.</p>'}`; };
   /* ритуалы, для которых всё есть: знания, здания, голоса и жертвы. Мана не в счёт, она копится сама */
   const open1 = () => Object.keys(RITUAL).flatMap(k => [0, 1, 2].filter(r => fitR(k, r) && (G.foes.length || !WARR.includes(k))).map(r => [k, r]));
@@ -227,7 +227,7 @@
     heart: () => rites(), ring: () => `<p>Мана ${G.mana | 0} из ${manaCap() | 0}.</p>` + rites(),
     hall: () => rites() + `<div class="row"><button data-m="calling" data-a="" data-pg="1">Глава, наряды и призвания</button></div>`,
     tower: b => `<p>Само стреляет по врагам.\nДальность: ${6 + 2 * (b.tier || 1)} клеток.\nУрон: ${Math.round((5 + 4 * (b.tier || 1)) * (G.lv.thorn > 1 ? 1.15 : 1))}.\nВыстрел: раз в ${G.lv.thorn > 3 ? '0,8' : '1,6'} секунды.</p>`,
-    pen: () => { const t = G.animals.filter(a => a.tame), a = anim(); return card(`Звери-друзья: ${t.length} из ${tameCap()}`, `${t.slice(0, 12).map(a => `<button class="rel" data-m="study" data-a="see" data-v="${a.id}"><span>${a.nm || ANIMAL[a.k].n}</span><b>показать</b></button>`).join('')}${a ? `<h3 class="rh">Можно приручить</h3>${a}` : '<small>Рядом нет зверей, которых можно приручить.</small>'}`); },
+    pen: () => { const t = G.animals.filter(a => a.tame), a = anim(); return card(`Звери-друзья: ${t.length} из ${tameCap()}`, `${t.slice(0, 12).map(a => `<button class="rel" data-m="study" data-a="see" data-v="${a.id}"><span>${a.nm || aName(a)}</span><b>показать</b></button>`).join('')}${a ? `<h3 class="rh">Можно приручить</h3>${a}` : '<small>Рядом нет зверей, которых можно приручить.</small>'}`); },
     bath: () => { const l = G.elves.filter(e => e.hp < 95 || e.wnd); return card(l.length ? `Лечатся: ${l.length}` : 'Все здоровы', `${l.length ? `<div class="row wrap">${l.map(e => `<button data-e="${e.id}">${e.n}<small>${e.wnd ? 'рана' : 'здоровье ' + (e.hp | 0)}</small></button>`).join('')}</div>` : ''}<small>Вода с росой лечит раны.\nЛечение здесь: в 2 раза быстрее.\nЭльфы со здоровьем ниже 55 приходят сами.</small>`); }
   };
   const FOODN = { berry: 'ягоды', grain: 'колос', shroom: 'грибы', moon: 'корень', wild: 'дикое', fruit: 'яблоки', flesh: 'плоть', milk: 'молоко', ...FOOD2 };

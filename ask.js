@@ -79,7 +79,7 @@
         }
         if (a === 'kill') {
           const q = byId(G.animals, +v); if (!q) return 'Зверь ушёл'; const no = killNo(q); if (no) return no; const e = hunter(), n = q.tame ? 16 : 10;
-          C.sure('Убить зверя', `${q.nm ? `${q.nm}, ${ANIMAL[q.k].n.toLowerCase()}` : ANIMAL[q.k].n}${q.tame ? ', друг рощи' : ''}. Идёт ${e.n}.\nНастроение всех: −${n} на 3 месяца.\n«Друг зверей»: −${n * 2}.\nЕды не даёт.`, 'Убить', () => {
+          C.sure('Убить зверя', `${q.nm ? `${q.nm}, ${aName(q).toLowerCase()}` : aName(q)}${q.tame ? ', друг рощи' : ''}. Идёт ${e.n}.\nНастроение всех: −${n} на 3 месяца.\n«Друг зверей»: −${n * 2}.\nЕды не даёт.`, 'Убить', () => {
             const w = byId(G.animals, q.id); if (!w) return C.toast('Зверь ушёл', 'bad'); const no = killNo(w); if (no) return C.toast(no, 'bad'); const h = hunter(); w.want = 2; give(h, { k: 'hunt', id: w.id }); C.toast(`${h.n} ${gv(h, 'пошёл', 'пошла')} убивать зверя`, 'warn');
           });
         }
