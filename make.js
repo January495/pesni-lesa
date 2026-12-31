@@ -4,7 +4,7 @@
 {
   const S = () => G.sh, IT = MODS.room.IT, R = MODS.room.kit, low = t => t[0].toLowerCase() + t.slice(1), up = t => t[0].toUpperCase() + t.slice(1);
   const qty = {}, Q = k => qty[k] || 1;
-  const SHOP = { kitchen: ['hearth', 'Очаг', 'Нужен общий очаг'], loom: ['loom', 'Ткацкая', 'Нужна ткацкая'], carve: ['carver', 'Мастерская ваятеля', 'Нужна мастерская ваятеля'], amber: ['amber', 'Янтарная', 'Нужна янтарная'], vines: ['vframe', 'Мастерская лиан', 'Нужна мастерская лиан'] };
+  const SHOP = { kitchen: ['hearth', 'Кухня с очагом', 'Нужна кухня с очагом'], loom: ['loom', 'Ткацкая', 'Нужна ткацкая'], carve: ['carver', 'Мастерская ваятеля', 'Нужна мастерская ваятеля'], amber: ['amber', 'Янтарная', 'Нужна янтарная'], vines: ['vframe', 'Мастерская лиан', 'Нужна мастерская лиан'] };
   const rooms = () => G.blds.filter(b => b.k === 'room'), ready = at => rooms().some(b => b.st === 'done' && b.as && b.as[at] && MODS.crown.ok(b)), soon = at => rooms().find(b => b.it.some(q => q.k === SHOP[at][0]));
   const best = (w, f) => G.elves.filter(e => !deaf(e) && (!f || f(e))).sort((a, b) => b.sk[w] - a.sk[w] || a.id - b.id)[0], SKN = { craft: 'ремесло', art: 'искусство', garden: 'сад', sing: 'пение', cook: 'кухня', study: 'учёба' };
   const who = (w, f) => { const e = best(w, f); return e ? `Лучший мастер: ${e.n}, ${SKN[w]} ${e.sk[w] | 0}.` : ''; };

@@ -257,7 +257,7 @@
 
   /* ---------- Рассказ по главам ---------- */
   const WHYT = { burn: 'Старую рощу сжёг Пилоход, и им пришлось уйти.', blood: 'Их изгнали из старой рощи за кровь на корнях.', flower: 'Они ушли из старой рощи после ссоры из-за цветка.', bored: 'В старой роще им стало скучно, и они ушли.', flee: 'Они сбежали от родни.', proph: 'Им предсказали новый лес, и они пошли его искать.' };
-  const HOW = { hung: 'от голода', war: 'в бою', beast: 'в бою с чудовищем', gift: 'отдано корням' };
+  const HOW = { hung: 'от голода', war: 'в бою', beast: 'в бою с чудовищем', gift: 'отдано корням', trek: 'в походе' };
   const chapters = () => {
     const s = G.saga || [], of = k => s.filter(q => q.k === k), y = q => q.t > 2 ? `, год ${yOf(q.t)}` : '', o = [], yr = year(), f = of('found')[0], h = of('sung').find(q => BUILD[q.b] && BUILD[q.b].beds) || of('sung')[0];
     { const p = []; if (f && f.n.length) { p.push(f.n.length > 1 ? `В этот лес пришли двое: ${list(f.n)}${f.b ? `, ${f.b}` : ''}.` : `Первым в роще ${nmF(f.n[0]) ? 'была' : 'был'} ${f.n[0]}.`); p.push(WHYT[f.why] || 'Почему они ушли из старой рощи, уже никто точно не помнит.'); } else p.push('Кто пришёл сюда первым, никто не помнит.');
@@ -273,7 +273,7 @@
   };
   /* кто чем славен: лучшие по делам, и живые, и ушедшие */
   const heroes = () => {
-    const L = [...everyone1().map(e => ({ n: e.n, id: e.id, s: e.sg || 0, k: e.kl || 0 })), ...G.lost.map(q => ({ n: q.n, s: q.s || 0, k: q.k || 0, x: gv(q, 'погиб', 'погибла') }))], by = (l, k) => q => l.filter(z => z[k] === q.id && q.id != null).length, o = [];
+    const L = [...everyone1().map(e => ({ n: e.n, id: e.id, s: e.sg || 0, k: e.kl || 0 })), ...G.lost.map(q => ({ n: q.n, s: q.s || 0, k: q.k || 0, x: q.c === 'hunger' ? gv(q, 'умер', 'умерла') : q.c === 'offer' ? gv(q, 'отдан в жертву', 'отдана в жертву') : q.c === 'trek' ? gv(q, 'не вернулся', 'не вернулась') : q.c === 'war' ? gv(q, 'погиб', 'погибла') : 'в памяти рощи' }))], by = (l, k) => q => l.filter(z => z[k] === q.id && q.id != null).length, o = [];
     const row = (t, v, min) => { const m = Math.max(0, ...L.map(v)), l = L.filter(q => v(q) === m); if (m >= min && l.length < 4) o.push([t, `${l.map(q => q.n + (q.x ? ` (${q.x})` : '')).join(', ')}: ${l.length > 1 ? 'по ' : ''}${m}`]); };
     row('Песен для домов', q => q.s, 2); row('Побед над врагами', q => q.k, 2); if (G.bty) row('Образов', by(G.bty.art, 'by'), 2); if (G.life) row('Своих вещей', by(G.life.things.filter(t => t.k !== 'tree' && t.k !== 'stone'), 'by'), 2); if (G.lib) row('Книг', by(G.lib.l, 'ai'), 1);
     for (const r of G.gring ? G.gring.l : []) o.push([MODS.ring.K[r.k].n, r.by]);
@@ -315,7 +315,7 @@
       const e = G.epic ??= {}, old = !G.saga && G.t > DAY; G.saga ??= []; G.past ??= null; e.ms ??= G.won ? 3 : 0; e.g ??= null; e.gs ??= []; e.ro ??= {}; e.left ??= []; e.free ??= []; e.next ??= 0; e.n ??= 0; e.m ??= null; e.heirs ??= []; e.root ??= 0; e.bl ??= {}; e.rd ??= null; e.born ??= 0; e.chk ??= 0; e.aim ??= null; e.aimN ??= 0; e.did ??= []; if (old) e.old = 1;
     },
     loaded() { if (E().old) { delete E().old; recall(); } },
-    dead(e) { const b = E().m, h = e.mal >= 100 ? 'hung' : b && b.st === 'here' ? 'beast' : G.foes.length ? 'war' : !e.down && e.hp > 0 ? 'gift' : ''; rec('dead', 4, { n: e.n, f: e.f, how: h }); },
+    dead(e, c) { const b = E().m, h = c === 'trek' ? 'trek' : c === 'offer' ? 'gift' : e.mal >= 100 ? 'hung' : b && b.st === 'here' ? 'beast' : G.foes.length ? 'war' : !e.down && e.hp > 0 ? 'gift' : ''; rec('dead', 4, { n: e.n, f: e.f, how: h }); },
     freed(z) { if (z.n || !FOE[z.k]) return; const l = E().free; l.push({ k: z.k, y: year() }); if (l.length > 4) l.shift(); },
     month() {
       const m = E(); monthly(); if (m.m) return;

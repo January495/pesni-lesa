@@ -55,7 +55,7 @@
   const URG = ['food', 'raid', 'hurt', 'mood']; /* эти уроки идут первыми */
   const WHERE = { build: 'Всё, что ставят на карту.', plant: 'Еда и звери.', make: 'Заказы: что эльфы делают руками.', magic: 'Чары и ритуалы.', elves: 'Кто что делает, где спит и чем болен.', war: 'Враги, приказы и пленники.', world: 'Соседи, гости, походы и карта.', log: 'Записи, книги, обучение и настройки.' };
   const on = () => G && G.tut != null && G.tut < STEP.length;
-  let c0 = null, les = '', key = '';
+  let c0 = null, les = '', key = '', lsW = '', lsT = 0, lsR = 0, lsQ = 0; /* когда урок появился: по игре и по часам */
   const leave = () => { delete G.tut; mem().done = 1; keep(); };
 
   MODS.tutor = {
@@ -76,7 +76,10 @@
       }
       if (mem().off) return null; if (les && (mem().seen[les] || !LES[les][3]())) les = '';
       if (les && !URG.includes(les) && URG.some(k => !mem().seen[k] && LES[k][3]())) les = '';
-      les ||= Object.keys(LES).sort((a, b) => URG.includes(b) - URG.includes(a)).find(k => !mem().seen[k] && LES[k][3]()) || ''; if (!les) return null;
+      les ||= Object.keys(LES).sort((a, b) => URG.includes(b) - URG.includes(a)).find(k => !mem().seen[k] && LES[k][3]()) || '';
+      if (!URG.includes(les) && lsQ > G.t && lsQ - G.t <= DAY) les = ''; if (!les) return null;
+      /* урок не заслоняет цель дольше месяца и минуты: дальше он лежит в «Летописи», «Обучение» */
+      if (lsW !== les || lsT > G.t) { lsW = les; lsT = G.t; lsR = Date.now(); } else if (G.t - lsT > DAY && Date.now() - lsR > 6e4) { mem().seen[les] = 1; keep(); les = ''; lsQ = G.t + DAY; return null; }
       const l = LES[les]; return { k: 'les', t: l[0], h: l[1], top: 'Урок', b: [['tgo', l[2], 'Показать'], ['tok', '', 'Понятно']] };
     },
     /* обводит кнопку, которая нужна для шага */

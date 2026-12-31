@@ -19,7 +19,7 @@
     statue: { n: 'Скульптура', w: 1, l: 1, g: 'none', flat: 1, d: 'Украшает комнату сильнее мебели.', back: 1 }
   });
   IT.statue.back = q => S().stat.push({ q: q.q, v: q.v, t: q.t, bn: q.bn, y: q.y, who: q.who });
-  const R = MODS.room.ROLE; for (const k in R) R[k][2] = 'Что внутри'; const none = R.none; delete R.none; Object.assign(R, { temple: ['Храм', 16, 'Что внутри'], none, kitchen: ['Очаг', 9, 'Ремесло'], loom: ['Ткацкая', 6, 'Ремесло'], carve: ['Ваятель', 9, 'Ремесло'], amber: ['Янтарь', 6, 'Ремесло'], stall: ['Навес', 9, 'Ремесло'] });
+  const R = MODS.room.ROLE; for (const k in R) R[k][2] = 'Что внутри'; const none = R.none; delete R.none; Object.assign(R, { temple: ['Храм', 16, 'Что внутри'], none, kitchen: ['Кухня с очагом', 9, 'Ремесло'], loom: ['Ткацкая', 6, 'Ремесло'], carve: ['Ваятель', 9, 'Ремесло'], amber: ['Янтарь', 6, 'Ремесло'], stall: ['Навес', 9, 'Ремесло'] });
   Object.assign(MODS.room.LAY, { kitchen: b => ['hearth', b.fl.length > 14 ? 'tab2' : 'table', 'stool', 'stool', ...b.fl.length > 14 ? ['stool', 'stool'] : [], 'pot'], loom: () => ['loom', 'mush', 'pot'], carve: () => ['carver', 'mush', 'pot'], amber: () => ['amber', 'mush', 'pot'], stall: () => ['stall', 'pot', 'pot'], temple: () => ['altar', 'mush', 'mush', 'pot', 'pot'] });
 
   const rooms = k => G.blds.filter(b => b.k === 'room' && b.st === 'done' && b.as && b.as[k] && MODS.crown.ok(b)), kinds = () => Object.keys(G.pan).filter(k => k !== 'flesh' && k !== 'dry' && G.pan[k] > 5).length, rich = () => foodMonths() > 1.5 && !G.foes.length;
@@ -70,22 +70,32 @@
   /* ---------- Труд ---------- */
   const spotOf = (b, k) => { const q = b.it.find(z => IT[z.k].as === k && z.p >= 1); if (!q) return null; const cs = [q.i, ...IT[q.k].w > 1 ? [q.i + 1] : []], U = new Set(b.it.filter(z => !IT[z.k].pass).flatMap(z => [z.i, ...IT[z.k].w > 1 ? [z.i + 1] : []])), F = new Set(b.fl), i = cs.flatMap(c => [c + N, c - 1, c + 1, c - N]).find(j => F.has(j) && !U.has(j)); return i == null ? { x: X(q.i) + .5, y: Y(q.i) + .9, q } : { x: X(i) + .5, y: Y(i) + .5, q }; };
   const crew = (b, e) => G.elves.some(q => q !== e && q.job && q.job.k === 'shop' && q.job.id === b.id);
-  /* шерсть и волокно сначала вещи, которую поставил игрок (гобелен, полог): пока она ждёт, сами одежду не шьют */
-  const HOLD = ['shirt', 'cloak'], held = () => G.blds.some(b => b.k === 'room' && b.it.some(q => !(q.p > 0) && ['tape', 'drape', 'harp'].includes(q.k)));
-  function jobFor(e, w) { for (const k in DO) { const d = DO[k]; if (S().off[k] || HOLD.includes(k) && held() || (w ? d.w !== w : d.w === 'cook') || d.no() || enough(k)) continue; const b = rooms(d.at).find(b => !crew(b, e) && spotOf(b, d.at)); if (b) return { k: 'shop', id: b.id, d: k }; } return null; }
+  /* сырьё сначала тому, что поставил или обещал игрок: вещи в комнате, стройке из камня, венцу по заказу. Сами берут только то, что останется */
+  const WAITS = { fib: { tape: 6, drape: 6, harp: 2 }, wool: { tape: 2 }, amber: { lamp: 1, rune: 2 } }, TAKES = { shirt: ['fib', SHIRT], cloak: ['wool', MODS.captive.api.COAT], ring: ['amber', 1], stone: ['stone', 4] };
+  const kept = r => {
+    if (r === 'stone') return MODS.captive.api.demand() + G.blds.reduce((s, b) => s + (b.k === 'room' && b.ff === 'stone' && b.fd !== 'stone' && !b.sp1 ? Math.ceil(b.fl.length / 2) : 0), 0);
+    let n = 0; for (const b of G.blds) if (b.k === 'room') for (const q of b.it) if (!(q.p > 0) && !q.pd) n += WAITS[r][q.k] || 0;
+    return n + (r === 'amber' && (S().ord.crown > 0 || G.tr.ord.some(o => o.pay.some(p => p[0] === 'crown')) && !S().jew.some(q => q.k === 'crown' && !q.e)) ? 3 : 0);
+  };
+  const held = k => { const t = TAKES[k]; if (!t) return false; const n = kept(t[0]); return n > 0 && ({ fib: S().fib, wool: G.wool, amber: S().amber, stone: G.stone_n }[t[0]] - n < t[1]); };
+  /* заказ игрока, который можно выполнить уже сейчас: без сырья он своих вещей не задерживает */
+  const asked = () => Object.keys(S().ord).some(k => S().ord[k] > 0 && !cant(k));
+  /* спелое гибнет, а сеять пора: сначала сад, потом передышка и своя вещь */
+  const field = e => e.pr.garden > 0 && gardenJob(e, new Set(G.elves.filter(q => q !== e && q.job && q.job.i != null).map(q => q.job.i)), 1);
+  function jobFor(e, w) { for (const k in DO) { const d = DO[k]; if (S().off[k] || held(k) || (w ? d.w !== w : d.w === 'cook') || d.no() || enough(k)) continue; const b = rooms(d.at).find(b => !crew(b, e) && spotOf(b, d.at)); if (b) return { k: 'shop', id: b.id, d: k }; } return null; }
   /* Полного безделья в роще почти не бывает, и дела «на досуге» не делались годами (замер: за 7 лет ни рубахи, ни кольца, в храм никто не зашёл).
      Поэтому один из трёх лучших мастеров сам берётся за одну вещь: ремесло раз в месяц, искусство раз в два. S().ug: когда снова; бросил начатое, возьмутся через четверть месяца. Ноль в «Важности дел» и «Не делать» запрещают, как и раньше */
   const TURN = { craft: 1, art: 2 }, hands = w => G.elves.filter(e => e.pr[w] > 0 && !refuse(e) && !(e.mal > 30)).sort((a, b) => b.sk[w] - a.sk[w] || a.id - b.id).slice(0, 3), wait1 = w => Math.max(0, ((S().ug || {})[w] || 0) - G.t);
   function turn(e) {
     if (e.food < 60 || e.rest < 35) return null;
-    if (Object.values(S().ord).some(n => n > 0)) return null; // сначала заказы игрока
-    for (const w in TURN) { if (wait1(w) || !hands(w).includes(e)) continue; const net = w === 'craft' && nude().length && S().fib < SHIRT && !S().off.shirt && nJob(e, null, 1), j = net || jobFor(e, w); if (j) { (S().ug ||= {})[w] = G.t + DAY * .25; if (!net) j.own = 1; return j; } }
+    if (asked()) return null; // сначала заказы игрока
+    for (const w in TURN) { if (wait1(w) || !hands(w).includes(e)) continue; const net = w === 'craft' && nude().length && S().fib < SHIRT && !S().off.shirt && nJob(e, null, 1), j = net || jobFor(e, w); if (j) { if (field(e)) return null; (S().ug ||= {})[w] = G.t + DAY * .25; if (!net) j.own = 1; return j; } }
     return null;
   }
   const toTemple = e => { if (e.pry > G.t) return null; const l = rooms('temple').filter(b => !(ded(b) === 'blood' && hasT(e, 'pure'))); return l.length ? { k: 'pray', id: l.sort((p, q) => q.bt.l - p.bt.l)[0].id } : null; };
   const toHarp = e => { if (e.hrp > G.t) return null; const b = G.blds.find(b => b.k === 'room' && b.st === 'done' && MODS.crown.ok(b) && b.it.some(q => q.k === 'harp' && q.p >= 1) && !G.elves.some(z => z.job && z.job.k === 'harp' && z.job.id === b.id)); return b ? { k: 'harp', id: b.id, t: 9 } : null; };
   /* передышка раз в полтора месяца, если есть где: храм, арфа или скамья. e.lzr: когда снова */
-  const rest1 = e => { if (e.lzr > G.t) return null; const j = toTemple(e) || toHarp(e) || MODS.street.idle(e); if (j) e.lzr = G.t + DAY * 1.5; return j; };
+  const rest1 = e => { if (e.lzr > G.t) return null; const j = toTemple(e) || toHarp(e) || MODS.street.idle(e); if (!j || field(e)) return null; e.lzr = G.t + DAY * 1.5; j.br = 1; return j; };
   const dice = () => { const s = S(); s.r = (Math.imul(s.r ?? (G.seed | 0) + 991, 1664525) + 1013904223) >>> 0; return s.r / 4294967296; };
   function nettle(g) { for (let t = 0; t < 300; t++) { const a = dice() * 7, r = 7 + dice() * 12, x = N / 2 + Math.cos(a) * r | 0, y = N / 2 + Math.sin(a) * r | 0, i = ix(x, y); if (!inb(x, y) || !bare(i) || !pass(x, y) || (G.bog || []).some(b => b.i === i) || (G.wp || []).some(p => p.i === i) || S().nt.some(p => Math.hypot(X(p.i) - x, Y(p.i) - y) < 3)) continue; S().nt.push({ i, g }); return; } }
   /* крапива: по просьбе игрока её собирают и без ткацкой, сами только для станка */
@@ -177,7 +187,7 @@
     return `<div class="card flat"><h3>Повар${on.length ? '' : ' не назначен'}</h3><small>${on.length ? 'Повар сначала готовит, потом делает обычную работу.' : 'Без повара готовят, только когда нет других дел.'}\nУмение медленно растёт от готовки.</small>${on.map(row).join('')}${(allC || !on.length ? of.slice(0, allC ? 99 : 3) : []).map(row).join('')}${of.length > (on.length ? 0 : 3) || allC ? `<div class="row">${B('cooks', '', allC ? 'Свернуть' : on.length ? 'Назначить другого' : 'Показать всех')}</div>` : ''}</div>`;
   };
   MODS.room.more1 = b => {
-    let h = ''; const s = S(); for (const k in DO) { const d = DO[k]; if (!b.as || !b.as[d.at] || d.hide && d.hide() || d.hid && d.hid()) continue; const no = d.no() || (enough(k) && enough(k) + (d.ask ? '. Меню «Ремесло»' : '. Впрок закажите в меню «Ремесло»')), e = G.elves.find(q => q.job && q.job.k === 'shop' && q.job.id === b.id && q.job.d === k); h += `<div class="card flat"><h3>${d.n}</h3><small>${d.d()}\n${s.off[k] ? e ? 'Доделают начатое. Новых не будет: вы запретили.' : 'Не делают: вы запретили.' : e ? `Делает: ${e.n}, ${Math.min(99, (e.job.p || 0) / d.t * 100) | 0}%.` : no ? no + '.' : d.w !== 'cook' && foodMonths() <= 1.5 ? 'Ждёт: еды меньше чем на 1,5 месяца. По заказу сделают и сейчас.' : d.w && !G.elves.some(q => q.pr[d.w] > 0) ? `Некому: у всех «${WORK[d.w]}» на нуле.` : HOLD.includes(k) && held() ? 'Ждёт: сырьё сперва пойдёт на вещь для комнаты.' : TURN[d.w] && hands(d.w)[0] ? `Сами возьмутся ${wait1(d.w) ? `через ${daysOf(wait1(d.w))}` : 'скоро'}. Лучший мастер: ${hands(d.w)[0].n}.` : 'Можно делать, ждёт свободных рук.'}</small>${d.ask ? '' : `<div class="row">${B('off', k, s.off[k] ? 'Разрешить' : 'Не делать')}</div>`}</div>`; }
+    let h = ''; const s = S(); for (const k in DO) { const d = DO[k]; if (!b.as || !b.as[d.at] || d.hide && d.hide() || d.hid && d.hid()) continue; const no = d.no() || (enough(k) && enough(k) + (d.ask ? '. Меню «Ремесло»' : '. Впрок закажите в меню «Ремесло»')), e = G.elves.find(q => q.job && q.job.k === 'shop' && q.job.id === b.id && q.job.d === k); h += `<div class="card flat"><h3>${d.n}</h3><small>${d.d()}\n${s.off[k] ? e ? 'Доделают начатое. Новых не будет: вы запретили.' : 'Не делают: вы запретили.' : e ? `Делает: ${e.n}, ${Math.min(99, (e.job.p || 0) / d.t * 100) | 0}%.` : no ? no + '.' : d.w !== 'cook' && foodMonths() <= 1.5 ? 'Ждёт: еды меньше чем на 1,5 месяца. По заказу сделают и сейчас.' : d.w && !G.elves.some(q => q.pr[d.w] > 0) ? `Некому: у всех «${WORK[d.w]}» на нуле.` : held(k) ? 'Ждёт: сырьё нужно для стройки, вещи в комнате или венца по заказу.' : asked() ? 'Ждёт: сначала выполнят ваши заказы.' : TURN[d.w] && hands(d.w)[0] ? `Сами возьмутся ${wait1(d.w) ? `через ${daysOf(wait1(d.w))}` : 'скоро'}. Лучший мастер: ${hands(d.w)[0].n}.` : 'Можно делать, ждёт свободных рук.'}</small>${d.ask ? '' : `<div class="row">${B('off', k, s.off[k] ? 'Разрешить' : 'Не делать')}</div>`}</div>`; }
     if (b.as && b.as.kitchen) h = cooks() + h; if (b.as && b.as.loom) h += MODS.cloth.ui.hue();
     if (b.as && (b.as.loom || b.as.amber || b.as.carve)) h += `<p>${b.as.loom ? `Волокно: ${s.fib}. Шерсть: ${G.wool | 0}.` : b.as.amber ? `Янтарь: ${s.amber}. Его дают вековые деревья в 6-м месяце и деревья рядом с погибшими в набеге.` : `Глыбы: ${G.stone_n | 0}. Упавшие ветви: ${s.logs}.`}</p>`;
     if (b.as && b.as.stall) h += `<p>${b.ps.length < 3 ? 'Гостям не пройти: нужно не меньше трёх дверей.' : 'Гости встают здесь.\nСтоят: в 1,5 раза дольше.\nЦены: на 10% лучше.'}</p>`;
