@@ -153,11 +153,11 @@
   /* орк, дровосек с секирой и тролль: полминуты пустой земли, и они ломают ближайший люк и спускаются по одному */
   function hunt(f, dt) {
     if (!['orc', 'xbow', 'troll'].includes(f.k) || f.flee) return false;
-    if (f.y >= N * 2) { if (f.age > DAY * .9 || G.raid0 > 1 && G.rk >= G.raid0 * FOE[f.k].br) return false; const c = comp(ix(f.x | 0, f.y | 0)); let t = null, td = 1e9; for (const e of G.elves) if (!e.down && e.y >= N * 2 && comp(ix(e.x | 0, e.y | 0)) === c) { const d = Math.hypot(e.x - f.x, e.y - f.y); if (d < td) { td = d; t = e; } } if (!t || td < 6.9) return false; f.age = (f.age || 0) + dt; go(f, t.x, t.y, dt, 1); return true; }
+    if (f.y >= N * 2) { if (f.age > DAY * .9 || G.raid0 > 1 && G.rk + (G.rout || 0) >= G.raid0 * FOE[f.k].br) return false; const c = comp(ix(f.x | 0, f.y | 0)); let t = null, td = 1e9; for (const e of G.elves) if (!e.down && e.y >= N * 2 && comp(ix(e.x | 0, e.y | 0)) === c) { const d = Math.hypot(e.x - f.x, e.y - f.y); if (d < td) { td = d; t = e; } } if (!t || td < 6.9) return false; f.age = (f.age || 0) + dt; go(f, t.x, t.y, dt, 1); return true; }
     if (f.y >= N) return false; let b = f.hb && byId(G.blds, f.hb);
     if (near2(f, 7) || b && (b.vt == null || !folk(b).length)) { f.hb = 0; if (!b || near2(f, 7)) return false; b = null; }
     if (!b) { if (!((G.nog || 0) > 30)) return false; let bd = 1e9; for (const q of dug()) if (q.vt != null && folk(q).length) { const d = Math.hypot(X(q.vt) + .5 - f.x, Y(q.vt) + .5 - f.y); if (d < bd) { bd = d; b = q; } } if (!b) return false; f.hb = b.id; f.clb = 2; }
-    f.age = (f.age || 0) + dt; if (f.age > DAY * .9 || G.raid0 > 1 && G.rk >= G.raid0 * FOE[f.k].br) { f.hb = 0; return false; }
+    f.age = (f.age || 0) + dt; if (f.age > DAY * .9 || G.raid0 > 1 && G.rk + (G.rout || 0) >= G.raid0 * FOE[f.k].br) { f.hb = 0; return false; }
     if (Math.hypot(X(b.vt) + .5 - f.x, Y(b.vt) + .5 - f.y) > 1.9) { go(f, X(b.vt) + .5, Y(b.vt) + .5, dt, 1.2); return true; } if (shut(b)) return hatch(f, dt); if (G.foes.some(q => q !== f && q.hb === b.id && q.y < N && q.lad > 0 && !(f.lad > q.lad))) { f.mv = 0; return true; }
     go(f, b.cx, b.cy, dt, .5); return true;
   }
@@ -188,7 +188,7 @@
   /* вражеский стрелок достаёт до помоста, но вполсилы */
   function foe(f, dt) {
     const q = FOE[f.k]; if (!any) return false; if (hunt(f, dt) || climb(f, dt) || smoke(f, dt) || hatch(f, dt)) return true; if (!CRN || !q.rng || f.flee || f.y >= N) return false; let t = null, td = q.rng + 1.5; for (const e of G.elves) if (!e.down && e.y >= N && e.y < N * 2) { const d = flatD(e, f); if (d < td) { td = d; t = e; } } if (!t || G.elves.some(e => !e.down && e.y < N && hyp(e, f) < Math.min(7, td))) return false;
-    f.age = (f.age || 0) + dt; if (f.age > DAY * .9 || G.raid0 > 1 && G.rk >= G.raid0 * q.br) return false; if (td > q.rng) { go(f, t.x, flatY(t.y), dt, .6); return true; }
+    f.age = (f.age || 0) + dt; if (f.age > DAY * .9 || G.raid0 > 1 && G.rk + (G.rout || 0) >= G.raid0 * q.br) return false; if (td > q.rng) { go(f, t.x, flatY(t.y), dt, .6); return true; }
     if (f.cd <= 0) { FX.push({ k: 'arrow', x: f.x, y: f.y - .4, X: t.x, Y: t.y - .4, foe: 1 }); f.cd = 1.4; f.fl = t.x < f.x ? 1 : 0; f.sw = .3; hurtElf(t, q.dmg * .5 * MODS.runef.bite(f) * (.8 + rnd() * .5), f.k); } return true;
   }
 
