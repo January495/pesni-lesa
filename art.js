@@ -245,21 +245,37 @@ function cropSpr(k0, g, s) { const q0 = CROPS[k0] || {}, k = q0.im || k0, u = c 
 /* земля это фон: пятна близкие по светлоте и не яркие, чтобы взгляд шёл к эльфам и постройкам */
 const GROUND = [['#86a557', '#92b15f', '#9fbd6a'], ['#809d50', '#8da957', '#9bb462'], ['#a8915a', '#b39b60', '#bfa76b'], ['#d0dae7', '#dae4ef', '#e8eff7']];
 const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
-let ground = null, gKey = '';
+let ground = null, gKey = '', gNext = null; // gNext: земля следующего времени года, её пишут по частям заранее
+const gSig = () => { let h = 0; for (let i = 0; i < NN; i++) h = Math.imul(h, 31) + MODS.mech.natural(i) * 8 + G.gr[i] | 0; return h; };
 function drawGround(s) {
-  const key = G.seed + ':' + s + ':' + N; if (gKey === key) return; gKey = key;
+  const key = G.seed + ':' + s + ':' + N; if (gKey === key) return; const q = gNext; gNext = null; gKey = key;
+  if (q && q.key === key && q.sig === gSig()) { while (!q.it.next().done); const o = ground; ground = q.cv; if (o) o.width = o.height = 0; return; }
+  if (!ground) ground = document.createElement('canvas'); for (const _ of groundGen(s, ground));
+}
+/* за полмесяца до смены времени года готовим землю и спрайты понемногу, по 3 мс за кадр: иначе первый кадр сезона замирает */
+function warmSeason() {
+  const a = season(), at = t => Math.floor(t / DAY / SEASON_DAYS) % 4; if (at(G.t) !== a || at(G.t + 45) === a) { if (gNext && gNext.key !== G.seed + ':' + (a + 1) % 4 + ':' + N) gNext = null; return; }
+  const s = (a + 1) % 4, key = G.seed + ':' + s + ':' + N, t0 = performance.now();
+  if (!gNext || gNext.key !== key) { const cv = document.createElement('canvas'); gNext = { key, sig: gSig(), cv, it: groundGen(s, cv), i: 0 }; }
+  const q = gNext; while (performance.now() - t0 < 3) {
+    if (q.i < NN) { const i = q.i++, w = G.tree[i], c = G.crop[i]; if (w && !w.o) treeSpr(w, i, s); if (c) cropSpr(c.k, c.g, s); }
+    else if (q.i < NN + G.blds.length) { const b = G.blds[q.i++ - NN]; if (b.k !== 'room') b.hut ? rmHut(s) : buildSpr(b.k, b.sp, s); }
+    else if (q.it.next().done) return;
+  }
+}
+function* groundGen(s, ground) {
   const Q = 8, n = N * Q, a = document.createElement('canvas'); a.width = a.height = n; const c = a.getContext('2d'), im = c.createImageData(n, n), D = im.data;
   const n1 = noise(G.seed + 11, 26), n2 = noise(G.seed + 12, 7), P = GROUND[s].map(hex), W = s === 3 ? [hex('#a9c6dc'), hex('#7fa6c8'), hex('#5f8bb5')] : [hex('#7cc3c4'), hex('#4d9fb4'), hex('#2f7396')], bank = s === 3 ? hex('#b9c3d3') : hex('#d8c48c');
   const GN = G.gr.map((v, i) => MODS.mech.natural(i)); // отвод воды рисует mech.js поверх
   const K = N + 2, mk = f => { const m = new Uint8Array(K * K); for (let y = 0; y < K; y++) for (let x = 0; x < K; x++) m[y * K + x] = f(GN[ix(Math.max(0, Math.min(N - 1, x - 1)), Math.max(0, Math.min(N - 1, y - 1)))]) ? 1 : 0; return m; }; // с каймой в клетку: край повторяется
   const bil = (x, y, m) => { x -= .5; y -= .5; const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, i = (Y + 1) * K + X + 1; return (m[i] * (1 - u) + m[i + 1] * u) * (1 - v) + (m[i + K] * (1 - u) + m[i + K + 1] * u) * v; };
   const wet = mk(q => q === 2 || q === 3), dp = mk(q => q === 3), md = mk(q => q === 1);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x / Q, Y = y / Q, w = bil(X, Y, wet) + (n2(x, y) - .5) * .16; let o;
+  yield; for (let y = 0; y < n; y++) { if (!(y % 8)) yield; for (let x = 0; x < n; x++) { const X = x / Q, Y = y / Q, w = bil(X, Y, wet) + (n2(x, y) - .5) * .16; let o;
     if (w > .5) { const d = bil(X, Y, dp) + (n1(x, y) - .5) * .2; o = d > .6 ? W[2] : w > .72 ? W[1] : W[0]; } else if (w > .36) o = bank; else { const v = n1(x, y) * .7 + n2(x, y) * .3 + bil(X, Y, md) * .22; o = v > .72 ? P[2] : v > .46 ? P[1] : P[0]; }
-    const i = (y * n + x) * 4; D[i] = o[0]; D[i + 1] = o[1]; D[i + 2] = o[2]; D[i + 3] = 255; }
-  c.putImageData(im, 0, 0); if (!ground) ground = document.createElement('canvas'); if (ground.width !== N * T) ground.width = ground.height = N * T; const g = ground.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(a, 0, 0, N * T, N * T);
+    const i = (y * n + x) * 4; D[i] = o[0]; D[i + 1] = o[1]; D[i + 2] = o[2]; D[i + 3] = 255; } }
+  c.putImageData(im, 0, 0); if (ground.width !== N * T) ground.width = ground.height = N * T; const g = ground.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(a, 0, 0, N * T, N * T); yield;
   const R = rng(G.seed + s); g.lineCap = 'round';
-  for (let i = 0; i < 5200 * NN / 4096; i++) { const x = R() * N, y = R() * N, k = GN[ix(x | 0, y | 0)], px = x * T, py = y * T; if (k > 1) { if (k < 4 && R() < .35) { g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + 5, py - 3, px + 11, py); g.stroke(); } continue; }
+  for (let i = 0; i < 5200 * NN / 4096; i++) { if (!(i % 200)) yield; const x = R() * N, y = R() * N, k = GN[ix(x | 0, y | 0)], px = x * T, py = y * T; if (k > 1) { if (k < 4 && R() < .35) { g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + 5, py - 3, px + 11, py); g.stroke(); } continue; }
     if (s === 3) { if (R() < .3) el(g, px, py, 5, 1.8, 'rgba(255,255,255,.7)'); continue; } g.strokeStyle = GROUND[s][R() < .5 ? 0 : 2]; if (n2(x * Q + 40, y * Q) < .5) { R(); continue; } /* трава кучками, между ними пусто */ g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py); g.lineTo(px - 2, py - 5); g.moveTo(px + 2, py); g.lineTo(px + 3, py - 6); g.moveTo(px + 4, py); g.lineTo(px + 7, py - 4); g.stroke();
     if (k === 1 && R() < (s === 2 ? .12 : .4)) { const f = ['#f3ecd8', '#dfa9bb', '#bda6d6', '#e5c878'][R() * 4 | 0]; el(g, px - 2, py - 6, 2, 2, f); el(g, px + 7, py - 5, 1.7, 1.7, f); } }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (G.gr[ix(x, y)] === 4) { const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(q => inb(x + q[0], y + q[1]) && G.gr[ix(x + q[0], y + q[1])] === 4).length, r = 11 + R() * 7 + nb * 1.6, X = x * T + 16 + (y % 2 ? 7 : -7) + (R() - .5) * 12, Y = y * T + 18 + (R() - .5) * 12; /* внутри скалы камни крупнее и заходят друг на друга, чтобы не стояли рядами */ el(g, X + 4, Y + 9, r * 1.1, r * .5, 'rgba(24,26,52,.25)'); pth(g, `M${X - r} ${Y + 9}L${X - r * .8} ${Y - r * .5}L${X - r * .1} ${Y - r}L${X + r * .8} ${Y - r * .4}L${X + r} ${Y + 9}Z`, '#8d8199'); pth(g, `M${X - r * .8} ${Y - r * .5}L${X - r * .1} ${Y - r}L${X + r * .8} ${Y - r * .4}L${X} ${Y - 1}Z`, s === 3 ? '#fff' : '#b9aebf'); pth(g, `M${X} ${Y - 1}L${X + r * .8} ${Y - r * .4}L${X + r} ${Y + 9}L${X + 3} ${Y + 9}Z`, '#6d617c'); }

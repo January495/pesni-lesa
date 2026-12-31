@@ -66,7 +66,7 @@
     magic: (t, P) => t === 'rit' ? P.rit() : MODS.study.ui.magicPage(),
     elves: (t, P) => ({ list: P.list, prio: P.prio, call: () => pageOf('calling'), bed: () => pageOf('bed'), fun: () => pageOf('beauty'), hurt: () => pageOf('spark') })[t](),
     war: (t, P) => ({ raid: P.raid, tact: () => pageOf('stun'), capt: () => MODS.captive.ui.part('capt') })[t](),
-    world: t => `<div class="row"><button class="go" data-act="world">Карта и история мира</button></div>${pageOf(t === 'folk' ? 'trade' : 'trek')}`,
+    world: t => `${t === 'trek' && !G.world ? '' : '<div class="row"><button data-act="world">Карта и история мира</button></div>'}${pageOf(t === 'folk' ? 'trade' : 'trek')}`,
     log: (t, P) => ({ rec: P.rec, book: P.book, set: P.set, help: () => MODS.tutor ? MODS.tutor.ui.help() : '' })[t]()
   };
 

@@ -108,3 +108,5 @@ summary{color:var(--ink)}
 /* карточка со своим цветом остаётся плиткой: тексту нужны поля */
 #sb div.card[style*="background"]{border-top:0;border-radius:10px;padding:10px 14px;margin-bottom:8px}
 #sb .row.two>button{flex:1 1 40%}
+
+#sheet[data-p=sel] #sh h2{font-size:25px}

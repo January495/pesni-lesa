@@ -22,7 +22,7 @@ const act = {
 };
 MODS.magic = {
   init(G) { G.gem ??= { m: 0, w: 1, t: 0 }; },
-  slow() { for (const e of G.elves) if (e.rush && G.t > e.rush) { e.rush = 0; e.rest = Math.min(e.rest, 14); jot(`${e.n}: спешная песня кончилась, пора спать.`, e.x, e.y); } },
+  slow(dt) { const s = G.gem; if (s && s.m < CAP && G.mana >= manaCap() - .01) { s.m = Math.min(CAP, s.m + dt * manaSrc() * MANA_IN * (G.lv.moon > 3 ? 2 : 1) / 4); if (s.m >= CAP) jot('Певчий камень полон: в него ушла лишняя мана.', N / 2, N / 2); } for (const e of G.elves) if (e.rush && G.t > e.rush) { e.rush = 0; e.rest = Math.min(e.rest, 14); jot(`${e.n}: спешная песня кончилась, пора спать.`, e.x, e.y); } },
   spd(e) { return e.rush > G.t ? 4 : 1; }, voice(e) { return e.rush > G.t ? 2 : 1; },
   // оберег: первый смертельный удар камень берёт на себя
   spare(e) { if (e.bd && MODS.war && MODS.war.save(e)) return true; const s = G.gem; if (!s || !s.w || s.m < WARD) return false; s.m -= WARD; e.hp = 25; say(`Певчий камень принял смертельный удар. ${e.n} на ногах, камень: −${WARD} маны.`, 'good', e.x, e.y); FX.push({ k: 'bloom', x: e.x, y: e.y, r: 1.5, soft: 1 }); return true; },
@@ -35,6 +35,6 @@ MODS.magic = {
   }
 };
 function stone() {
-  const s = G.gem, e = pour(), c = s.t > G.t; return `<div class="card flat"><h3>Певчий камень: ${Math.round(s.m)} из ${CAP}</h3><small>Камень копит силу про запас.\nЗапас маны: до ${CAP}.\nЭту ману можно взять сверх предела.</small><div class="row"><button data-m="magic" data-a="pour" ${s.m >= CAP || !e || c ? 'disabled' : ''}>Влить силу<small>${s.m >= CAP ? 'полон' : c ? 'остывает' : e ? `${e.n}: истощение +12, в камне +4` : 'все истощены'}</small></button><button data-m="magic" data-a="open" ${s.m < 1 ? 'disabled' : ''}>Вскрыть<small>мана +${Math.round(s.m)}</small></button></div><div class="row"><button data-m="magic" data-a="ward" class="${s.w ? 'sel' : ''}">Оберег: ${s.w ? 'включён' : 'выключен'}<small>эльф выживет после смертельного удара, камень −${WARD} маны</small></button></div></div>`;
+  const s = G.gem, e = pour(), c = s.t > G.t; return `<div class="card flat"><h3>Певчий камень: ${Math.round(s.m)} из ${CAP}</h3><small>Камень копит силу про запас.\nКогда мана на пределе: четверть прироста идёт сюда.\nЗапас маны: до ${CAP}.\nЭту ману можно взять сверх предела.</small><div class="row"><button data-m="magic" data-a="pour" ${s.m >= CAP || !e || c ? 'disabled' : ''}>Влить силу<small>${s.m >= CAP ? 'полон' : c ? 'остывает' : e ? `${e.n}: истощение +12, в камне +4` : 'все истощены'}</small></button><button data-m="magic" data-a="open" ${s.m < 1 ? 'disabled' : ''}>Вскрыть<small>мана +${Math.round(s.m)}</small></button></div><div class="row"><button data-m="magic" data-a="ward" class="${s.w ? 'sel' : ''}">Оберег: ${s.w ? 'включён' : 'выключен'}<small>эльф выживет после смертельного удара, камень −${WARD} маны</small></button></div></div>`;
 }
 }

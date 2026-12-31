@@ -132,7 +132,7 @@
     // красота: всё, кроме скульптур и образов, вместе даёт не больше половины нужного
     const P = [], n = 2 + b.fl.length / 8, add = (t, v) => { if (v) P.push([t, v]); }, W = wallsOf(b), col = W.filter(q => q[1].k === 'c').length, old = W.filter(q => q[1].old).length;
     add('Колонны', Math.min(4, col)); add('Вековые стволы', Math.min(3, old)); add('Раненые стволы', -W.filter(q => q[1].st === 'done' && q[1].hp < q[1].mh * .5 || q[1].st === 'gap').length); if (b.fd === 'root') add('Пол из корней', 1); if (b.lv && b.as.hall) b.lv > 1 ? add('Темно и низко', -2) : add('Вид с высоты', 2);
-    { let v = 0; const c = {}; for (const q of it) if (!(q.k === 'stand' && !MODS.handy.stands(q)) && (c[q.k] = (c[q.k] || 0) + 1) < 4) v += (IT[q.k].bt || 0) + (q.k === 'stand' && MODS.handy.stands(q) ? 2 : 0) + (IT[q.k].flat ? 0 : QB[q.q || 0]); add('Мебель и огни', Math.round(v * 10) / 10); }
+    { let v = 0, bad = 0; /* кривая работа отдельной строкой: иначе ноль нечем объяснить */ const c = {}; for (const q of it) if (!(q.k === 'stand' && !MODS.handy.stands(q)) && (c[q.k] = (c[q.k] || 0) + 1) < 4) { const m = IT[q.k].flat ? 0 : QB[q.q || 0]; v += (IT[q.k].bt || 0) + (q.k === 'stand' && MODS.handy.stands(q) ? 2 : 0) + Math.max(0, m); bad -= Math.min(0, m); } add('Мебель и огни', Math.round(v * 10) / 10); add('Кривая работа', -Math.round(bad * 10) / 10); }
     let v = P.reduce((s, q) => s + q[1], 0); const over = v > n / 2; if (over) v = n / 2;
     for (const a of G.bty && G.bty.art || []) if (a.rm === b.id) { add(`Образ «${a.t}»`, ART[a.q]); v += ART[a.q]; }
     for (const q of it) if (q.k === 'statue') { const z = Math.min(3, q.q + (q.who && b.as.temple && it.some(a => a.k === 'altar' && a.ded === 'dead') ? 1 : 0)); add(q.t || 'Скульптура', ART[z]); v += ART[z]; }
@@ -254,10 +254,13 @@
   /* дела комнаты по порядку: стены, потом пол и мебель */
   const tasks = (b, W = wallsOf) => { const o = b.lv ? MODS.crown.tasks(b) : []; if (b.lv && !MODS.crown.ok(b)) return o; for (const m of mvs(b)) if (!G.tree[m.i].f) o.push({ i: m.i, mv: m }); const go = o.length; for (const [i, w] of W(b)) if (w.st !== 'done' && ready(i, w)) o.push({ i, w }); if (o.length || b.st === 'grow') return o; if (!live(b) || b.nd === 1) return o; for (const q of b.it) if (q.p < 1 && !(IT[q.k].seed && !q.pd && G.seeds < 1) && !(IT[q.k].cost && !q.pd && !IT[q.k].cost(1))) o.push({ i: q.i, q }); if (b.ff && b.ff !== b.fd) { if (b.ff !== 'stone' || b.sp1 || G.stone_n >= Math.ceil(b.fl.length / 2)) o.push({ i: b.fl[Math.min(b.fl.length - 1, Math.floor((b.fp || 0) * b.fl.length))], f: 1 }); } return o; };
   const onIt = (i, e) => G.elves.filter(q => q !== e && q.job && q.job.k === 'room' && q.job.i === i).length;
-  function pickT(b, e, W) { let r = null, bd = 1e9; for (const t of tasks(b, W)) { const n = onIt(t.i, e); if (n > (t.w || t.mv ? 1 : 0)) continue; const d = far(t.i, ix(e.x | 0, e.y | 0)) + n * 30 - (t.mv ? 8 : 0); if (d < bd) { bd = d; r = t; } } return r; }
+  /* без этого комната не работает: очаг, станок, ложе, полка. Такое делают первым */
+  const main1 = k => !!(IT[k].as || IT[k].beds || k === 'seat' || k === 'shelf');
+  const doing1 = j => { const b = byId(G.blds, j.id), q = b && b.st === 'done' && b.it.find(z => z.i === j.i && z.p < 1); return q ? `делает: ${low1(IT[q.k].n)}` : ''; };
+  function pickT(b, e, W) { let r = null, bd = 1e9; for (const t of tasks(b, W)) { const n = onIt(t.i, e); if (n > (t.w || t.mv ? 1 : 0)) continue; const d = far(t.i, ix(e.x | 0, e.y | 0)) + n * 30 - (t.mv ? 8 : 0) - (t.q && main1(t.q.k) ? 12 : 0); if (d < bd) { bd = d; r = t; } } return r; }
   const spot1 = (i, e) => { let b = null, bv = 1e9; for (const j of [i, ...near8(i)]) { if (!pass(X(j), Y(j)) || j === i && WK[i] || WK[j] === 3) continue; const v = far(j, i) + Math.hypot(X(j) + .5 - e.x, Y(j) + .5 - e.y) * .3 + (G.gr[j] === 2 ? 5 : 0); if (v < bv) { bv = v; b = { x: X(j) + .5, y: Y(j) + .5 }; } } return b; };
   function wallDone(b, i, w) {
-    const gap = w.st === 'gap'; w.p = 0; w.st = 'done'; w.hp = w.mh = w.k === 'b' || w.k === 'g' ? (G.lv.home > 2 ? 80 : 40) : HP[w.sp] || 60; if (w.k === 't' || w.k === 'c') { G.tree[i] = null; if (!gap) book().sung++; } FX.push({ k: 'bloom', x: X(i) + .5, y: Y(i) + .5, r: 1 }); reocc();
+    const gap = w.st === 'gap'; w.p = 0; w.st = 'done'; w.hp = w.mh = w.k === 'b' || w.k === 'g' ? (lvOf('home') > 2 ? 80 : 40) : HP[w.sp] || 60; if (w.k === 't' || w.k === 'c') { G.tree[i] = null; if (!gap) book().sung++; } FX.push({ k: 'bloom', x: X(i) + .5, y: Y(i) + .5, r: 1 }); reocc();
     for (const q of [b, ...share(i)]) { calc(q); if (live(q) && gap && !q.gp) say(`${name(q)}: стена снова цела.`, 'good', q.cx, q.cy); }
     crownTime(b);
   }
@@ -284,7 +287,7 @@
     if (!mvs(b).length) { delete b.tgo; say(`${name(b)}: место свободно, деревья ушли к стенам.`, 'good', b.cx, b.cy); crownTime(b); }
   }
   function itemDone(b, q, e) {
-    const s = Math.max(e.sk.craft || 0, e.sk.art || 0) + ri(10) - 5 + (G.lv.home > 2 ? 5 : 0); q.p = 1; q.q = IT[q.k].flat ? 1 : s <= 1 ? 0 : s <= 8 ? 1 : s <= 13 ? 2 : 3; q.by = e.id; q.bn = e.n; q.y = year(); calc(b); FX.push({ k: 'bloom', x: X(q.i) + .5, y: Y(q.i) + .5, r: 1, soft: 1 });
+    const s = Math.max(e.sk.craft || 0, e.sk.art || 0) + ri(10) - 5 + (lvOf('home') > 2 ? 5 : 0); q.p = 1; q.q = IT[q.k].flat ? 1 : s <= 1 ? 0 : s <= 8 ? 1 : s <= 13 ? 2 : 3; q.by = e.id; q.bn = e.n; q.y = year(); calc(b); FX.push({ k: 'bloom', x: X(q.i) + .5, y: Y(q.i) + .5, r: 1, soft: 1 });
     if (!b.it.some(z => z.p < 1)) say(`${name(b)}: всё расставлено. Красота: ${BT[b.bt.l]}.`, 'good', b.cx, b.cy);
   }
   function runR(e, j, dt, fin) {
@@ -348,7 +351,7 @@
     command(e, t) { const b = t.t === 'bld' && byId(G.blds, t.id); if (!b || b.k !== 'room' || b.st === 'sing') return null; b.no = 0; const q = pickT(b, e); if (!q) return b.st === 'grow' ? 'Деревья ещё растут' : null; give(e, { k: 'room', id: b.id }); return 'ok'; },
     obey(e, o) { if (o.k !== 'room') return null; const b = byId(G.blds, o.id), t = b && pickT(b, e); return t ? { k: 'room', id: b.id, i: t.i } : null; },
     run(e, j, dt, a) { return j.k === 'room' ? runR(e, j, dt, a.fin) : false; },
-    jobn: { room: 'растит комнату' },
+    jobn: { room: 'растит комнату' }, doing: doing1,
     /* каждый третий рубщик и поджигатель идёт к стволу дома, если он ближе леса */
     foe(f, dt) {
       if (f.flee || f.mad > 0 || !['lumber', 'saw', 'torch'].includes(f.k) || f.id % 3 && !(f.tp && f.rt >= 0)) return false;
@@ -479,8 +482,8 @@
         if (n || b.rm === 'home') h += MODS.bed.card(b);
         const wc = b.it.reduce((z, q) => z + (q.p >= 1 && IT[q.k].wine || 0), 0); h += MODS.tune.ui.card(b) + MODS.haul.ui.room(b) + (MODS.war ? MODS.war.ui.bait(b) : ''); if (wc) h += `<div class="card flat"><h3>Хранит</h3><small>Вино: место на ${wc} мер.</small></div>`;
         if (MODS.room.more1) h += MODS.room.more1(b); h += MODS.homes.card(b);
-        if (b.lv) h += MODS.crown.ui.card(b); if (b.gp || b.cv < .75) h += `<p>Дыр в стене: ${b.gp}. Эльфы зарастят их после набега.</p>`; if (wait) h += `<p>Ждут мастера: ${wait}. Мебель делают эльфы с работой «Пение» или «Ремесло».</p>`;
-        h += `<div class="card flat"><h3>Красота: ${BT[t.l]}</h3>${C1.bar('Красота', Math.max(0, t.v / t.n * 100), 150, '#ffb3c8')}<small>Есть ${n1(t.v)}, нужно ${n1(t.n)}.${b.as && b.as.bed ? `\nНастроение жильцов: +${[0, 1, 2, 4][t.l]}.` : ''}${b.as && b.as.hall ? `\nНастроение всех от красоты: +${[0, 2, 4, 6][t.l]}.` : ''}</small>${t.over ? `<small>Мебель, пол и колонны вместе дают не больше ${n1(t.n / 2)}. Дальше нужны образы и скульптуры.</small>` : ''}${t.P.map(q => `<div class="th"><span>${q[0]}</span><b class="${q[1] < 0 ? 'mi' : 'pl'}">${q[1] < 0 ? '−' : '+'}${n1(Math.abs(q[1]))}</b></div>`).join('')}</div>`;
+        if (b.lv) h += MODS.crown.ui.card(b); if (b.gp || b.cv < .75) h += `<p>Дыр в стене: ${b.gp}. Эльфы зарастят их после набега.</p>`; if (wait) h += `<p>${(q => q ? `<b>Комната ещё не работает, нужно сделать: ${low1(IT[q.k].n)}.</b>\n` : '')(b.it.find(q => q.p < 1 && main1(q.k) && !b.it.some(z => z.p >= 1 && z.k === q.k)))}Ждут мастера: ${wait}. Мебель делают эльфы с работой «Пение» или «Ремесло».</p>`;
+        h += `<div class="card flat"><h3>Красота: ${BT[t.l]}</h3>${C1.bar('Красота', Math.max(0, t.v / t.n * 100), 150, '#ffb3c8', `${n1(t.v)} из ${n1(t.n)}`)}<small>${b.as && b.as.bed ? `Настроение жильцов: +${[0, 1, 2, 4][t.l]}.` : ''}${b.as && b.as.hall ? `${b.as.bed ? '\n' : ''}Настроение всех от красоты: +${[0, 2, 4, 6][t.l]}.` : ''}</small>${t.over ? `<small>Мебель, пол и колонны вместе дают не больше ${n1(t.n / 2)}. Дальше нужны образы и скульптуры.</small>` : ''}${t.P.map(q => `<div class="th"><span>${q[0]}</span><b class="${q[1] < 0 ? 'mi' : 'pl'}">${q[1] < 0 ? '−' : '+'}${n1(Math.abs(q[1]))}</b></div>`).join('')}</div>`;
         const can = Object.keys(ROLE).filter(k => k !== 'none' && seeR(k) && (!b.lv && k !== 'grib' || b.lv && (b.lv > 1 ? MODS.crown.ROLES2 : MODS.crown.ROLES).includes(k)) && b.fl.length >= ROLE[k][1] && !(k === 'stall' && b.ps.length < 3)), r = b.rm === 'none' ? can : [b.rm]; h += `<div class="row wrap">${full === b.id + ':' + b.it.length ? '' : r.map(k => btn('fur', k, `Обставить: ${ROLE[k] ? ROLE[k][0].toLowerCase() : GRP[k]}`, b.it.length ? '' : 'go')).join('')}</div>`;
         if (b.rm !== 'none' && can.length > 1) h += `<details><summary>Сменить назначение</summary><div class="row wrap">${can.filter(k => k !== b.rm).map(k => btn('role', k, ROLE[k][0])).join('')}</div></details>`;
         const gr = Object.keys(GRP).filter(g => g === 'hall' ? b.fl.length >= 25 : g === 'temple' ? b.fl.length >= 16 : g === 'grib' ? b.lv === 2 : 1); h += `<details${b.it.length ? '' : ' open'}><summary>Поставить самому</summary>${gr.map(g => { const l = Object.keys(IT).filter(k => IT[k].g === g && !(IT[k].hide && IT[k].hide()) && !unfit(b, k)); return l.length ? `<h3 class="rh">${GRP[g]}</h3>${l.map(k => `<button class="card" data-m="room" data-a="item" data-v="${k}" data-tip="${C1.esc(IT[k].n + '\n' + IT[k].d + '\nТруд: ' + labour(IT[k].l) + '.')}"><img src="${icon(k)}" alt=""><h3>${IT[k].n}</h3><small>${IT[k].d}</small><span class="m">Труд: ${labour(IT[k].l)}</span></button>`).join('')}` : ''; }).join('')}</details>`;

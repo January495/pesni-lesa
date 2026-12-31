@@ -11,6 +11,7 @@
   const share = cs => { let n = 0, o = 0; for (const i of cs || []) { const t = G.tree[i]; if (t && !t.o) { n++; if (t.g >= OLD) o++; } } return n ? o / n : 0; }, age = cs => 1 + .15 * share(cs);
   const cellsAt = b => b.k === 'room' || b.up ? [] : cells(b.k, b.x, b.y).map(([x, y]) => ix(x, y));
   const near = e => { let n = 0; for (const q of G.elves) if (q !== e && q.singing && !q.down && lvl(q) === lvl(e) && Math.hypot(q.x - e.x, q.y - e.y) < R) n++; return n ? n > 1 ? 1.3 : 1.2 : 1; };
+  const harp = e => { const b = e.job.id && byId(G.blds, e.job.id); return b && b.it && b.it.some(q => q.k === 'harp' && q.p >= 1) ? 1.1 : 1; };
   const pct = v => `${v > 1 ? '+' : '−'}${Math.abs(Math.round((v - 1) * 100))}%`;
   /* строки для карточки: сила и из чего она сложилась */
   const text = cs => { const a = age(cs), l = [sea(), wx(), a > 1.001 ? [cs.length > 1 ? 'Старые деревья' : 'Старое дерево', a] : null].filter(Boolean); return l.length ? `Сила песни: ${Math.round(air() * a * 100)}%.\n${l.map(q => `${q[0]}: ${pct(q[1])}.`).join('\n')}` : 'Сила песни: 100%.\nСильнее весной, в дождь и у старых деревьев.'; };
@@ -38,24 +39,23 @@
 
   /* ---------- Чистая песня: великий ритуал (третья ступень) поёт подобранный хор. Три условия: запевала от 12, три спевшиеся пары, ни одной ссоры ---------- */
   const LEAD = 12, NP = 3, great = (k, r) => r === 2 && !WARR.includes(k) && !RITUAL[k].vic && RITUAL[k].mana[2] > 0;
-  const pure = l => { let n = 0; for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) if (sang(l[i], l[j]) && rel(l[i], l[j].id).pc !== year()) n++; const a = Math.max(0, ...l.map(e => e.sk.sing | 0)), f = feuds(l); return { a, n, f, ok: (a >= LEAD) + (n >= NP) + !f }; };
+  const pure = l => { let n = 0; for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) if (sang(l[i], l[j])) n++; const a = Math.max(0, ...l.map(e => e.sk.sing | 0)), f = feuds(l); return { a, n, f, ok: (a >= LEAD) + (n >= NP) + !f }; };
   const back = (k, pd) => Math.round((pd ?? manaOf(k, 2)) * .3);
   const clean = (r, l) => {
-    if (!great(r.k, r.r) || !l.length) return; const q = pure(l); if (q.ok < 2) { if (G.foes.length) return; const t = l.filter(e => e.mal < 40); for (const e of t) e.mal = Math.min(40, e.mal + 5); say(`Хор пел вразнобой: ${[q.a < LEAD && 'нет сильного запевалы', q.n < NP && 'мало спевшихся пар', q.f && 'в хоре ссора'].filter(Boolean).join(', ')}. Истощение певцов: +5.`, 'warn'); return; }
-    if (q.ok < 3) return; const m = Math.max(0, Math.min(back(r.k, r.pd), manaCap() - G.mana)); G.mana += m; think('Чистая песня', 3, 2); say(`Песня вышла чистой. Настроение +3. ${m >= 1 ? `Маны вернулось: ${Math.round(m)}.` : back(r.k, r.pd) < 1 ? 'Ману за хор отдало тело, возвращать нечего.' : 'Запас маны и так полон.'}`, 'good'); G.st.pure = (G.st.pure || 0) + 1; for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) if (sang(l[i], l[j])) rel(l[i], l[j].id).pc = rel(l[j], l[i].id).pc = year();
+    if (!great(r.k, r.r) || !l.length) return; const q = pure(l); if (q.ok < 3) return; const m = Math.max(0, Math.min(back(r.k, r.pd), manaCap() - G.mana)); G.mana += m; think('Чистая песня', 3, 2); say(`Песня вышла чистой. Настроение +3. ${m >= 1 ? `Маны вернулось: ${Math.round(m)}.` : back(r.k, r.pd) < 1 ? 'Ману за хор отдало тело, возвращать нечего.' : 'Запас маны и так полон.'}`, 'good'); G.st.pure = (G.st.pure || 0) + 1;
   };
 
   MODS.tune = {
     great, pure, clean, LEAD, NP,
     /* подобрать хор великого ритуала: запевала, затем те, кто с ним спелся и ни с кем не в ссоре */
-    tuneUp(l) { const r = l.slice().sort((p, q) => q.sk.sing - p.sk.sing), o = r.length ? [r.shift()] : []; while (r.length) { let b = 0, bs = -1e9; r.forEach((e, i) => { const s = voice(e) + Math.min(3, pals(e).filter(q => l.includes(q) && rel(e, q.id).pc !== year()).length) * .4 + o.reduce((n, q) => n + (sang(e, q) && rel(e, q.id).pc !== year() ? .8 : 0) - (feud(e, q) ? 2 : 0), 0) - (e.zz && e.rest < 60 ? 1 : 0); if (s > bs) { bs = s; b = i; } }); o.push(r.splice(b, 1)[0]); } return o; },
+    tuneUp(l) { const r = l.slice().sort((p, q) => q.sk.sing - p.sk.sing), o = r.length ? [r.shift()] : []; while (r.length) { let b = 0, bs = -1e9; r.forEach((e, i) => { const s = voice(e) + Math.min(3, pals(e).filter(q => l.includes(q)).length) * .4 + o.reduce((n, q) => n + (sang(e, q) ? .8 : 0) - (feud(e, q) ? 2 : 0), 0) - (e.zz && e.rest < 60 ? 1 : 0); if (s > bs) { bs = s; b = i; } }); o.push(r.splice(b, 1)[0]); } return o; },
     /* строка у кнопки великого ритуала и ход хора */
-    pureTip: (k, r) => great(k, r) ? `Чистая песня вернёт ману: ${back(k)}.\nДля неё нужны: запевала с пением ${LEAD}, новых спевшихся пар: ${NP}, хор без ссор.` : '',
-    pureNow: l => { if (!l.length) return 'Хор ещё не собрался. Нажмите «Созвать хор».'; const q = pure(l); return `Запевала с пением ${LEAD}: ${q.a >= LEAD ? 'есть' : 'нет'}.\nНовых спевшихся пар: ${q.n} из ${NP}. Пара считается раз в год.\nСсор в хоре: ${q.f || 'нет'}.\n${q.ok > 2 ? 'Песня будет чистой.' : q.ok > 1 ? 'Ритуал пройдёт как обычно.' : 'Хор поёт вразнобой: истощение певцов +5.'}`; },
+    pureTip: (k, r) => great(k, r) ? `Чистая песня вернёт ману: ${back(k)}.\nДля неё нужны: запевала с пением ${LEAD}, спевшихся пар: ${NP}, хор без ссор.` : '',
+    pureNow: l => { if (!l.length) return 'Хор ещё не собрался. Нажмите «Созвать хор».'; const q = pure(l); return `Запевала с пением ${LEAD}: ${q.a >= LEAD ? 'есть' : 'нет'}.\nСпевшихся пар: ${q.n} из ${NP}.\nСсор в хоре: ${q.f || 'нет'}.\n${q.ok > 2 ? 'Песня будет чистой.' : 'Ритуал пройдёт как обычно.'}`; },
     /* с 4-го года поднятые тревогой, кто не в дозоре 3, бьют на 25% слабее; рядом с певцом в полную силу */
     green: e => G.alarm === 1 && grim() && G.raid0 && e.pr.guard < 3 && war(e) === 1 ? .75 : 1,
-    /* кто лучше понимает зверей, тот ведёт их в бой: урон ручных +3% за ступень умения «Звери», у «Друга зверей» ещё +10% */
-    beastHit: () => 1 + Math.max(0, ...G.elves.filter(e => !e.down).map(e => e.sk.beast * .03 + (hasT(e, 'kind') ? .1 : 0))),
+    /* кто лучше понимает зверей, тот ведёт их в бой: урон ручных +2% за ступень умения «Звери», у «Друга зверей» ещё +10% */
+    beastHit: () => 1 + Math.max(0, ...G.elves.filter(e => !e.down).map(e => e.sk.beast * .02 + (hasT(e, 'kind') ? .1 : 0))),
     war, tow, warOn, warNo, bards, duo, pairs: () => G.elves.reduce((n, a, i) => n + G.elves.slice(0, i).filter(b => sang(a, b)).length, 0), sung, pals, sang,
     drawOver(c, V) {
       const S = G.elves.filter(e => e.singing && !e.down && e.job); if (S.length < 2) return; c.save(); c.lineWidth = 2;
@@ -63,7 +63,7 @@
       c.restore();
     },
     OLD, air, age, near, text, old: share, cellsAt, song: b => air() * age(cellsAt(b)),
-    spd: (e, w) => CRAFT.includes(w) && e.job && AT.includes(e.job.k) && !e.mv ? near(e) : 1,
+    spd: (e, w) => CRAFT.includes(w) && e.job && AT.includes(e.job.k) && !e.mv ? Math.max(near(e), harp(e)) : 1,
     /* досуг: подпеть тому, кто рядом мастерит */
     idle(e) {
       if (!(e.pr.sing > 0) || e.mute > G.t || e.hm > G.t || G.foes.length || G.alarm) return null; e.hm = G.t + DAY * .2;

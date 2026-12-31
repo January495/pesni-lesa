@@ -17,7 +17,7 @@
   const STEP = [
     { t: 'Осмотритесь', h: () => pc() ? 'Двигайте карту мышью или клавишами WASD. Колесо: ближе и дальше.' : 'Ведите по карте пальцем. Двумя пальцами: ближе и дальше.', f: v => v.moved, s: [] },
     { t: 'Выберите эльфа', h: () => 'Коснитесь эльфа на карте или вверху экрана. В карточке видно, чем он занят, что умеет и что ему мешает.', f: v => v.elf, s: ['#qe button'] },
-    { t: 'Посадите четыре грядки', h: () => 'Эльфы едят только то, что вырастили. Меню «Сад»: нажмите «Посадить недостающее», и грядки лягут сами. Или ставьте их по одной.', n: () => `Грядок: ${Math.min(4, Math.round(sown() / 8))} из 4.`, f: () => sown() >= 28, s: ['#py', '#sb [data-m=wild][data-a=fill]', '#sb [data-pl=plot]', rail('plant:beds'), nav('plant')], go: 'plant:beds' },
+    { t: 'Посадите четыре грядки', h: () => 'Диких ягод надолго не хватит, зимой кормит сад. Меню «Сад»: нажмите «Посадить недостающее», и грядки лягут сами. Или ставьте их по одной.', n: () => `Грядок: ${Math.min(4, Math.round(sown() / 8))} из 4.`, f: () => sown() >= 28, s: ['#py', '#sb [data-m=wild][data-a=fill]', '#sb [data-pl=plot]', rail('plant:beds'), nav('plant')], go: 'plant:beds' },
     { t: 'Вырастите шалаш', h: () => 'Меню «Строить», «Комнаты»: выберите «Шалаш» и коснитесь взрослого дерева. Оно станет первым домом.', f: () => G.blds.some(b => b.k === 'bud'), s: ['#py', '#sb [data-b=bud]', rail('build:home'), nav('build')], go: 'build:home' },
     { t: 'Пустите время', h: () => `Пока время стоит, эльфы ждут. Нажмите ×1${pc() ? ' или пробел' : ''}. На паузе можно спокойно строить и приказывать.`, f: v => v.spd > 0, s: ['#speed [data-s="1"]'] },
     { t: 'Спойте дереву', h: () => 'Песня эльфов превращает дерево в дом. Коснитесь шалаша и нажмите «Созвать хор».', n: () => { const b = bud(); return !b ? 'Шалаша нет. Поставьте его: меню «Строить», «Комнаты».' : b.st === 'grow' ? cells(b.k, b.x, b.y).every(([x, y]) => (G.tree[ix(x, y)] || {}).g >= 1) ? 'Пустите время, и песня начнётся.' : 'Дерево ещё растёт, песня начнётся позже.' : G.elves.some(e => e.ord && e.ord.k === 'sing') ? `Эльф поёт, и дерево меняется. Готово: ${pct(b)}%.` : `Песня: ${pct(b)}%.`; }, f: () => G.blds.some(b => b.k === 'bud' && b.st === 'done'), s: ['#sb [data-ch="1"]'], go: '@song' },
@@ -29,24 +29,28 @@
     { t: 'Вырастите Стол знаний', h: () => 'За ним эльфы изучают новые постройки и песни. Меню «Строить», «Знания и магия». Поставьте стол, коснитесь его и нажмите «Созвать хор». Потом выберите узел в меню «Древо».', f: () => G.blds.some(b => b.k === 'desk' || b.k === 'lib'), s: ['#py', '#sb [data-b=desk]', rail('build:lore'), nav('build')], go: 'build:lore' },
     { t: 'Учебная тревога', h: () => 'Осенью придут враги. Меню «Война», «Набеги»: нажмите «Укрыться», и все, кроме дозора 3, побегут к Сердцу. Там урон вдвое меньше.', n: () => G.alarm === 2 ? 'Эльфы прячутся. Нажмите ещё раз, чтобы вернуть их к делам.' : '', f: () => D.hide && G.alarm !== 2, s: ['#sb [data-act=hide]', rail('war:raid'), nav('war'), '#qr [data-act=more]'], go: 'war:raid' }
   ];
-  const caps = () => G.capt.length > 0, sad = () => G.elves.find(e => e.mood < 35);
+  const SHP = { kitchen: 'food', loom: 'wear', carve: 'stat', amber: 'jew' }, sk = b => Object.keys(SHP).find(k => b.as[k]), shop = () => rooms().find(b => b.st === 'done' && b.as && sk(b));
+  const caps = () => G.capt.length > 0, sad = () => G.elves.find(e => e.mood < (les === 'mood' ? 40 : 35));
   const LES = {
     door: ['Комната без двери', 'В закрытую комнату никто не войдёт.\nВыберите «Дверь комнаты» и коснитесь любой стены.', 'build:wall', () => rooms().some(b => b.st === 'done' && !b.lv && b.nd)],
     food: ['Еды мало', 'Урежьте порцию, соберите дикую еду и посадите грибы: они растут быстро и не боятся мороза.', 'plant:store', () => foodMonths() < 1.5 && G.t > DAY * 1.5],
-    shop: ['Мастерская готова', 'Теперь здесь можно заказать вещи.\nВыберите вещь, число и нажмите «Сделать».', 'make:food', () => rooms().some(b => b.st === 'done' && b.as && ['kitchen', 'loom', 'carve', 'amber'].some(k => b.as[k]))],
-    raid: ['Скоро набег', 'Дозор 3 идёт навстречу врагу.\n«Тревога»: в бой идут все.\n«Укрыться»: все прячутся.\nСтены, башня и ловушки лежат в меню «Строить», «Оборона».', 'war:raid', () => G.notch && !G.foes.length],
-    hurt: ['Эльф ранен', 'Он лечится сам, если есть место для сна.\nДо выздоровления работает медленнее. Чары «Исцеление» помогают сразу.', 'elves:hurt', () => !G.foes.length && G.elves.some(e => e.down || e.wnd)],
+    shop: ['Мастерская готова', 'Теперь здесь можно заказать вещи.\nВыберите вещь, число и нажмите «Сделать».', '@shop', () => !!shop()],
+    raid: ['Скоро набег', 'Дозор 3 идёт навстречу врагу.\n«Тревога»: в бой идут все.\n«Укрыться»: прячутся все, кроме дозора 3.\nЗаранее вырастите Дозорное древо: меню «Строить», «Оборона».', 'war:raid', () => G.notch && !G.foes.length],
+    hurt: ['Эльф ранен', 'Лежачего нужно поднять, иначе он погибнет: коснитесь его и нажмите «Позвать помощь».\nРана заживает сама, во сне быстрее. С целителем срок короче.', 'elves:hurt', () => !G.foes.length && G.elves.some(e => e.down || e.wnd)],
     capt: ['У вас пленник', 'Его можно сломить песней, договориться с ним, обменять или отпустить.\nБез клетки держат только двоих.', 'war:capt', caps],
     guest: ['Пришли гости', 'С ними меняются вещами и едой.\nЗдесь же заказывают то, чего в роще нет.', 'world:folk', () => G.tr && G.tr.car && G.tr.car.st === 'stay'],
     mood: ['Эльфу плохо', 'Ниже 35 настроения он может сорваться.\nКоснитесь эльфа: в карточке написано, что его огорчает и что поможет.', 'elves:list', () => !!sad()],
-    cold: ['Запасайтесь к зиме', 'На эльфа нужно 60 еды и крыша.\nЯгоды сеют до конца 6-го месяца, грибы и зимой.', 'plant:beds', () => month() >= 5 && month() <= 6 && G.food < 60 * G.elves.length],
+    cold: ['Запасайтесь к зиме', 'На эльфа нужно 60 еды и крыша.\nЯгоды сеют до конца 6-го месяца, грибы и зимой.', 'plant:beds', () => month() >= 5 && month() <= 6 && G.food < 60 * G.elves.length && MODS.wild.t.fed() < G.elves.length],
     tune: ['Песня и погода', 'Весной и в дождь песня растит здания быстрее, зимой и в грозу медленнее. У старых деревьев она сильнее.\nСила песни видна в карточке стройки.', 'build:home', () => year() > 1 && G.blds.some(b => b.st === 'sing')],
-    hum: ['Песня для мастера', 'Пока рядом поёт эльф, вещи делают на 20% быстрее.\nОткройте карточку мастерской и нажмите «Позвать певца».', 'make:food', () => year() > 1 && rooms().some(b => b.st === 'done' && b.as && ['kitchen', 'loom', 'carve', 'amber'].some(k => b.as[k]))],
+    hum: ['Песня для мастера', 'Пока рядом поёт эльф, вещи делают на 20% быстрее.\nОткройте карточку мастерской и нажмите «Позвать певца».', '@hum', () => year() > 1 && !!shop()],
     study: ['Выберите, что изучать', 'За Столом знаний изучают узлы до 100 знаний.\nКоснитесь узла и нажмите «Изучать сейчас».', 'tree', () => MODS.study.labs().length > 0 && MODS.study.idle()],
     again: ['Нужен ещё дом', 'Новый эльф придёт, только если есть место для сна.\nКоснитесь готового дома и нажмите «Повторить рядом»: рисовать заново не нужно.', '@room', () => beds() <= G.elves.length && rooms().some(b => b.st === 'done' && !b.lv && b.as && b.as.bed)],
     bard: ['Пойте дозору', 'В набег нажмите «Петь дозору», и певцы встанут за стрелками.\nОдин певец: стреляют чаще на 20%.\nДвое: на 30%.', 'war:raid', () => G.notch && !G.foes.length && G.st.raids > 0 && !G.st.bard && G.elves.length > 2],
     pair: ['Эльфы спелись', 'Они трижды допели песню вместе.\nТеперь вдвоём поют на 15% сильнее. Зовите их в один хор.', 'elves:list', () => MODS.tune.pairs() > 0],
-    lvl: ['Крона и корни', 'Помост в кроне держится на деревьях, нора под землёй хранит еду и укрывает в набег.\nОба рисуют так же, как комнату.', 'build:home', () => !!G.crs]
+    lvl: ['Крона и корни', 'Помост в кроне держится на деревьях, нора под землёй хранит еду и укрывает в набег.\nОба рисуют так же, как комнату.', 'build:home', () => !!G.crs && year() > 2],
+    feast: ['Устройте праздник', 'Праздник собирает всю рощу.\nНастроение: +5 на 3 месяца, без новинок вдвое меньше.\nЕда: по 3 на эльфа. Не больше двух праздников в год.', 'elves:fun', () => year() > 1 && month() > 2 && !G.bty.feast[0] && !G.foes.length && G.elves.length > 2 && foodMonths() > 4 && !MODS.years.no('eve')],
+    trek: ['Отправьте отряд в поход', 'Из похода приносят вещи, знания и мир с соседями.\nПока эльфы в пути, дома они не работают.\nПеред выходом виден шанс на успех.', 'world:trek', () => year() > 1 && !G.trek.n && !G.notch && !G.foes.length && G.elves.length > 4 && foodMonths() > 3],
+    live: ['Врага можно взять живым', 'Меню «Война», «Тактика», «Брать живыми».\nПленник работает на рощу, или его меняют у соседей.\nУрон эльфов: −20%.', 'war:tact', () => year() > 2 && G.st.raids > 1 && !G.alive && !G.foes.length && !G.capt.length && !MODS.captive.aliveNo()]
   };
   const URG = ['food', 'raid', 'hurt', 'mood']; /* эти уроки идут первыми */
   const WHERE = { build: 'Всё, что ставят на карту.', plant: 'Еда и звери.', make: 'Заказы: что эльфы делают руками.', magic: 'Чары и ритуалы.', elves: 'Кто что делает, где спит и чем болен.', war: 'Враги, приказы и пленники.', world: 'Соседи, гости, походы и карта.', log: 'Записи, книги, обучение и настройки.' };
@@ -71,6 +75,7 @@
         const s = STEP[G.tut]; return { k: 'step', t: s.t, h: s.h() + (s.n && s.n() ? `\n${s.n()}` : ''), top: `Обучение, ${G.tut + 1} из ${STEP.length}`, b: [s.go && !document.body.classList.contains('open') ? ['tgo', s.go, 'Показать'] : 0, ['tskip', '', 'Пропустить']].filter(Boolean) };
       }
       if (mem().off) return null; if (les && (mem().seen[les] || !LES[les][3]())) les = '';
+      if (les && !URG.includes(les) && URG.some(k => !mem().seen[k] && LES[k][3]())) les = '';
       les ||= Object.keys(LES).sort((a, b) => URG.includes(b) - URG.includes(a)).find(k => !mem().seen[k] && LES[k][3]()) || ''; if (!les) return null;
       const l = LES[les]; return { k: 'les', t: l[0], h: l[1], top: 'Урок', b: [['tgo', l[2], 'Показать'], ['tok', '', 'Понятно']] };
     },
@@ -81,7 +86,8 @@
       for (const e of document.querySelectorAll('.tuh')) if (e !== el) e.classList.remove('tuh'); if (el && !el.classList.contains('tuh')) { el.classList.add('tuh'); if (key !== eq + G.tut && el.closest('#sb')) el.scrollIntoView({ block: 'nearest' }); key = eq + G.tut; }
     },
     press(a, v, C) {
-      if (v === '@room') { const b = rooms().find(b => b.st === 'done' && !b.lv && b.as && b.as.bed); if (les && !on()) { mem().seen[les] = 1; keep(); } if (!b) { C.open('build:home'); return; } C.setLv(0); C.lookAt(b.cx, b.cy); C.sel = { t: 'bld', id: b.id }; const s = C.sel; C.open('sel'); C.sel = s; return; }
+      if (v === '@shop') { const b = shop(); v = b ? 'make:' + SHP[sk(b)] : 'build:work'; }
+      if (v === '@room' || v === '@hum') { const b = v === '@hum' ? shop() : rooms().find(b => b.st === 'done' && !b.lv && b.as && b.as.bed); if (les && !on()) { mem().seen[les] = 1; keep(); } if (!b) { C.open('build:home'); return; } C.setLv(b.lv || 0); C.lookAt(b.cx, b.cy); C.sel = { t: 'bld', id: b.id }; const s = C.sel; C.open('sel'); C.sel = s; return; }
       if (v === '@song') { const b = bud(); if (!b) { C.open('build:home'); return; } const c = ctr(b); C.setLv(0); C.lookAt(c.x, c.y); C.sel = { t: 'bld', id: b.id }; C.open('sel'); return; }
       if (a === 'tgo') { if (les && !on()) { mem().seen[les] = 1; keep(); } C.open(v); return; }
       if (a === 'tok') { mem().seen[les] = 1; keep(); les = ''; return; }
@@ -92,7 +98,7 @@
         const B = (a, v, t, k) => `<button ${k ? `class="${k}" ` : ''}data-m="tutor" data-a="${a}" data-v="${v}">${t}</button>`, go = v => `data-m="menu" data-a="go" data-v="${v}"`;
         return `<div class="card flat"><h3>Первые шаги</h3><small>${on() ? `Сейчас шаг ${G.tut + 1} из ${STEP.length}: ${STEP[G.tut].t.toLowerCase()}.` : `${STEP.length} коротких шагов: от грядки до обороны.`}</small><div class="row">${on() ? B('skip', '', 'Пропустить обучение') : B('start', '', 'Пройти обучение', 'go')}${B('off', '', mem().off ? 'Уроки по случаю: нет' : 'Уроки по случаю: да')}</div></div>`
           + `<h3 class="rh">Где что лежит</h3>${Object.keys(WHERE).map(p => `<div class="card flat"><h3>${{ build: 'Строить', plant: 'Сад', make: 'Ремесло', magic: 'Магия', elves: 'Эльфы', war: 'Война', world: 'Мир', log: 'Летопись' }[p]}</h3><small>${WHERE[p]}</small><div class="row wrap">${MODS.menu.list(p).map(t => `<button ${go(`${p}:${t[0]}`)}>${t[1]}</button>`).join('')}</div></div>`).join('')}`
-          + `<h3 class="rh">Уроки</h3>${Object.values(LES).map(l => `<details><summary>${l[0]}</summary><p>${l[1]}</p><div class="row"><button ${go(l[2] === '@room' ? 'build:home' : l[2])}>Показать</button></div></details>`).join('')}`;
+          + `<h3 class="rh">Уроки</h3>${Object.values(LES).map(l => `<details><summary>${l[0]}</summary><p>${l[1]}</p><div class="row"><button ${go({ '@room': 'build:home', '@shop': 'build:work', '@hum': 'build:work' }[l[2]] || l[2])}>Показать</button></div></details>`).join('')}`;
       },
       act(a, v, C) {
         if (a === 'start') { G.tut = 0; reset(); c0 = null; C.open(''); C.toast('Обучение началось: следите за подсказкой.', 'good'); return; }

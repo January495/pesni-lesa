@@ -83,7 +83,7 @@ const WORLD = (() => {
       if (!M || Mk !== k + cw) { Mk = k + cw; M = document.createElement('canvas'); M.width = cw * D; M.height = h * D; const P = L.concat(o.routes, W.me), X = P.map(p => p.x), Y = P.map(p => p.y), a = Math.min(...X), b = Math.max(...X), d = Math.min(...Y), e = Math.max(...Y); ElfWorldUI.drawMap(M, W, W.now, { pins: L, routes: o.routes, focus: { x: (a + b) / 2, y: (d + e) / 2 - 1.5, r: Math.max(6, (e - d) / 2 + 6, (b - a) / 2 * h / cw + 3) } }); }
       c.width = M.width; c.height = M.height; c.getContext('2d').drawImage(M, 0, 0);
     };
-    requestAnimationFrame(put); setTimeout(put, 700); return `<canvas id="ewmini" role="img" aria-label="Карта целей похода" style="display:block;width:100%;height:${h}px;border-radius:12px;margin:8px 0;background:var(--p2)"></canvas>`;
+    queueMicrotask(put); setTimeout(put, 700); return `<canvas id="ewmini" role="img" aria-label="Карта целей похода" style="display:block;width:100%;height:${h}px;border-radius:12px;margin:8px 0;background:var(--p2)"></canvas>`;
   }
   let busy = 0;
   // hold ставит игру на паузу и возвращает функцию, которая вернёт прежнюю скорость

@@ -188,3 +188,17 @@ body.put #feed .tx,body.put #feed .cl{pointer-events:none}
 @media (max-width:1720px){.pc #nav button{padding:0 9px;gap:6px}.pc #time{gap:8px;padding-left:10px}.pc #date{font-size:15px}}
 #war .bt{display:grid;grid-template-columns:1fr 1fr}#war .bt button{width:100%;text-align:center}#war .bt button:last-child:nth-child(odd){grid-column:1/-1;min-height:32px}#war .bt button:last-child small{display:inline;margin-left:6px}
 .tab.war #lvl{right:auto;left:var(--e);bottom:82px}
+
+.tab.war.open #lvl{left:auto;right:var(--e);bottom:142px}
+.tab.war.open #plq button:nth-child(n+2){display:none}
+#nmi{width:100%;box-sizing:border-box;min-height:48px;margin:4px 0 8px;padding:6px 12px;font:inherit;font-size:20px;color:#331a38;background:#fbf1e4;border:2px solid var(--gold);border-radius:10px}
+
+/* тревога уже идёт: светлая кнопка не зовёт нажать себя зря */
+#war .bt.on button:first-child,#war .bt.on button:first-child :is(small,kbd){color:var(--ink)}#war .bt.on button:first-child{background:rgba(40,22,49,.6)}
+/* «К Сердцу рощи» стоит слева от сообщений, а не на них */
+.tab.lv2:not(.nar):not(.open):not(.put) #home{right:calc(var(--e) + 622px);bottom:92px}
+/* планшет: текст и кнопки набега во всю ширину, четвёртая плашка не лезет под часы */
+.tab #war>small,.tab #war .bt{margin-right:-30px}.tab.war #plq button:nth-child(n+4){display:none}
+/* планшет: уровни стоят слева над меню и не закрывают плашки; при открытом окне остаются справа, плашек две */
+.tab.lv2:not(.nar):not(.open):not(.put) #lvl{right:auto;left:var(--e);bottom:82px}
+.tab.lv2.open:not(.nar) #plq button:nth-child(n+3){display:none}

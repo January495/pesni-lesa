@@ -61,7 +61,7 @@
     return m < 9 && f < (n + 1) * .95 ? `сад прокормит ${Math.floor(f)} из ${Math.ceil(n + 1)} ${Math.ceil(n + 1) % 10 === 1 && Math.ceil(n + 1) % 100 !== 11 ? 'эльфа' : 'эльфов'}` : '';
   };
   MODS.wild = {
-    clear2, t: { fed, fill, cold, toSpring }, guest, short, mouths,
+    clear2, t: { fed, fill, cold, toSpring }, guest, few, short, mouths,
     jobn: { gather: 'собирает дикое в лесу' },
     init(G) {
       if (!G.wp) { reocc(); G.wp = []; for (const k in KIND) for (let n = 0; n < KIND[k].max; n++) grow1(k, 1); }
@@ -73,7 +73,7 @@
     },
     month(m) {
       fallow(m); const f = fed(), n = mouths(); if ((m === 1 || m === 2 && G.crop.some(c => c) || m === 4) && G.t > DAY && (f < n * .9 || thin())) say(`${f < n * .9 ? `${f === cold() ? 'Зимой сад' : 'Сад'} ${Math.floor(f) ? `прокормит только ${Math.floor(f)} из ${Math.ceil(n)} ${Math.ceil(n) % 10 === 1 && Math.ceil(n) % 100 !== 11 ? 'эльфа' : 'эльфов'}` : 'никого не прокормит'}` : 'До осени не хватит ягод'}. Откройте меню «Сад» и нажмите «Посадить недостающее».`, 'warn');
-      if (m === 9 && G.food > foodCap() * 1.25) say(`Урожай не помещается: ${Math.round(G.food)} еды, места на ${foodCap()}. Лишнее портится в несколько раз быстрее. Нужны полки или погреб.`, 'warn');
+      if (m === 9 && year() > 6 && G.food > foodCap() * 1.25) say(`Урожай не помещается: ${Math.round(G.food)} еды, места на ${foodCap()}. Лишнее портится в несколько раз быстрее. Нужны полки или погреб.`, 'warn');
       if (m === 10 && short()) say(`${short()}. Посейте грибы, они растут и зимой.${MODS.shop.kit() ? '' : ' С очагом еды хватит дольше.'}`, 'alert');
       G.wp = G.wp.filter(p => canGrow(p.i));
       for (const k in KIND) { const q = KIND[k]; if (m >= q.from && m <= q.to && G.wp.filter(p => p.k === k).length < q.max) grow1(k, 0); }

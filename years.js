@@ -68,7 +68,7 @@
     mood(e, a) { if (on('hands')) a('Обет чистых рук', Math.round(3 * run())); },
     month(m) {
       const s = S(), y = year(); if (m === 1 && s.l === y - 1) G.st.lean = (G.st.lean || 0) + 1; if (m === 1 && s.m < y) { s.l = s.m === y - 1 ? y : 0; s.m = y + 1 + hash(y, 1) % 4; if (s.l) say('Лес отдыхает после тучного года. Яблок и дикой еды: −60%.\nМыши в закромах, порча еды: +50%.', 'warn'); }
-      if (m === 1) s.kp = null; if (m === 1 && s.v && s.v.y < y) { say(`${LV[s.v.k]} сдержан. Слава +2.`, 'good'); s.kp = s.v.y === y - 1 ? { k: s.v.k, n: s.v.n || 1 } : null; G.fame = Math.min(100, G.fame + 2); s.v = null; }
+      if (m === 1) s.kp = null; if (m === 1 && s.v && s.v.y < y) { say(`${LV[s.v.k]} сдержан. Слава +2.`, 'good'); s.kp = s.v.y === y - 1 ? { k: s.v.k, n: s.v.n || 1 } : null; if (s.kp && s.kp.n > 2) s.v3 = y; /* три года подряд: цель читает отсюда, ответ на «Обет года» стирает kp */ G.fame = Math.min(100, G.fame + 2); s.v = null; }
       if (m === 5 && s.m === y) say('Ветви гнутся: год будет тучный. Яблок и дикой еды: +120%. Готовьте полки, следующий год будет тощим.', 'good');
       if (m === 1) { s.ic = {}; s.fr = 0; } if (m > 1 && m < 10) thieves();
       if (m === 11 && !EV() && G.gr.some(g => g === 2)) (year() < 3 ? say : jot)(`Лёд встал. До весны по мелкой воде идут как посуху, и свои, и чужие.${G.elves.some(e => knows(e, 'ice') > 0) ? ' Чары «Вскрыть лёд» вернут воду на 12 клетках.' : ''}`);

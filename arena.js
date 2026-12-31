@@ -55,7 +55,7 @@
   const call = () => { for (const e of G.elves) { if (!fit(e) || e.ord || e.job && BUSY.includes(e.job.k)) continue; e.job = { k: 'arena', w: 0 }; e.path = []; e.pd = -1; e.zz = 0; e.read = 0; } };
   const crowd = () => G.elves.filter(e => e.job && e.job.k === 'arena'), side = (e, v) => (e.id * 7 + v.a.id + v.b.id) % 2 ? 'a' : 'b';
   const clear1 = () => { const v = ev(); if (!v) return; for (const f of [v.a, v.b]) { const u = get(f); if (u) { u.pd = -1; u.path = []; u.mv = 0; if (f.t === 'c') u.hold = 0; } } S().ev = null; for (const e of G.elves) if (e.job && (e.job.k === 'arena' || e.job.k === 'arfight')) e.job = null; };
-  const stop = why => { if (!ev()) return; const c = A() ? mid(A()) : HC(); clear1(); if (why) say(why, 'warn', c.x, c.y); };
+  const stop = why => { if (!ev()) return; const c = A() ? mid(A()) : ctr(G.blds[0]); clear1(); if (why) say(why, 'warn', c.x, c.y); };
 
   /* ---------- Радость: из чего складывается ---------- */
   const joyOf = (v, near) => {

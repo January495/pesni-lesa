@@ -278,7 +278,7 @@
     const who = list(E.map(e => e.n)), v = E.length > 1 ? 'вернулись' : gv(E[0], 'вернулся', 'вернулась');
     const t = why ? `${who} ${v} из похода раньше срока: ${why}.` : p.won ? `${who} ${v} из похода. ${F.n}: сделано.${extra}` : `${who} ${v} из похода. ${F.n}: не вышло.`;
     say(t, p.won ? 'good' : 'warn'); if (p.won) { G.fame = cl((G.fame || 0) + 2, 0, 100); think('Наши вернулись с победой', 4, 4); }
-    S.hist.unshift({ y: year(), t, won: p.won }); if (S.hist.length > 6) S.hist.length = 6;
+    if (p.won) S.wn = (S.wn ?? S.hist.filter(q => q.won).length) + 1; S.hist.unshift({ y: year(), t, won: p.won }); if (S.hist.length > 6) S.hist.length = 6;
     if (!why && W()) (typeof WORLD !== 'undefined' && WORLD.deed && p.k !== 'old' ? (t, v) => { const q = WORLD.deed(p.g, p.won, t, v); if (q) { say(q.trim(), 'good'); S.hist[0].t += q; } } : note)(p.won ? noteWin(p, F, who, E) : `${who} из ${nm(W().me, 1)} ${E.length > 1 ? 'ходили' : gv(E[0], 'ходил', 'ходила')} в поход и ${E.length > 1 ? 'вернулись' : v} ни с чем: ${lc(F.n)}.`, p.won ? 4 : 2);
   }
   const noteWin = function (p, F, who, E) {

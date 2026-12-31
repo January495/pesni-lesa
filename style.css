@@ -55,7 +55,7 @@ button.log{display:block;width:100%;text-align:left;background:none;font-weight:
 
 .card small,.card .m,#pt span,.fnd span,.fnd small,#sb p,#mb p,#mb small,.row small,#tb small,.log{white-space:pre-line}
 .tm{display:inline;min-height:0;padding:4px 0;margin:-4px 0;background:none!important;border-radius:0;font:inherit;color:var(--gold);text-decoration:underline dotted;text-underline-offset:4px}.tl{text-decoration:underline dotted var(--gold);text-underline-offset:4px;font-weight:700}
-#sb p .tm{padding:10px 8px 10px 0;margin:-6px 0}
+#sb p .tm{padding:10px 8px 10px 0;margin:-6px -8px -6px 0}
 .fx{display:block;font-size:15px;font-weight:700}#sb .fx{padding:0}
 #term{z-index:6;position:fixed;inset:0;background:rgba(30,14,40,.6);display:flex;align-items:flex-end;justify-content:center}#tc{background:var(--p2);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:460px;max-height:78%;overflow-y:auto;overscroll-behavior:contain}
 #tc h2{font-size:24px}#tc h3{font-size:16px;margin:12px 0 4px;color:var(--dim)}#tc ul{margin:0;padding-left:18px}#tc li{margin:4px 0;line-height:1.3}#tc .tv{margin:6px 0 0;color:var(--gold);font-weight:700}#tc>.go{width:100%;margin:12px 0 0;position:sticky;bottom:56px}#tc .row{margin-top:8px;position:sticky;bottom:0}

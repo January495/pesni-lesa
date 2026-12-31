@@ -120,6 +120,30 @@
     if (WD()) WORLD.note(`Мировое древо выросло на ${m.ms === 1 ? 'четверть' : m.ms === 2 ? 'половину' : 'три четверти'}. Соседи это заметили.`, 4); rec('tree', 3, { p: m.ms }); m.g = { ...guest(), s: m.ms }; G.ask = 'epguest'; FX.push({ k: 'ask' });
   };
 
+  /* ---------- Цели после Мирового древа ---------- */
+  /* предлагаем только то, чего роща ещё не делала. E().aim = { k ключ, t когда выбрана } | null, E().aimN с какого времени можно спросить. r: строка для сказания, c: можно ли ещё, n: [сколько есть, сколько нужно], w: чья заслуга */
+  const bestOf = (l, v) => l.map(e => [e, v(e)]).sort((a, b) => b[1] - a[1])[0];
+  const AIM = {
+    ring: { t: 'Сделайте великое кольцо', r: 'сделала великое кольцо', s: 'лето круглый год, еда без порчи или туман от врагов', h: 'Мастер работает над кольцом год, потом хор поёт одну ночь. За силу кольца придёт долг.\nЧто нужно, написано в меню «Ремесло», «Украшения».', b: 'Показать путь к кольцу', go: 'make:jew', n: () => [G.gring ? G.gring.l.length : 0, 1], w: () => { const q = G.gring.l[0]; return q ? `Мастер: ${q.by}.` : ''; } },
+    lull: { t: 'Усыпите чудовище песней', r: 'усыпила чудовище песней', s: 'обойтись без боя, оно придёт в первый год после древа', h: 'Когда придёт весть о чудовище, выберите «Усыпить хором».\nПесне помогают сильные голоса и ступени Песни луны.', c: () => !E().n || !!E().m, n: () => [G.saga.some(q => q.k === 'bend' && q.end === 'lull') ? 1 : 0, 1], w: () => { const q = bestOf(G.elves, voice); return q ? `Лучший голос рощи: ${q[0].n}.` : ''; } },
+    books: { t: 'Соберите библиотеку из шести книг', r: 'собрала библиотеку из шести книг', s: 'исследования +24%, умения эльфов останутся роще', h: 'Поставьте в комнате от 9 клеток две книжные полки. Мастера и очевидцы напишут книги сами, а можно их попросить: коснитесь библиотеки.', b: 'Показать мебель', go: 'build:item', n: () => [MODS.books.open().length, 6], w: () => { const q = bestOf(everyone1(), e => G.lib.l.filter(z => z.ai === e.id).length); return q && q[1] ? `Больше всех написал${q[0].f ? 'а' : ''} ${q[0].n}: ${q[1]}.` : ''; } },
+    vow: { t: 'Сдержите обет три года подряд', r: 'сдержала обет три года подряд', s: 'со второго года польза обета в полтора раза больше', h: 'В начале года роща даёт обет, а через год его можно продлить.\nУсловия нынешнего обета: меню «Летопись», «Книги рощи».', b: 'Показать обет', go: 'log:book', n: () => { const v = G.ye && G.ye.v, k = G.ye && G.ye.kp; return [G.ye && G.ye.v3 ? 3 : Math.max(k ? k.n : 0, v ? (v.n || 1) - 1 : 0), 3]; }, w: () => '' },
+    trek: { t: 'Вернитесь с удачей из трёх походов', r: 'трижды сходила в поход с удачей', s: 'добыча и новости из-за леса', h: 'Отряд собирают в меню «Мир», «Походы».\nПока он в пути, рощу защищают оставшиеся.', b: 'Показать походы', go: 'world:trek', n: () => [G.trek ? G.trek.wn ?? G.trek.hist.filter(q => q.won).length : 0, 3], w: () => '' }
+  };
+  const aimOk = k => (q => q[0] >= q[1])(AIM[k].n()), aims = () => Object.keys(AIM).filter(k => !E().did.includes(k) && !aimOk(k) && (!AIM[k].c || AIM[k].c())), aimOn = () => G && G.won && E() && E().aim ? AIM[E().aim.k] : null;
+  ASK.epaim = {
+    x: 1, t: 'Что дальше?', d: () => `Мировое древо поёт, а роще ${year()} ${pl(year(), 'год', 'года', 'лет')}. Вот чего она ещё не делала. Выберите дело, оно станет целью рощи.`,
+    get o() { const a = E().aim, l = aims().sort((p, q) => (a && a.k === q) - (a && a.k === p)).slice(0, 3); return [...l.map(k => [`${AIM[k].t}<small>${AIM[k].s}</small>`, () => { E().aim = { k, t: G.t }; E().aimN = G.t + YEAR * 3; }]), ['Просто жить<small>спросим снова через год</small>', () => { E().aim = null; E().aimN = G.t + YEAR; }]]; }
+  };
+  const aimTick = () => {
+    const m = E(), a = aimOn(); if (!G.won) return; m.aimN ||= G.t + DAY / 2;
+    if (a && aimOk(m.aim.k)) { const w = a.w(); m.did.push(m.aim.k); m.aim = null; m.aimN = G.t + DAY; think('Роща сделала то, чего ещё не делала', 6, 12); say(`Цель выполнена: «${a.t}». ${w ? w + ' ' : ''}Настроение всех: +6 на год.`, 'good'); rec('aim', 4, { s: a.r }); FX.push({ k: 'chord' }); }
+    else if (a && !aims().includes(m.aim.k)) { m.aim = null; m.aimN = G.t + DAY; say('Чудовища больше нет, колыбельная не понадобилась. Скоро роща выберет новую цель.'); }
+    else if (G.t >= m.aimN && G.quest >= AIMQ && !G.foes.length && !m.m && aims().length && askFree()) { G.ask = 'epaim'; FX.push({ k: 'ask' }); }
+  };
+  /* плашка цели берёт QUESTS[G.quest]: после последнего задания там выбранное дело; считает его aimTick */
+  const AIMQ = QUESTS.length; Object.defineProperty(QUESTS, AIMQ, { get() { const a = aimOn(); if (!a) return undefined; const [n, z] = a.n(); return { t: a.t, h: a.h + (z > 1 ? `\nСделано: ${n} из ${z}.` : ''), b: a.b, go: a.go, f: () => false }; } });
+
   /* ---------- Чудовище мира ---------- */
   /* r во сколько раз роща должна быть крепче для ничьей (меряно боями), hp прочность, d удар, cd между ударами, v шаг, l и w прибавка к шансу усыпить и увести, b приманка, n нрав */
   const KIND = {
@@ -243,8 +267,18 @@
     { const l = of('dead'), n = G.lost.length; if (n) { const p = [], v = l.slice(-6); p.push(n > 1 ? `Мы потеряли ${n} ${pl(n, 'эльфа', 'эльфов', 'эльфов')}.` : 'Мы потеряли одного эльфа.'); for (const q of v) p.push(`${q.n} ${q.how === 'hung' ? gv(q, 'умер', 'умерла') : q.how === 'gift' ? gv(q, 'отдан корням', 'отдана корням') : gv(q, 'погиб', 'погибла')}${q.how && q.how !== 'gift' ? ' ' + HOW[q.how] : ''}${y(q)}.`); p.push(n > v.length ? 'В память о каждом растёт яблоня.' : n > 1 ? 'Для каждого выросло Древо памяти.' : 'На том месте растёт Древо памяти.'); o.push(['Павшие', p]); } }
     { const b = of('beast'), z = of('bend'); if (b.length) { const p = []; for (const q of b.slice(-2)) { p.push(`Пришло чудовище${y(q)}: ${q.n}.`); if (q.s && b.length < 3) p.push(`О ${q.f ? 'ней' : 'нём'} уже писали в летописи. ${q.s}`); const e = z.find(k => k.t >= q.t); p.push(e ? e.s : 'Чем всё кончится, пока неизвестно.'); } o.push(['Чудовище', p]); } }
     { const p = [], a = stage(), g = of('guest'); if (a > 0 && a < 1) p.push(`Мировое древо выросло на ${Math.floor(a * 100)}%. Враги уже слышат его песню.`); if (G.won) { const w = of('sung').find(q => q.b === 'world'); p.push(`Мировое древо выросло${w ? y(w) : ''}. Его корни держат весь лес.`); } for (const q of g.filter((q, i) => g.findIndex(z => z.s === q.s) === i).slice(-3)) p.push(`К древу приходили. ${q.s}`); if (g.length > 1) for (let i = 1, k = 0; i < p.length; i++) if (p[i].startsWith('К древу приходили. ') && k++) p[i] = p[i].slice(19);
+      { const l = of('aim'); if (l.length) p.push(`После древа роща ${l.map(q => `${q.s} (год ${yOf(q.t)})`).join(', ')}.`); }
       if (G.over) p.push(`На ${yr}-м году роща умолкла. Лес остался.`); else p.push(`Идёт ${yr}-й год. Нас ${G.elves.length}, взрослых деревьев ${G.nt}${G.won || a > 0 ? '' : '. Мировое древо ещё не начато'}.`); o.push([G.over ? 'Последняя глава' : G.won || a > 0 ? 'Древо' : 'Сегодня', p]); }
     if (o.length > 6) o.length = 6; return o.map(([t, p]) => [t, p.join(' ')]);
+  };
+  /* кто чем славен: лучшие по делам, и живые, и ушедшие */
+  const heroes = () => {
+    const L = [...everyone1().map(e => ({ n: e.n, id: e.id, s: e.sg || 0, k: e.kl || 0 })), ...G.lost.map(q => ({ n: q.n, s: q.s || 0, k: q.k || 0, x: gv(q, 'погиб', 'погибла') }))], by = (l, k) => q => l.filter(z => z[k] === q.id && q.id != null).length, o = [];
+    const row = (t, v, min) => { const m = Math.max(0, ...L.map(v)), l = L.filter(q => v(q) === m); if (m >= min && l.length < 4) o.push([t, `${l.map(q => q.n + (q.x ? ` (${q.x})` : '')).join(', ')}: ${l.length > 1 ? 'по ' : ''}${m}`]); };
+    row('Песен для домов', q => q.s, 2); row('Побед над врагами', q => q.k, 2); if (G.bty) row('Образов', by(G.bty.art, 'by'), 2); if (G.life) row('Своих вещей', by(G.life.things.filter(t => t.k !== 'tree' && t.k !== 'stone'), 'by'), 2); if (G.lib) row('Книг', by(G.lib.l, 'ai'), 1);
+    for (const r of G.gring ? G.gring.l : []) o.push([MODS.ring.K[r.k].n, r.by]);
+    for (const k in MODS.trace.NICK) { const l = G.elves.filter(e => e.nk === k).map(e => e.n); if (l.length) o.push([MODS.trace.NICK[k].n, l.length > 3 ? `${l.slice(0, 2).join(', ')} и ещё ${l.length - 2}` : l.join(', ')]); }
+    return !o.length ? '' : `<h3 class="rh">Кто чем славен</h3>${o.map(([t, v]) => `<div class="th"><span>${t}</span><b style="text-align:right">${esc3(v)}</b></div>`).join('')}`;
   };
   const esc3 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   /* выжимка партии для следующей: короткая и без разметки */
@@ -278,7 +312,7 @@
   MODS.epic = {
     jobn: { eplull: 'поёт колыбельную чудовищу', eplead: 'уводит чудовище' },
     init(G) {
-      const e = G.epic ??= {}, old = !G.saga && G.t > DAY; G.saga ??= []; G.past ??= null; e.ms ??= G.won ? 3 : 0; e.g ??= null; e.gs ??= []; e.ro ??= {}; e.left ??= []; e.free ??= []; e.next ??= 0; e.n ??= 0; e.m ??= null; e.heirs ??= []; e.root ??= 0; e.bl ??= {}; e.rd ??= null; e.born ??= 0; e.chk ??= 0; if (old) e.old = 1;
+      const e = G.epic ??= {}, old = !G.saga && G.t > DAY; G.saga ??= []; G.past ??= null; e.ms ??= G.won ? 3 : 0; e.g ??= null; e.gs ??= []; e.ro ??= {}; e.left ??= []; e.free ??= []; e.next ??= 0; e.n ??= 0; e.m ??= null; e.heirs ??= []; e.root ??= 0; e.bl ??= {}; e.rd ??= null; e.born ??= 0; e.chk ??= 0; e.aim ??= null; e.aimN ??= 0; e.did ??= []; if (old) e.old = 1;
     },
     loaded() { if (E().old) { delete E().old; recall(); } },
     dead(e) { const b = E().m, h = e.mal >= 100 ? 'hung' : b && b.st === 'here' ? 'beast' : G.foes.length ? 'war' : !e.down && e.hp > 0 ? 'gift' : ''; rec('dead', 4, { n: e.n, f: e.f, how: h }); },
@@ -292,7 +326,7 @@
       const m = E(); if (!m.born && G.elves.length) birth();
       if (m.ms > 0) addMana(4 * dt / DAY); if (m.ms > 1) for (const e of G.elves) if (!e.down && e.hp < 100) e.hp = Math.min(100, e.hp + dt * PACE * .25);
       const b = m.m; if (b) { if (b.st === 'here' && !G.foes.some(f => f.k === 'epic')) finish('slain'); else if (b.st === 'warn' && G.t >= b.at && G.ask !== 'epbeast') come(b); }
-      if (G.t < m.chk) return; m.chk = G.t + DAY / 30; watch(); mile(); if (m.next && !m.m && G.t >= m.next - DAY && askFree(1) && !G.foes.length) { if (starving()) m.next = G.t + DAY * 3; else warn(); } rooty();
+      if (G.t < m.chk) return; m.chk = G.t + DAY / 30; watch(); mile(); aimTick(); if (m.next && !m.m && G.t >= m.next - DAY && askFree(1) && !G.foes.length) { if (starving()) m.next = G.t + DAY * 3; else warn(); } rooty();
     },
     voice: () => G.epic.ms > 2 ? 1.1 : 1,
     mood(e, add) { if (G.epic.ms > 2) add('Крона Мирового древа', 4); },
@@ -319,7 +353,7 @@
   };
 
   /* ---------- Экран ---------- */
-  const KEY2 = 'elfworld-saga', story = () => chapters().map(([t, p], i) => `<h3 class="rh">${i + 1}. ${t}</h3><p style="font-size:16px;line-height:1.45">${esc3(p)}</p>`).join('');
+  const KEY2 = 'elfworld-saga', story = () => chapters().map(([t, p], i) => `<h3 class="rh">${i + 1}. ${t}</h3><p style="font-size:16px;line-height:1.45">${esc3(p)}</p>`).join('') + heroes();
   MODS.epic.ui = {
     page() {
       const m = E().m, w = m && m.st === 'warn' ? `<div class="card flat"><h3>${esc3(m.nm[0])}</h3><small>Придёт через ${daysOf(Math.max(1, m.at - G.t))}.\nНрав: ${esc3(low(KIND[m.k].n))}</small>${['lull', 'lead', 'war'].map(k => { const r = no(m, k); return `<div class="row"><button data-m="epic" data-a="way" data-v="${k}" class="${m.way === k ? 'sel' : ''}" ${r && m.way !== k ? 'disabled' : ''} aria-pressed="${m.way === k}">${label(m, k)}${r && m.way !== k ? `<small>${r}</small>` : ''}</button></div>`; }).join('')}<small>Если передумать до прихода, всё приготовленное вернётся.</small></div>` : '';
@@ -328,8 +362,10 @@
     act(a, v, C) { if (a === 'log') { C.open('log'); return; } const m = E().m; if (a === 'way') { if (!m || m.st !== 'warn') return 'Менять решение уже поздно'; if (m.way === v) return; const r = v === 'war' ? '' : no(m, v); if (r) return r; setWay(m, v); } },
     /* конец партии или победа: рассказ для окна и память для следующей партии */
     end() { try { localStorage.setItem(KEY2, JSON.stringify(digest())); } catch (e) { } const d = G.won ? [] : diary(); return (d.length ? `<h3 class="rh">Дневник рощи</h3>${d.map(t => `<p style="font-size:16px;line-height:1.45">${esc3(t)}</p>`).join('')}<p><small>Следующая роща сможет найти это пепелище и дневник.</small></p>` : '') + story(); },
+    /* каждый год: если рощу сменят на новую, та найдёт след этой */
+    keep() { if (G.won || year() > 5) try { localStorage.setItem(KEY2, JSON.stringify(digest())); } catch (e) { } },
     /* начало новой партии: мир вспоминает прошлую */
     start() { try { G.past = clean(JSON.parse(localStorage.getItem(KEY2))); } catch (e) { G.past = null; } }
   };
-  MODS.epic.t = { chapters, ways, warn, come, finish, setWay, digest, clean, rec, recall, watch, monthly, mile, rooty, KIND, GUEST, pickBeast, beastHp, stage, beastSpr, GK: k => { const m = E(); m.gs = ['left', 'kin', 'capt', 'site', 'town', 'old'].filter(q => q !== k); return guest(); } };
+  MODS.epic.t = { AIM, aims, aimTick, heroes, chapters, ways, warn, come, finish, setWay, digest, clean, rec, recall, watch, monthly, mile, rooty, KIND, GUEST, pickBeast, beastHp, stage, beastSpr, GK: k => { const m = E(); m.gs = ['left', 'kin', 'capt', 'site', 'town', 'old'].filter(q => q !== k); return guest(); } };
 }

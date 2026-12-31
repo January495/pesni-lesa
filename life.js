@@ -31,7 +31,7 @@
   const lvl = e => { const n = lf(e).hn; return n >= LVN[2] ? 3 : n >= LVN[1] ? 2 : n >= LVN[0] ? 1 : 0; };
   const note = (th, t) => { th.h.push(`Год ${year()}, месяц ${month()}. ${t}`); if (th.h.length > 8) th.h.splice(1, 1); };
   const cnt = k => { LF().n[k] = (LF().n[k] || 0) + 1; };
-  const live = t => !t.gone, things = e => LF().things.filter(t => t.by === e.id && live(t));
+  const live = t => !t.gone, things = e => LF().things.filter(t => t.by === e.id && live(t) && !t.hw);
   const ownTree = e => LF().things.find(t => t.k === 'tree' && t.by === e.id && live(t));
   const stoneOf = e => LF().things.find(t => t.k === 'stone' && live(t) && !t.mem && (t.by === e.id || t.b === e.id));
   const mate2 = (th, e) => byId(G.elves, th.by === e.id ? th.b : th.by);

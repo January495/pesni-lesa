@@ -45,7 +45,7 @@
       a.fr = e.id; a.fy = year(); say(`${e.n} даёт зверю имя: ${a.nm}. ${aName(a)} признаёт ${gv(e, 'его', 'её')} другом.`, 'good', a.x, a.y); add(e, `${gv(e, 'Подружился', 'Подружилась')} со зверем: ${a.nm}, ${aName(a).toLowerCase()}.`, 3);
     },
     /* гибель ручного зверя: другу тяжело, остальным легче */
-    petDead(a, mo = 2) { const e = friend(a); if (!e) return think('Гибель ручного зверя', -6, mo, 2); for (const q of G.elves) if (q !== e) feel(q, 'Гибель ручного зверя', -3 * (hasT(q, 'kind') ? 2 : 1), 2); feel(e, `Погиб друг: ${a.nm}`, -8, 3); add(e, `${gv(e, 'Потерял', 'Потеряла')} друга: ${a.nm}, ${aName(a).toLowerCase()}.`, 4); },
+    petDead(a, mo = 2) { const e = friend(a); if (!e) return think('Гибель ручного зверя', -6, mo, 2); for (const q of G.elves) if (q !== e) feel(q, 'Гибель ручного зверя', -3 * (hasT(q, 'kind') ? 2 : 1), 2); feel(e, `Погиб друг: ${a.nm}`, hasT(e, 'kind') ? -16 : -8, 3); add(e, `${gv(e, 'Потерял', 'Потеряла')} друга: ${a.nm}, ${aName(a).toLowerCase()}.`, 4); },
     dead(e) { for (const q of G.elves) if (q !== e && (q.mate === e.id || opin(q, e) >= 40)) add(q, `${gv(q, 'Потерял', 'Потеряла')} ${q.mate === e.id ? 'пару' : 'друга'}: ${e.n}.`, 5); for (const a of G.animals) if (a.fr === e.id) a.fr = 0; },
     slain(f) { if (!f.nm || !['lumber', 'goblin'].includes(f.fac)) return; const e = byId(G.elves, f.hit); if (e) add(e, `${gv(e, 'Сразил', 'Сразила')} вожака: ${f.nm}.`, 5); },
     ui: {

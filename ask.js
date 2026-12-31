@@ -21,7 +21,7 @@
   const pull = e => { if (e.call || !byId(G.elves, e.id)) return ''; if (!Array.isArray(e.love) || !e.love.length) MODS.calling.loveTxt(e); return DAT[e.love[0]] ? `Тянется к ${DAT[e.love[0]]}` : ''; };
 
   /* ближайший к Сердцу заяц или олень, которому можно спеть */
-  const beast = () => G.animals.filter(a => (a.k === 'hare' || a.k === 'deer') && !a.tame && !a.pack && !a.meet && !tameOk(a) && pass(a.x | 0, a.y | 0)).sort((a, b) => Math.hypot(a.x - N / 2, a.y - N / 2) - Math.hypot(b.x - N / 2, b.y - N / 2))[0];
+  const beast = () => G.animals.filter(a => (a.k === 'hare' || a.k === 'deer') && !a.tame && !a.pack && !a.meet && !tameOk(a) && pass(a.x | 0, a.y | 0)).sort((a, b) => (b.want === 1) - (a.want === 1) || Math.hypot(a.x - N / 2, a.y - N / 2) - Math.hypot(b.x - N / 2, b.y - N / 2))[0];
 
   /* ---------- Обряд храма: раз в год, 20 маны, поёт один эльф ---------- */
   const RM = 20, RT = 12, altar = b => b && b.as && b.as.temple && b.st === 'done' && b.it.find(q => q.k === 'altar' && q.p >= 1) || null;
